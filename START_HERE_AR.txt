@@ -1,4 +1,4 @@
-دار العراق 0.7
-ابدأ بملف README_AR.md، القسم الأول هو المواصفات الحالية.
-www/engine.js قواعد التوليد، www/direct-edit.js واجهة التعديل، www/smart-edit.js إعادة توزيع الحدود المشتركة، www/index.html الواجهة، www/design.js النمذجة.
-للتحديث استخدم .github/workflows/upgrade-v07.yml وليس bootstrap القديم.
+دار العراق 0.8
+ابدأ بملف README_AR.md.
+www/architecture.js الإخراج والواجهة الجديدة؛ www/architecture-ui.js العرض والتصدير؛ www/engine.js التوليد؛ www/direct-edit.js المحرر.
+للتحديث استخدم .github/workflows/upgrade-v08.yml ولا تشغل bootstrap القديم.
