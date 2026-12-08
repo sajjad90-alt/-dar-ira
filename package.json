@@ -1,9 +1,9 @@
 {
   "name": "iraqi-house-designer",
-  "version": "0.8.0",
+  "version": "1.0.0-beta.1",
   "private": true,
   "scripts": {
-    "test": "node tests/engine.test.cjs && node tests/design.test.cjs && node tests/worker.test.mjs && node tests/free.test.cjs && node tests/smart.test.cjs && node tests/rules-v06.test.cjs && node tests/courts-v07.test.cjs && node tests/architecture-v08.test.cjs",
+    "test": "node tests/engine.test.cjs && node tests/design.test.cjs && node tests/worker.test.mjs && node tests/free.test.cjs && node tests/smart.test.cjs && node tests/rules-v06.test.cjs && node tests/courts-v07.test.cjs && node tests/architecture-v08.test.cjs && node tests/floors-v09.test.cjs && node tests/vertical-v10.test.cjs",
     "android": "cap sync android"
   },
   "dependencies": {

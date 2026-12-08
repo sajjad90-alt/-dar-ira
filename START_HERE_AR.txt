@@ -1,4 +1,2 @@
-دار العراق 0.8
-ابدأ بملف README_AR.md.
-www/architecture.js الإخراج والواجهة الجديدة؛ www/architecture-ui.js العرض والتصدير؛ www/engine.js التوليد؛ www/direct-edit.js المحرر.
-للتحديث استخدم .github/workflows/upgrade-v08.yml ولا تشغل bootstrap القديم.
+دار العراق 1.0 beta.1
+اقرأ README_AR.md أولاً. ارفع ZIP كما هو إلى GitHub وأضف ملف upgrade-v10.yml ثم شغّل الترقية. هذه نسخة تجريبية، وليست إصداراً نهائياً معتمداً.
