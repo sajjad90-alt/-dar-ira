@@ -1,7 +1,4 @@
-دار العراق v0.4 — النسخة الكاملة القابلة للتعديل
-1. اقرأ README_AR.md.
-2. www/index.html الواجهة؛ style.css التنسيق؛ engine.js التوليد؛ free-edit.js المحرك الحر؛ free-ui.js محرر الفراغات؛ app.js الرسم والحفظ؛ design.js وdesign-ui.js العرض 3D وGPT.
-3. للتحديث من الهاتف: ارفع dar-iraq-v04-source.zip إلى جذر المستودع الحالي ثم أنشئ .github/workflows/upgrade-v04.yml بمحتوى ملف التحديث المرفق، وشغّل Upgrade Dar Iraq v0.4.
-4. احفظ المشاريع القديمة بملف JSON قبل أي إزالة للتطبيق. التوقيع Debug قد يختلف.
-5. الوضع المحلي مجاني، GPT Free/Plus خارجي، API اختياري مدفوع ولا يعمل تلقائياً.
-6. لا تعتمد أي مخطط للتنفيذ دون تدقيق مهندس.
+دار العراق 0.5 — التعديل المترابط
+ارفع dar-iraq-v05-source.zip إلى جذر المستودع الحالي دون فك الضغط.
+أنشئ .github/workflows/upgrade-v05.yml والصق محتوى ملف التحديث المرفق، ثم Commit changes وشغّل Upgrade Dar Iraq v0.5.
+لا تشغل bootstrap القديم. راجع README_AR.md والاختبارات.
