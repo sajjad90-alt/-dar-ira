@@ -1,0 +1,22 @@
+
+> iraqi-house-designer@0.3.0 test
+> node tests/engine.test.cjs && node tests/design.test.cjs && node tests/worker.test.mjs
+
+5×20 | beds=1 garage=false | 3 alternatives
+6×25 | beds=1 garage=false | 3 alternatives
+7.5×20 | beds=1 garage=true | 3 alternatives
+10×20 | beds=2 garage=true | 3 alternatives
+12×25 | beds=3 garage=true | 3 alternatives
+5×20 | beds=2 garage=false | 0 alternatives
+6×25 | beds=2 garage=false | 3 alternatives
+7.5×20 | beds=2 garage=true | 3 alternatives
+5×20 | beds=1 garage=true | 0 alternatives
+6×25 | beds=1 garage=true | 0 alternatives
+7.5×20 | beds=1 garage=false | 3 alternatives
+Negative tests: pass
+Design geometry passed 500 2000 3
+Design geometry passed 600 2500 3
+Design geometry passed 750 2000 3
+Design geometry passed 1000 2000 3
+Design geometry passed 1200 2500 3
+Worker guard and mocked responses passed; no paid calls.
