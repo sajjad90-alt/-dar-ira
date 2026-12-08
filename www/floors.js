@@ -10,8 +10,14 @@ function findStair(p){
  const pref=p.config.stair==='مقدمة'?'front':p.config.stair==='جانب أيسر'?'left':p.config.stair==='جانب أيمن'?'right':'rear';
  const requested=p.config.stairType||'auto';
  function accept(s,contact){
-   const steps=s.type==='spiral'?[s]:parts(s);if(!inside(s,hall)||!inside(s.entry,hall)||!inside(s.exit,hall)||steps.some(t=>!inside(t,hall)))return;
-   if([s.entry,s.exit].some(e=>steps.some(t=>over(t,e))))return;
+   const actual=parts(s),steps=actual;
+   // The FIRST flight, not just the bounding box or return flight, must lie along the wall.
+   const first=actual.slice(0,s.type==='spiral'?s.leadSteps:s.type==='straight'?actual.length:s.firstRises-1);
+   const eps=1e-6,eq=(a,b)=>Math.abs(a-b)<eps;
+   const along=['left','right','front','rear'].find(side=>first.length&&first.every(t=>side==='left'?eq(t.x,hall.x):side==='right'?eq(t.x+t.w,hall.x+hall.w):side==='front'?eq(t.y,hall.y):eq(t.y+t.h,hall.y+hall.h)));
+   if(!along)return;s.firstWall=along;
+   if(!inside(s,hall)||!inside(s.entry,hall)||!inside(s.exit,hall)||steps.some(t=>!inside(t,hall)))return;
+   if([s.entry,s.exit].some(e=>steps.some(t=>Math.min(t.x+t.w,e.x+e.w)-Math.max(t.x,e.x)>1e-5&&Math.min(t.y+t.h,e.y+e.h)-Math.max(t.y,e.y)>1e-5)))return;
    const sideClear=s.axis==='y'?hall.w-s.w:hall.h-s.h;if(sideClear<q.clearance)return;
    const moved=[],blocked=steps; // door access cannot overlap a tread or landing; windows may be under the stair
    let openings=p.openings.map(z=>({...z}));
@@ -22,12 +28,12 @@ function findStair(p){
      if(start===undefined)return;o.start=start;moved.push({from:z.start,to:start,a:z.a,b:z.b,axis:z.axis,at:z.at});
    }
    s.contact=contact;s.doorMoves=moved;s.openings=openings;s.windowsUnder=windows.filter(z=>blocked.some(t=>over(openingZone(z,hall),t))).length;
-   let contactPenalty=contact===pref?0:contact==='front'||contact==='rear'?100:140;
+   let contactPenalty=contact===pref||along===pref?0:contact==='front'||contact==='rear'?100:140;
    // Wall contact is mandatory for bent stairs. Prefer the user's rear corner, then a useful asymmetric split.
    s.score=(s.type==='spiral'?600:s.type==='straight'?350: s.type==='l'?70:0)+contactPenalty+moved.length*12+Math.abs((s.firstRises??12)-12)*9+s.w*s.h/3500+s.windowsUnder*3;
    opts.push(s);
  }
- if(['auto','u'].includes(requested))for(const axis of ['y','x'])for(const flip of [false,true])for(const side of [0,1])for(const swap of [false,true])for(let n1=6;n1<=12;n1++){
+ if(['auto','u'].includes(requested))for(const axis of ['y','x'])for(const flip of [false,true])for(const side of [0,1])for(const swap of [Boolean(side)])for(let n1=6;n1<=12;n1++){
    let n2=q.rises-n1,r1=(n1-1)*q.tread,r2=(n2-1)*q.tread,run=Math.max(r1,r2),dep=run+q.width,breadth=2*q.width+q.gap;
    let w=axis==='y'?breadth:dep,h=axis==='y'?dep:breadth,x=axis==='y'?hall.x+(side?hall.w-w:0):hall.x+(flip?0:hall.w-w),y=axis==='y'?hall.y+(flip?0:hall.h-h):hall.y+(side?hall.h-h:0);
    function rect(u,v,w,h){if(flip)v=dep-v-h;return axis==='y'?{x:x+u,y:y+v,w,h}:{x:x+v,y:y+u,w:h,h:w};}
@@ -47,25 +53,19 @@ function findStair(p){
    let run=(q.rises-1)*q.tread,w=axis==='y'?q.width:run,h=axis==='y'?run:q.width,lim=axis==='y'?hall.h-h:hall.w-w;
    for(let k=q.clearance;k<=lim-q.clearance;k+=5){let x=axis==='y'?hall.x+(side?hall.w-w:0):hall.x+k,y=axis==='y'?hall.y+k:hall.y+(side?hall.h-h:0);let a=axis==='y'?{x,y:y-q.clearance,w,h:q.clearance}:{x:x-q.clearance,y,w:q.clearance,h},e=axis==='y'?{x,y:y+h,w,h:q.clearance}:{x:x+w,y,w:q.clearance,h};accept({...q,x,y,w,h,axis,flip,type:'straight',entry:flip?e:a,exit:flip?a:e},'side');}
  }
- // Circular stair: keep the body against a wall, with a straight lead-in run before the turn.
+ // Connected tangential straight run + semicircular return, not a detached spiral.
  if(['auto','spiral'].includes(requested)){
-   const leadSteps=4,theta=1.5*Math.PI/Math.max(1,q.rises-1-leadSteps),inner=Math.ceil(Math.max(q.tread/theta-q.width/2,q.width/(Math.PI/2),10/theta)),R=inner+q.width,D=2*R;
-   for(let axis of ['x','y'])for(let side of [0,1])for(let end of [0,1]){
-     let x=axis==='y'?hall.x+(side?hall.w-D:0):hall.x+(end?hall.w-D:0),y=axis==='y'?hall.y+(end?hall.h-D:0):hall.y+(side?hall.h-D:0);
-     let rot,entry,straightDir;
-     if(axis==='y'){
-       rot=side?2:0;
-       entry={x:side?x-q.clearance:x+D,y:y+R-q.width/2,w:q.clearance,h:q.width};
-       straightDir=side?'left':'right';
-     }else{
-       rot=side?3:1;
-       entry={x:x+R-q.width/2,y:side?y-q.clearance:y+D,w:q.width,h:q.clearance};
-       straightDir=side?'up':'down';
+   for(let leadSteps of [9,8,7,10]){
+     const curved=q.rises-1-leadSteps,theta=Math.PI/curved;
+     const inner=Math.ceil(Math.max(q.tread/theta-q.width/2,10/theta,15)),R=inner+q.width,D=2*R,L=leadSteps*q.tread,dep=L+R;
+     for(let axis of ['y','x'])for(let side of [0,1])for(let flip of [false,true]){
+       let w=axis==='y'?D:dep,h=axis==='y'?dep:D,x=axis==='y'?hall.x+(side?hall.w-w:0):hall.x+(flip?0:hall.w-w),y=axis==='y'?hall.y+(flip?0:hall.h-h):hall.y+(side?hall.h-h:0);
+       let s={...q,type:'spiral',axis,x,y,w,h,flip,side,innerRadius:inner,outerRadius:R,angle:theta,leadSteps,walkTread:(inner+q.width/2)*theta,run:L,curveSteps:curved,firstRises:leadSteps,secondRises:q.rises-leadSteps};
+       s.entry=curveRect(s,0,-q.clearance,q.width,q.clearance);
+       s.exit=curveRect(s,D-q.width,L-q.clearance,q.width,q.clearance);
+       s.landing={...s.exit}; // arrival at the upper floor, NOT a midflight landing
+       accept(s,axis==='y'?(flip?'front':'rear'):(flip?'left':'right'));
      }
-     const land={x:x+([0,3].includes(rot)?R:0),y:y+([0,1].includes(rot)?R:0),w:R,h:R};
-     let s={...q,type:'spiral',axis,x,y,w:D,h:D,cx:x+R,cy:y+R,innerRadius:inner,outerRadius:R,angle:theta,rotation:rot*Math.PI/2,landing:land,entry,exit:{...entry},walkTread:(inner+q.width/2)*theta,headroom:q.height-20,leadSteps,straightDir,semiCourt:false};
-     if(s.walkTread+1e-6<q.tread||s.headroom<210)continue;
-     accept(s,axis==='y'?(end?'rear':'front'):(end?'right':'left'));
    }
  }
  return opts.sort((a,b)=>a.score-b.score)[0]||null;
@@ -91,27 +91,21 @@ function upper(p,level,n){
  u.validation={...p.validation,ok:true,errors:[],checks:[{ok:true,msg:'تطابق توزيع الجدران والغرف رأسياً، وتحويل الاستقبال إلى غرفة نوم'},{ok:true,msg:'الوصول من الهول دون المرور بغرفة نوم'},{ok:true,msg:'استمرار المناور؛ لا أبواب على فراغات علوية غير مسقوفة'}]};return u;
 }
 function annotate(p){for(let z of p.openings){let rs=p.rooms.filter(r=>r.id===z.a||r.id===z.b),bath=rs.some(r=>['bath','guest'].includes(r.kind));z.height=z.kind==='door'?(bath?180:rs.some(r=>r.kind==='court')?200:220):bath?50:Math.min(150,z.size<=35?60:150);z.sill=z.kind==='door'?0:bath?130:z.size<=35?160:90;}for(let z of p.openings.filter(z=>z.kind==='door')){let lo=z.lo,hi=z.hi,low=z.start-lo,high=hi-z.start-z.size;let target=low<high?lo+15:hi-z.size-15;if(z.balconyAccess||Math.min(low,high)===15||target<lo+10||target+z.size>hi-10)continue;let candidate={...z,start:target};if(p.openings.some(t=>t!==z&&t.axis===z.axis&&t.at===z.at&&t.start<target+z.size+5&&target<t.start+t.size+5))continue;if(p.stair&&[z.a,z.b].includes('hall')&&over(openingZone(candidate,p.rooms.find(r=>r.id==='hall')),p.stair))continue;z.start=target;}return p;}
-function attach(p,n){let s=findStair(p);if(!s)return null;let q=clone(p);q.openings=s.openings;delete s.openings;q.config={...q.config,floors:n};q.level=0;q.stair=s;q.notes.push('الدرج محجوز داخل الهول: '+s.width+' سم عرض صافي لكل قلبة، '+s.tread+' سم نائمة، 18 سم قائمة، 18 قائمة لكل طابق. ارتفاع من بلاطة إلى بلاطة 324 سم.');q.notes.push('بسطة الدرج ملاصقة للجدار؛ لا توجد بسطة فوق الصحيات. '+(s.type==='straight'?'درج مستقيم بلا بسطة.':s.type==='spiral'?`درج دائري ملاصق للحائط ببداية مستقيمة ثم التفاف، بقطر ${s.w} سم ونائمة على خط السير ${s.walkTread.toFixed(1)} سم؛ إذا توفر منور نصف دائري يمكن اعتماد نصف دائرة لاحقاً.`:`${s.firstRises} + ${s.secondRises} قائمة.`));if(s.windowsUnder)q.notes.push('شباك تحت الدرج: يلزم تدقيق الارتفاع وفعالية الإنارة والتهوية قبل التنفيذ.');q.validation.checks.push({ok:true,msg:'مساحة الدرج داخل الهول مع 90 سم مساحة وصول، وفتحات الأبواب غير محجوبة'});q.levels=[];for(let i=1;i<n;i++){let u=upper(q,i,n);if(!u)return null;q.levels.push(annotate(u));}let V=typeof module!=="undefined"&&module.exports?require("./vertical"):root.HouseVertical;return V?V.annotateSanitary(annotate(q)):annotate(q);}
+function attach(p,n){let s=findStair(p);if(!s)return null;let q=clone(p);q.openings=s.openings;delete s.openings;q.config={...q.config,floors:n};q.level=0;q.stair=s;q.notes.push('الدرج محجوز داخل الهول: '+s.width+' سم عرض صافي لكل قلبة، '+s.tread+' سم نائمة، 18 سم قائمة، 18 قائمة لكل طابق. ارتفاع من بلاطة إلى بلاطة 324 سم.');q.notes.push('بسطة الدرج ملاصقة للجدار؛ لا توجد بسطة فوق الصحيات. '+(s.type==='straight'?'درج مستقيم بلا بسطة.':s.type==='spiral'?`درج منحني: ${s.leadSteps} نائمات مستقيمة بمحاذاة الجدار ثم ${s.curveSteps} نائمات منحنية متصلة؛ النائمة على خط السير ${s.walkTread.toFixed(1)} سم. الخلوص الرأسي والتنفيذ يحتاجان مراجعة.`:`${s.firstRises} + ${s.secondRises} قائمة.`));if(s.windowsUnder)q.notes.push('شباك تحت الدرج: يلزم تدقيق الارتفاع وفعالية الإنارة والتهوية قبل التنفيذ.');q.validation.checks.push({ok:true,msg:'مساحة الدرج داخل الهول مع 90 سم مساحة وصول، وفتحات الأبواب غير محجوبة'});q.levels=[];for(let i=1;i<n;i++){let u=upper(q,i,n);if(!u)return null;q.levels.push(annotate(u));}let V=typeof module!=="undefined"&&module.exports?require("./vertical"):root.HouseVertical;return V?V.annotateSanitary(annotate(q)):annotate(q);}
+function curvePoint(s,u,v){if(s.side)u=2*s.outerRadius-u;if(s.flip)v=s.run+s.outerRadius-v;return s.axis==='y'?[s.x+u,s.y+v]:[s.x+v,s.y+u];}
+function curveRect(s,u,v,w,h){let pts=[curvePoint(s,u,v),curvePoint(s,u+w,v+h)],x=Math.min(pts[0][0],pts[1][0]),y=Math.min(pts[0][1],pts[1][1]);return {x,y,w:Math.abs(pts[1][0]-pts[0][0]),h:Math.abs(pts[1][1]-pts[0][1])};}
 function parts(s){
  let a=s.width,d=s.tread,n1=s.firstRises??s.flightRises??9,n2=s.secondRises??s.rises-n1,N=n1-1,M=n2-1,items=[];
  if(s.type==='spiral'){
-   let point=(r,t)=>[s.cx+r*Math.cos(t),s.cy+r*Math.sin(t)],out=[],lead=s.leadSteps||0;
-   function leadRect(i){
-     if(s.straightDir==='right')return {x:s.x,y:s.cy-s.width/2+i*s.tread,w:s.tread,h:s.width,z:(i+1)*s.rise,kind:'tread',lead:true};
-     if(s.straightDir==='left')return {x:s.x+s.w-(i+1)*s.tread,y:s.cy-s.width/2,w:s.tread,h:s.width,z:(i+1)*s.rise,kind:'tread',lead:true};
-     if(s.straightDir==='down')return {x:s.cx-s.width/2,y:s.y+i*s.tread,w:s.width,h:s.tread,z:(i+1)*s.rise,kind:'tread',lead:true};
-     return {x:s.cx-s.width/2,y:s.y+s.h-(i+1)*s.tread,w:s.width,h:s.tread,z:(i+1)*s.rise,kind:'tread',lead:true};
-   }
-   for(let i=0;i<lead;i++)out.push(leadRect(i));
-   let start=s.rotation+Math.PI/2;
+   let out=[],R=s.outerRadius,L=s.run,lead=s.leadSteps;
+   for(let i=0;i<lead;i++)out.push({...curveRect(s,0,i*d,a,d),z:(i+1)*s.rise,kind:'tread',lead:true});
+   const point=(r,t)=>curvePoint(s,R+r*Math.cos(t),L+r*Math.sin(t));
    for(let i=0;i<s.rises-1-lead;i++){
-     let a=start+i*s.angle,b=a+s.angle,poly=[];
-     for(let j=0;j<=6;j++)poly.push(point(s.outerRadius,a+(b-a)*j/6));
+     let a=Math.PI-i*s.angle,b=a-s.angle,poly=[];
+     for(let j=0;j<=6;j++)poly.push(point(R,a+(b-a)*j/6));
      for(let j=6;j>=0;j--)poly.push(point(s.innerRadius,a+(b-a)*j/6));
-     let xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]);
-     out.push({x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys),poly,z:(lead+i+1)*s.rise,kind:'tread'});
-   }
-   return out;
+     let xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]);out.push({x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys),poly,z:(lead+i+1)*s.rise,kind:'tread'});
+   }return out;
  }
  if(s.type==='straight')return Array.from({length:s.rises-1},(_,i)=>{let j=s.flip?s.rises-2-i:i;return {...(s.axis==='y'?{x:s.x,y:s.y+j*d,w:a,h:d}:{x:s.x+j*d,y:s.y,w:d,h:a}),z:(i+1)*s.rise,kind:'tread'};});
  if(s.type==='l'){
@@ -124,5 +118,12 @@ function parts(s){
  items.push({...rect(0,run,2*a+s.gap,a),z:n1*s.rise,kind:'landing'});
  for(let i=0;i<M;i++)items.push({...rect(u2,run-(i+1)*d,a,d),z:(n1+i+1)*s.rise,kind:'tread'});return items;
 }
-function svg(p){let s=p.stair;if(!s)return '';if(s.type==='spiral'){let a=s.landing,partsList=parts(s),z=`<g stroke="#526470" stroke-width="2"><rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" fill="#dfe5e5"/>`;for(let t of partsList)z+=t.poly?`<polygon points="${t.poly.map(q=>q.join(',')).join(' ')}" fill="#e9e3d8"/>`:`<rect x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}" fill="#e9e3d8"/>`;z+=`<circle cx="${s.cx}" cy="${s.cy}" r="${s.innerRadius}" fill="none" stroke-dasharray="5 4"/><text x="${s.cx}" y="${s.cy-10}" stroke="white" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="14" fill="#263a44">درج دائري</text><text x="${s.cx}" y="${s.cy+10}" stroke="white" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="12" fill="#263a44">مستقيم ثم دائري</text><text x="${a.x+a.w/2}" y="${a.y+a.h/2}" font-size="15" text-anchor="middle" fill="#263a44">بسطة</text></g>`;return z;}let z=`<g stroke="#526470" stroke-width="2"><rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="#dfe5e5"/>`;for(let r of parts(s))z+=`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${p.level&&s.top?'#d7dfe2':'#e9e3d8'}"/>`;let x=s.x+s.w/2,y=s.y+s.h/2;return z+`<text x="${x}" y="${y}" text-anchor="middle" font-size="19" fill="#263a44" stroke="white" stroke-width="3" paint-order="stroke">${p.level&&s.top?'نزول':s.type==='straight'?'درج ↑':`${s.firstRises??9}+${s.secondRises??9} درج ↑↓`}</text></g>`;}
+function svg(p){let s=p.stair;if(!s)return '';let ps=parts(s),z=`<g stroke="#526470" stroke-width="1.7">`;
+ for(let t of ps)z+=t.poly?`<polygon points="${t.poly.map(q=>q.join(',')).join(' ')}" fill="#e9e3d8"/>`:`<rect x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}" fill="${t.kind==='landing'?'#d6d0c3':'#e9e3d8'}"/>`;
+ let first=ps[0],last=ps[s.type==='spiral'?s.leadSteps-1:s.type==='straight'?ps.length-1:s.firstRises-2];
+ let a=[first.x+first.w/2,first.y+first.h/2],b=[last.x+last.w/2,last.y+last.h/2];if(p.level&&s.top)[a,b]=[b,a];
+ let dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+ z+=`<path d="M${a.join(' ')} L${b.join(' ')} M${b[0]-ux*14-uy*7} ${b[1]-uy*14+ux*7} L${b.join(' ')} L${b[0]-ux*14+uy*7} ${b[1]-uy*14-ux*7}" fill="none" stroke="#12796c" stroke-width="3" stroke-linecap="round"/><circle cx="${a[0]}" cy="${a[1]}" r="5" fill="#12796c"/><text x="${a[0]+uy*20}" y="${a[1]-ux*20+5}" font-size="14" text-anchor="middle" fill="#17483e" stroke="white" stroke-width="2" paint-order="stroke">${p.level&&s.top?'درج — نزول':'درج — صعود'}</text>`;
+ if(s.type==='spiral')z+=`<text x="${s.x+s.w/2}" y="${s.y+s.h/2}" font-size="14" text-anchor="middle" fill="#263a44" stroke="white" stroke-width="2" paint-order="stroke">درج دائري</text>`;
+ return z+'</g>';}
 const api={rules,findStair,attach,parts,svg,over,upper,annotate};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.HouseFloors=api;})(globalThis);

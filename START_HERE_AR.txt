@@ -1,4 +1,4 @@
-دار العراق 1.0.3
+دار العراق 1.0.4
 
 هذه النسخة تعتمد آخر ملاحظات الدرج:
 - الدرج على صف الحائط.
@@ -8,6 +8,6 @@
 - الطوابق العليا ليست توزيعاً مستقلاً؛ الاستقبال يصبح غرفة.
 
 للرفع إلى GitHub:
-1) ارفع dar-iraq-v103-source.zip إلى جذر المستودع.
-2) أضف upgrade-v103.yml إلى .github/workflows/
-3) شغّل Action: Upgrade Dar Iraq v1.0.3
+1) ارفع dar-iraq-v104-source.zip إلى جذر المستودع.
+2) أضف upgrade-v104.yml إلى .github/workflows/
+3) شغّل Action: Upgrade Dar Iraq v1.0.4
