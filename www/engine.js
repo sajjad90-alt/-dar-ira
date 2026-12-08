@@ -50,59 +50,70 @@ if(wide){
   kY=F+t;let kh=v.kdepth;add('kit','kit',o,kY,I,kh);door('kit','side',75,.02);win('kit','side',30,.98);F=kY+kh;
   p.notes.push('المطبخ خلف الاستقبال لعدم كفاية الواجهة؛ الدخول من المسار الخارجي إلى المطبخ، ولا يوجد باب داخلي مباشر بين الاستقبال والصالة في هذا القالب.');
 }
-// Rear zone. Side courts only. Each rectangle has independent access.
-let M=F+t, rearDepth=v.bdepth, B=Y-rearDepth, HEnd=B-t, H=HEnd-M, cw=v.court||100, bathH=210;
-if(H<330)throw Error('النزال المتبقي لا يكفي للصالة والصحيات والمنور وغرف النوم.');
-let rightX=X-cw, rightWall=rightX-t;
-let bcount=c.beds;
-if(c.floors!==1)throw Error('هذه النسخة تدعم طابقاً واحداً فقط؛ الربط الرأسي والدرج قيد التطوير.');
-if(bcount===1&&I<=500){
-  add('hall','hall',o,M,I-cw-t,H);add('bath','bath',rightX,M,cw,bathH);add('cR','court',rightX,M+bathH+t,cw,H-bathH-t);add('b1','bed',o,B,I,rearDepth);
-  door('hall','bath',70);door('hall','cR',75,.05);win('hall','cR',75,.9);win('bath','cR',60);door('hall','b1',80);win('b1','cR',60);
-}else if(bcount===1&&I<=650){
-  // Rear room adjacent to same side court, no transverse rear yard.
-  add('hall','hall',o,M,I-cw-t,H);add('bath','bath',rightX,M,cw,bathH);add('cR','court',rightX,M+bathH+t,cw,Y-(M+bathH+t));add('b1','bed',o,B,I-cw-t,rearDepth);
-  door('hall','bath',70);door('hall','cR',75,.02);win('hall','cR',75,.3);win('bath','cR',60);door('hall','b1',80);win('b1','cR',75,.8);
-}else if(bcount===1&&I<=750){
-  let leftX=o+cw+t, midW=rightWall-leftX;
-  add('cL','court',o,M,cw,Y-M);add('hall','hall',leftX,M,midW,H);add('bath','bath',rightX,M,cw,bathH);add('cR','court',rightX,M+bathH+t,cw,Y-(M+bathH+t));add('b1','bed',leftX,B,midW,rearDepth);
-  door('hall','cL',75,.05);win('hall','cL',75,.9);door('hall','bath',70);door('hall','cR',75,.05);win('hall','cR',70,.9);win('bath','cR',60);door('hall','b1',80);win('b1','cL',75);
-}else if(bcount===2&&(I<=650||(c.smart&&I<=750&&v.serial))){
-  let passW=90, bedX=o+passW+t, bedW=rightWall-bedX, bH=rearDepth, B1=B-bH-t;
-  if(bedW<300||B1-M<330)throw Error('غرفتان تحتاجان عرضاً ونزالاً أكبر مع ممر مستقل ومنور مشترك.');
-  add('hall','hall',o,M,I-cw-t,B1-t-M);add('bath','bath',rightX,M,cw,bathH);add('cR','court',rightX,M+bathH+t,cw,Y-(M+bathH+t));add('p','pass',o,B1,passW,Y-B1);add('b1','bed',bedX,B1,bedW,bH);add('b2','bed',bedX,B,bedW,bH);
-  door('hall','bath',70);door('hall','cR',75,.02);win('hall','cR',70,.35);win('bath','cR',60);door('hall','p',75);door('p','b1',80);door('p','b2',80);win('b1','cR',75,.6);win('b2','cR',75,.8);
-}else if(I<=1025&&bcount===2){
-  let half=Math.floor((I-t)/2);if(c.smart&&bcount===1&&c.bedMin)half=Math.max(half,c.bedMin);let leftX=o+cw+t;
-  add('cL','court',o,M,cw,H);add('hall','hall',leftX,M,rightWall-leftX,H);add('bath','bath',rightX,M,cw,bathH);add('cR','court',rightX,M+bathH+t,cw,H-bathH-t);
-  add('b1','bed',o,B,half,rearDepth);add('b2','bed',o+half+t,B,I-half-t,rearDepth);
-  door('hall','cL',75,.05);win('hall','cL',75,.9);door('hall','bath',70);door('hall','cR',75,.05);win('hall','cR',70,.9);win('bath','cR',60);door('hall','b1',80);door('hall','b2',80);win('b1','cL',60);win('b2','cR',60);
- }else if(I>1025&&I<=1225&&bcount===3){
-  // Two longitudinal bedroom rows, shared side courts, no residual dining room.
-  let leftX=o+cw+t, bedW=Math.floor((I-2*cw-3*t)/2), hallX=leftX+bedW+t, hallW=rightWall-hallX;
-  let passH=100, h3=H-passH-t;
-  if(bedW<400||hallW<400||h3<400||h3>500||rearDepth<400||rearDepth>500)throw Error('ثلاث غرف نوم وهول بعرض 4 م تحتاج توزيعاً مناسباً للنزال.');
-  add('cL','court',o,M,cw,Y-M);add('b3','bed',leftX,M,bedW,h3);
-  add('p','pass',leftX,M+h3+t,bedW,passH);
-  add('hall','hall',hallX,M,hallW,H);add('bath','bath',rightX,M,cw,bathH);add('cR','court',rightX,M+bathH+t,cw,Y-(M+bathH+t));
-  add('b1','bed',leftX,B,bedW,rearDepth);add('b2','bed',hallX,B,hallW,rearDepth);
-  door('hall','b3',80);win('b3','cL',75);door('hall','p',75);door('p','cL',75);door('p','b1',80);win('b1','cL',75);
-  door('hall','bath',70);door('hall','cR',75,.05);win('hall','cR',70,.9);win('bath','cR',60);door('hall','b2',80);win('b2','cR',75);
-}else if(I>1025&&I<=1225&&bcount===2){
-  let leftX=o+cw+t, half=Math.floor((I-2*cw-3*t)/2), secondX=leftX+half+t;
-  add('cL','court',o,M,cw,Y-M);add('hall','hall',leftX,M,rightWall-leftX,H);add('bath','bath',rightX,M,cw,bathH);add('cR','court',rightX,M+bathH+t,cw,Y-(M+bathH+t));
-  add('b1','bed',leftX,B,half,rearDepth);add('b2','bed',secondX,B,rightWall-secondX,rearDepth);
-  door('hall','cL',75,.05);win('hall','cL',75,.9);door('hall','bath',70);door('hall','cR',75,.05);win('hall','cR',70,.9);win('bath','cR',60);door('hall','b1',80);door('hall','b2',80);win('b1','cL',75);win('b2','cR',75);
-}else throw Error('عدد الغرف أو عرض الأرض خارج القوالب الحالية؛ لا يعني ذلك استحالة التصميم المعماري.');
+// Rear zone: localized courts at room junctions, not continuous side strips.
+const M=F+t,cw=v.court||100,band=v.band||180,B=Y-v.bdepth,Q=B-t-band,HE=Q-t,H=HE-M,rx=X-cw;
+const minRoom=c.width*c.length>1500000?400:300, minHall=c.width*c.length>1500000?400:300;
+if(c.floors!==1)throw Error('هذه النسخة تدعم طابقاً واحداً فقط.');
+const goodBed=(w,h)=>w>=minRoom&&h>=minRoom&&w<=500&&h<=500&&(c.bedMin?Math.min(w,h)>=c.bedMin:true);
+function court(id,x,y,h){add(id,'court',x,y,cw,h);}
+function pass(id,x,y,w,h){if(w<90||h<90)throw Error('ممر التوزيع أقل من 90 سم');add(id,'pass',x,y,w,h);}
+function bed(id,x,y,w,h){if(!goodBed(w,h))throw Error('أبعاد غرفة النوم لا تحقق الحدود');add(id,'bed',x,y,w,h);}
+function mainHall(x,y,w,h){if(Math.min(w,h)<minHall)throw Error('الهول أقل من العرض المطلوب');add('hall','hall',x,y,w,h);}
+function openLeft(id='cL',pId='p'){door(pId,id,75);}
+function openRight(id='cR',pId='p'){door(pId,id,75);}
+if(c.beds===1&&I<=500){
+ // One court shared by hall, bedroom and bath. Bath and circulation lie in the same short service band.
+ mainHall(o,M,I,H);bed('b1',o,B,I,v.bdepth);
+ court('cR',rx,Q,band);let bw=100, bx=rx-t-bw;
+ add('bath','bath',bx,Q,bw,band);pass('p',o,Q,bx-t-o,band);
+ door('hall','p');door('p','b1');door('p','bath',70);door('bath','cR',70,.05);
+ win('hall','cR',75);win('b1','cR',75);win('bath','cR',55,.95);
+ }else if(c.beds===1&&I>500&&I<=625&&v.sidepass){
+ // Alternative for a wider bedroom: access along its side; one compact shared court.
+ let pw=Math.max(90,I-t-500),bw=I-pw-t,bx=o+pw+t;
+ mainHall(o,M,I,H);bed('b1',bx,B,bw,v.bdepth);pass('p1',o,B,pw,v.bdepth);
+ court('cR',rx,Q,band);let bwc=100,bxc=rx-t-bwc;add('bath','bath',bxc,Q,bwc,band);pass('p',o,Q,bxc-t-o,band);
+ door('hall','p');door('p','p1',75);door('p1','b1',80,.8);door('p','bath',70);door('bath','cR',70,.05);win('bath','cR',55,.95);win('hall','cR',75);win('b1','cR',75);
+}else if(c.beds===1&&I<=750){
+ // Rear bedroom + sanitary suite use all rear width. Two short side pockets, each with an actual window and access.
+ let bw=Math.min(500,I-cw-2*t-80-10);if(v.bedWidth)bw=Math.min(bw,v.bedWidth);let sx=o+bw+t;
+ mainHall(o,M,I,H);bed('b1',o,B,bw,v.bdepth);add('bath','bath',sx,B,X-sx,v.bdepth);
+ court('cL',o,Q,band);court('cR',rx,Q,band);pass('p',o+cw+t,Q,I-2*cw-2*t,band);
+ door('hall','p');door('p','b1');door('p','bath',70);openLeft();openRight();
+ win('hall','cL',75);win('b1','cL',75);win('bath','cR',60);
+ // The second pocket is also a useful ventilation source for the hall.
+ win('hall','cR',75);
+}else if(c.beds===2&&I<650){
+ // Narrow lots: longitudinal bedrooms with an actual side circulation route.
+ let pw=90,bx=o+pw+t,bw=X-bx, b2=B,b1=Q-t-v.bdepth, q1=b1-t-band, he=q1-t;
+ mainHall(o,M,I,he-M);bed('b1',bx,b1,bw,v.bdepth);bed('b2',bx,b2,bw,v.bdepth);
+ court('cR',rx,q1,band);let bwc=100,bxc=rx-t-bwc;add('bath','bath',bxc,q1,bwc,band);pass('p',o,q1,bxc-t-o,band);
+ pass('p1',o,b1,pw,v.bdepth);court('cR2',rx,Q,band);pass('p2',o,Q,rx-t-o,band);pass('p3',o,B,pw,v.bdepth);
+ door('hall','p');door('p','bath',70);door('bath','cR',70,.05);win('bath','cR',55,.95);win('hall','cR',75);win('b1','cR',75);
+ door('p','p1',75);door('p1','b1',80);door('p1','p2',75);door('p2','cR2',75);win('b2','cR2',75);door('p2','p3',75);door('p3','b2',80);
+}else if(c.beds===2&&I<=1225||c.beds===3&&I>=1025&&I<=1225){
+ // Transverse bedroom row with short courts at the two ends of a useful distribution band.
+ let central=Math.max(0,I-2*500-2*t);if(central>0)central=Math.max(90,central);
+ let w1=Math.floor((I-t-(central?central+t:0))/2);if(!central&&I<800)w1=Math.min(w1, I-cw-100-4*t-90);let x2=o+w1+t+(central?central+t:0),w2=X-x2;
+ bed('b1',o,B,w1,v.bdepth);bed('b2',x2,B,w2,v.bdepth);
+ if(c.beds===3){let w3=Math.min(500,w1), hx=o+w3+t;bed('b3',o,M,w3,H);mainHall(hx,M,X-hx,H);door('hall','b3');}
+ else mainHall(o,M,I,H);
+ court('cL',o,Q,band);court('cR',rx,Q,band);let bw=100,bx=rx-t-bw,px=o+cw+t;
+ add('bath','bath',bx,Q,bw,band);pass('p',px,Q,bx-t-px,band);
+ door('hall','p');door('p','cL',75);door('p','bath',70);door('bath','cR',70,.05);win('bath','cR',55,.95);win('hall','cR',75);
+ if(c.beds===3)win('b3','cL',75);else win('hall','cL',75);
+ win('b1','cL',75);win('b2','cR',75);
+ if(central){pass('p3',o+w1+t,B,central,v.bdepth);door('p','p3',75);door('p3','b1',80,.8);door('p3','b2',80,.8);}else {door('p','b1');door('p','b2');}
+}else throw Error('عدد الغرف أو عرض الأرض خارج القوالب الموضعية الحالية؛ لا يعني ذلك استحالة التصميم المعماري.');
 let hall=get('hall');door('kit','hall',80,.5);if(wide){try{door('rec','hall',80,.5);}catch(e){p.notes.push('لا يوجد باب استقبال داخلي مباشر في هذا البديل.');}}
 if(v.mirror){for(const r of p.rooms)r.x=W-r.x-r.w;for(const z of p.openings){if(z.axis==='v')z.at=W-z.at-z.gap;else {z.start=W-z.start-z.size;let l=z.lo;z.lo=W-z.hi;z.hi=W-l;}}}
-if(p.rooms.some(r=>r.kind==='court'&&r.h>700))p.notes.push('يوجد منور جانبي أطول من 7 م في هذا القالب؛ راجع ملاءمته أو جرّب البديل.');if(wide&&get('kit').h>=get('kit').w)p.notes.push('لم يتحقق اتجاه المطبخ العرضي في هذا البديل؛ راجع أبعاد البديل الآخر.');return p;}
+if(wide&&get('kit').h>=get('kit').w)p.notes.push('لم يتحقق اتجاه المطبخ العرضي في هذا البديل؛ راجع أبعاد البديل الآخر.');return p;}
 function validate(p){let c=p.config,{width:W,length:L,outer:o,inner:t}=c,{rw,rl}=limits(c),errors=[],checks=[];const test=(ok,msg)=>{checks.push({ok:!!ok,msg});if(!ok)errors.push(msg);};const rs=p.rooms, by=id=>rs.find(r=>r.id===id), kind=k=>rs.filter(r=>r.kind===k), outdoor=r=>['front','access','garage','court'].includes(r.kind);let rec=kind('rec')[0],kit=kind('kit')[0];
 test(rs.every(r=>[r.x,r.y,r.w,r.h].every(Number.isInteger)&&r.w>0&&r.h>0&&r.x>=0&&r.y>=0&&r.x+r.w<=W&&r.y+r.h<=L),'الأبعاد الصحيحة بالسنتيمتر وحدود الأرض');
 test(rs.every((a,i)=>rs.slice(i+1).every(b=>!overlap(a.x,end(a,'x'),b.x,end(b,'x'))||!overlap(a.y,end(a,'y'),b.y,end(b,'y')))),'عدم تداخل الفراغات');
 test(rec&&rec.w>=rw&&rec.h>=rl&&rec.h>rec.w,'الاستقبال طولي وبالأبعاد الدنيا');test(kit&&Math.min(kit.w,kit.h)>=200,'المطبخ بعرض صافٍ لا يقل عن مترين');
 test(kind('bed').length===c.beds&&kind('bed').every(r=>Math.min(r.w,r.h)>=(W*L>1500000?400:300)&&Math.min(r.w,r.h)<=(W*L>1500000?500:400)&&Math.max(r.w,r.h)<=500),'عدد غرف النوم وأبعادها');test(W*L<=1500000||rs.filter(r=>['rec','bed','hall'].includes(r.kind)).every(r=>Math.min(r.w,r.h)>=400),'للأراضي الأكبر من 150 م² عرض الغرف والهول لا يقل عن 4 م');test(!rs.some(r=>r.kind==='dining'||r.kind==='living'||/معيش[ةه]|طعام/.test(r.name||'')),'لا غرف معيشة أو طعام مستقلة');test(kind('bath').length===1&&kind('guest').length===1,'مجمع صحي داخلي واحد وصحيات ضيوف واحدة');
-test(kind('court').every(r=>r.w>=80&&r.w<=100&&(r.x===o||end(r,'x')===W-o)&&r.y>o&&r.h<L-2*o),'المناور جانبية موضعية بعرض 80–100 سم');
+test(kind('court').every(r=>r.w>=80&&r.w<=100&&(r.x===o||end(r,'x')===W-o)&&r.y>o&&r.h>=120&&r.h<=300),'المناور جانبية موضعية بعرض 80–100 سم وطول 1.20–3.00 م');test(kind('court').every((a,i)=>kind('court').slice(i+1).every(b=>!(a.x===o&&b.x===o||end(a,'x')===W-o&&end(b,'x')===W-o)||Math.max(a.y,b.y)-Math.min(end(a,'y'),end(b,'y'))>Math.max(o,t))),'عدم تجزئة منور طويل إلى شرائط جانبية متلاصقة');
 test(!rs.some(r=>outdoor(r)&&r.kind!=='court'&&end(r,'y')>=L-o),'لا فناء خلفي');
 test(!c.garage||kind('garage').some(r=>r.w>=275&&r.h>=500&&kit&&overlap(r.x,end(r,'x'),kit.x,end(kit,'x'))>=275),'الكراج في جهة المطبخ بأبعاد مناسبة');
 let op=p.openings;test(op.every(z=>{let a=by(z.a),b=by(z.b),e=edge(a,b,z.gap);return e&&z.start>=e.lo&&z.start+z.size<=e.hi&&[o,t].includes(z.gap);})&&op.every((a,i)=>op.slice(i+1).every(b=>a.axis!==b.axis||a.at!==b.at||!overlap(a.start,a.start+a.size,b.start,b.start+b.size))),'الفتحات على جدران مشتركة ودون تداخل');
@@ -112,9 +123,9 @@ function reach(starts,blocked=[]){let seen=new Set(starts),q=[...starts];while(q
 let street=rs.filter(r=>outdoor(r)&&r.kind!=='court'&&r.y===0&&r.w>=75).map(r=>r.id), reached=reach(street,['bed','rec','guest']);test(rs.every(r=>reached.has(r.id)||r.kind==='front'&&(r.h<=o||r.w<75)||r.kind==='access'&&r.w<75),'الوصول إلى جميع الغرف والمناور دون عبور غرفة نوم أو الاستقبال');
 // Court access can also be through reception (guest side service), but not bedroom. Family still needs court access; separate exception rejected.
 let family=reach(kit?[kit.id]:[],['bed','rec','guest']);test(indoor.filter(r=>!['rec','guest'].includes(r.kind)).every(r=>family.has(r.id)),'وصول العائلة إلى الغرف من المطبخ');
-test(kind('court').every(r=>op.some(z=>z.kind==='door'&&(z.a===r.id||z.b===r.id))),'لكل منور باب وصول');
+test(kind('court').every(r=>op.some(z=>z.kind==='door'&&(z.a===r.id||z.b===r.id))),'لكل منور باب وصول');test(kind('court').every(r=>op.some(z=>z.kind==='window'&&(z.a===r.id||z.b===r.id))),'كل منور يخدم نافذة حقيقية');
 // Orthogonal cell ledger: uncovered residual must be a wall-sized strip in at least one direction, excluding boundary strips.
 let xs=[...new Set([0,W,...rs.flatMap(r=>[r.x,r.x+r.w])])].sort((a,b)=>a-b),ys=[...new Set([0,L,...rs.flatMap(r=>[r.y,r.y+r.h])])].sort((a,b)=>a-b);let wall=0,space=0,big=[];for(let i=1;i<xs.length;i++)for(let j=1;j<ys.length;j++){let x=xs[i-1],y=ys[j-1],w=xs[i]-x,h=ys[j]-y,cover=rs.some(r=>r.x<=x&&r.y<=y&&end(r,'x')>=x+w&&end(r,'y')>=y+h);if(cover)space+=w*h;else{wall+=w*h;if(w>Math.max(o,t)&&h>Math.max(o,t))big.push({x,y,w,h});}}
 test(big.length===0,'لا توجد مساحات متبقية عريضة غير مصنفة');test(space+wall===W*L&&space===rs.reduce((a,r)=>a+r.w*r.h,0),'ميزان المساحات يطابق مساحة الأرض تماماً');return {ok:!errors.length,errors,checks,space,wall,unassigned:big};}
-function generate(raw){let c=normalize(raw),bad=[];if(![c.width,c.length,c.outer,c.inner,c.floors,c.beds].every(Number.isInteger)||c.width<350||c.length<700||c.width>3000||c.length>5000||c.outer<10||c.inner<10||c.outer>60||c.inner>60||c.beds<1||c.beds>8)return {plans:[],errors:['تحقق من الأبعاد الصحيحة بالسنتيمتر وعدد الغرف وسمك الجدران (10–60 سم).']};if(c.width<=750&&c.beds>2)return {plans:[],errors:['الواجهة حتى 7.5 م تسمح بغرفة أو غرفتين فقط وفق القواعد المعتمدة.']};if(c.floors!==1)return {plans:[],errors:['توليد الطوابق المتعددة والدرج غير منفذ في هذا الإصدار؛ اختر طابقاً واحداً.']};let plans=[],seen=new Set();for(let mirror of [false])for(let setback of (c.smart?[250,325,375,425]:[325,375,425]))for(let car of (c.smart?[500,525,550,575]:[525,550,575]))for(let bdepth of (c.width*c.length>1500000?[400,425,450,475,500]:[350,375,400,325]))for(let kdepth of [250,300,350])for(let extraDepth of [0,75,150,225,300])for(let serial of (c.smart&&c.beds===2&&c.width>700&&c.width<=800?[false,true]:[false])){let v={id:`${mirror?'B':'A'}-${setback}-${car}-${bdepth}-${kdepth}-${extraDepth}`,mirror,setback,car,bdepth,kdepth,extraDepth,serial,kset:250,court:100,recExtra:Math.max(0,Math.round(c.recExtra||0)),};try{let p=make(c,v);p.validation=validate(p);if(p.validation.ok&&(!c.bedMin||p.rooms.filter(r=>r.kind==='bed').every(r=>Math.min(r.w,r.h)>=c.bedMin))){let key=JSON.stringify(p.rooms.map(r=>[r.kind,r.x,r.y,r.w,r.h]));if(!seen.has(key)){seen.add(key);plans.push(p);}}else bad.push(...p.validation.errors);}catch(e){bad.push(e.message);}}function score(p){let r=k=>p.rooms.find(x=>x.kind===k), court=p.rooms.filter(x=>x.kind==='court');let hall=r('hall'),rec=r('rec'),kit=r('kit');return court.reduce((s,x)=>s+x.h,0)*.8+Math.max(0,hall.h-650)*1.5+Math.max(0,rec.h-limits(c).rl-125)*1.2+Math.max(0,kit.h-400)*1.5+(kit.w>=200&&kit.x!==c.outer?Math.max(0,kit.h-kit.w+10)*8:0)+Math.abs(hall.w*hall.h/10000-25)*2+Math.abs(r('rec').y-350)*1.0;};plans.sort((a,b)=>score(a)-score(b));let best=plans[0],out=[];if(best){out.push(best);let alt=plans.find(p=>Math.abs(p.rooms.find(r=>r.kind==='rec').h-best.rooms.find(r=>r.kind==='rec').h)>=75)||plans[1];if(alt)out.push(alt);let mir={...best,variant:'مرآة-'+best.variant,rooms:best.rooms.map(r=>({...r,x:c.width-r.x-r.w})),openings:best.openings.map(z=>z.axis==='v'?{...z,at:c.width-z.at-z.gap}:{...z,start:c.width-z.start-z.size,lo:c.width-z.hi,hi:c.width-z.lo})};mir.validation=validate(mir);if(mir.validation.ok)out.push(mir);}return {plans:out,errors:out.length?[]:[...new Set(bad)].slice(0,12)};}
+function generate(raw){let c=normalize(raw),bad=[];if(![c.width,c.length,c.outer,c.inner,c.floors,c.beds].every(Number.isInteger)||c.width<350||c.length<700||c.width>3000||c.length>5000||c.outer<10||c.inner<10||c.outer>60||c.inner>60||c.beds<1||c.beds>8)return {plans:[],errors:['تحقق من الأبعاد الصحيحة بالسنتيمتر وعدد الغرف وسمك الجدران (10–60 سم).']};if(c.width<=750&&c.beds>2)return {plans:[],errors:['الواجهة حتى 7.5 م تسمح بغرفة أو غرفتين فقط وفق القواعد المعتمدة.']};if(c.floors!==1)return {plans:[],errors:['توليد الطوابق المتعددة والدرج غير منفذ في هذا الإصدار؛ اختر طابقاً واحداً.']};let plans=[],seen=new Set();for(let mirror of [false])for(let setback of [175,225,275,325,375,425])for(let car of [500,525,550,575])for(let bdepth of (c.width*c.length>1500000?[400,425,450,475,500]:[350,375,400,325]))for(let kdepth of [250,300,350])for(let extraDepth of [0,75,150,225,300])for(let band of [180,210])for(let sidepass of (c.beds===1&&c.width-2*c.outer>500&&c.width-2*c.outer<=625?[false,true]:[false])){let v={id:`${mirror?'B':'A'}-${setback}-${car}-${bdepth}-${kdepth}-${extraDepth}-${band}-${sidepass}`,mirror,setback,car,bdepth,kdepth,extraDepth,band,sidepass,kset:250,court:100,recExtra:Math.max(0,Math.round(c.recExtra||0)),};try{let p=make(c,v);p.validation=validate(p);if(p.validation.ok&&(!c.bedMin||p.rooms.filter(r=>r.kind==='bed').every(r=>Math.min(r.w,r.h)>=c.bedMin))){let key=JSON.stringify(p.rooms.map(r=>[r.kind,r.x,r.y,r.w,r.h]));if(!seen.has(key)){seen.add(key);plans.push(p);}}else bad.push(...p.validation.errors);}catch(e){bad.push(e.message);}}function score(p){let r=k=>p.rooms.find(x=>x.kind===k), court=p.rooms.filter(x=>x.kind==='court');let hall=r('hall'),rec=r('rec'),kit=r('kit');return court.reduce((s,x)=>s+x.w*x.h/100,0)*1.5+p.rooms.filter(x=>x.kind==='pass').reduce((s,x)=>s+x.w*x.h/10000,0)*3+Math.max(0,hall.h-650)*1.5+Math.max(0,rec.h-limits(c).rl-125)*1.2+Math.max(0,kit.h-400)*1.5+(kit.w>=200&&kit.x!==c.outer?Math.max(0,kit.h-kit.w+10)*8:0)+Math.abs(hall.w*hall.h/10000-25)*2+Math.abs(r('rec').y-350)*1.0;};plans.sort((a,b)=>score(a)-score(b));let best=plans[0],out=[];if(best){out.push(best);let alt=plans.find(p=>Math.abs(p.rooms.find(r=>r.kind==='rec').h-best.rooms.find(r=>r.kind==='rec').h)>=75)||plans[1];if(alt)out.push(alt);let mir={...best,variant:'مرآة-'+best.variant,rooms:best.rooms.map(r=>({...r,x:c.width-r.x-r.w})),openings:best.openings.map(z=>z.axis==='v'?{...z,at:c.width-z.at-z.gap}:{...z,start:c.width-z.start-z.size,lo:c.width-z.hi,hi:c.width-z.lo})};mir.validation=validate(mir);if(mir.validation.ok)out.push(mir);}return {plans:out,errors:out.length?[]:[...new Set(bad)].slice(0,12)};}
 const api={generate,validate,defaults,limits,normalize};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.HouseEngine=api;})(globalThis);

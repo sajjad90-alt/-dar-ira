@@ -1,4 +1,4 @@
-دار العراق 0.6 — قواعد الغرف والهول
-ارفع dar-iraq-v06-source.zip إلى جذر المستودع الحالي دون فك الضغط.
-أنشئ .github/workflows/upgrade-v06.yml والصق محتوى ملف التحديث المرفق ثم Commit changes وشغّل Upgrade Dar Iraq v0.6.
-لا تشغل bootstrap أو ملفات التحديث القديمة.
+دار العراق 0.7
+ابدأ بملف README_AR.md، القسم الأول هو المواصفات الحالية.
+www/engine.js قواعد التوليد، www/direct-edit.js واجهة التعديل، www/smart-edit.js إعادة توزيع الحدود المشتركة، www/index.html الواجهة، www/design.js النمذجة.
+للتحديث استخدم .github/workflows/upgrade-v07.yml وليس bootstrap القديم.
