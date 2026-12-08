@@ -1,9 +1,9 @@
 {
   "name": "iraqi-house-designer",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "scripts": {
-    "test": "node tests/engine.test.cjs && node tests/design.test.cjs && node tests/worker.test.mjs && node tests/free.test.cjs && node tests/smart.test.cjs",
+    "test": "node tests/engine.test.cjs && node tests/design.test.cjs && node tests/worker.test.mjs && node tests/free.test.cjs && node tests/smart.test.cjs && node tests/rules-v06.test.cjs",
     "android": "cap sync android"
   },
   "dependencies": {

@@ -1,4 +1,4 @@
-دار العراق 0.5 — التعديل المترابط
-ارفع dar-iraq-v05-source.zip إلى جذر المستودع الحالي دون فك الضغط.
-أنشئ .github/workflows/upgrade-v05.yml والصق محتوى ملف التحديث المرفق، ثم Commit changes وشغّل Upgrade Dar Iraq v0.5.
-لا تشغل bootstrap القديم. راجع README_AR.md والاختبارات.
+دار العراق 0.6 — قواعد الغرف والهول
+ارفع dar-iraq-v06-source.zip إلى جذر المستودع الحالي دون فك الضغط.
+أنشئ .github/workflows/upgrade-v06.yml والصق محتوى ملف التحديث المرفق ثم Commit changes وشغّل Upgrade Dar Iraq v0.6.
+لا تشغل bootstrap أو ملفات التحديث القديمة.

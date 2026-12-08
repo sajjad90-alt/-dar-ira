@@ -1,0 +1,37 @@
+
+> iraqi-house-designer@0.6.0 test
+> node tests/engine.test.cjs && node tests/design.test.cjs && node tests/worker.test.mjs && node tests/free.test.cjs && node tests/smart.test.cjs && node tests/rules-v06.test.cjs
+
+5×20 | beds=1 garage=false | 3 alternatives
+6×25 | beds=1 garage=false | 3 alternatives
+7.5×20 | beds=1 garage=true | 3 alternatives
+10×20 | beds=2 garage=true | 3 alternatives
+12×25 | beds=3 garage=true | 3 alternatives
+5×20 | beds=2 garage=false | 0 alternatives
+6×25 | beds=2 garage=false | 3 alternatives
+7.5×20 | beds=2 garage=true | 3 alternatives
+5×20 | beds=1 garage=true | 0 alternatives
+6×25 | beds=1 garage=true | 0 alternatives
+7.5×20 | beds=1 garage=false | 3 alternatives
+Negative tests: pass
+Design geometry passed 500 2000 3
+Design geometry passed 600 2500 3
+Design geometry passed 750 2000 3
+Design geometry passed 1000 2000 3
+Design geometry passed 1200 2500 3
+Worker guard and mocked responses passed; no paid calls.
+Free geometry, advisory violations, hard geometry, openings and 3D tests passed
+5×20 min bed 400 cm
+6×25 min bed 400 cm
+7.5×20 min bed 400 cm
+10×20 min bed 462 cm
+12×25 min bed 437 cm
+Full +25 cm not feasible in new layout; smaller valid alternative verified
+Smart reflow, constraints, fallback, immutability, 3D and persistence passed
+v0.6 rules 500 2000 1 3 rec:300x475 hall:325x425 b1:450x350
+v0.6 rules 600 2500 1 3 rec:350x550 hall:425x650 b1:425x400
+v0.6 rules 750 2000 1 3 rec:350x550 hall:450x625 b1:450x400
+v0.6 rules 1000 2000 2 3 rec:400x675 hall:700x400 b1:462x500 b2:463x500
+v0.6 rules 1200 2500 3 3 rec:400x900 b3:437x450 hall:438x575 b1:437x500 b2:438x500
+v0.6 rules 1200 2500 2 3 rec:400x900 hall:900x575 b1:437x500 b2:438x500
+All v0.6 room rules passed

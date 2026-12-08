@@ -3,7 +3,7 @@
 const E=typeof module==='object'?require('./engine.js'):root.HouseEngine,F=typeof module==='object'?require('./free-edit.js'):root.FreeEdit;
 const clone=p=>JSON.parse(JSON.stringify(p)), end=(r,k)=>r[k]+r[k==='x'?'w':'h'];
 const norm=s=>s.replace(/[٠-٩۰-۹]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.includes(c)?'٠١٢٣٤٥٦٧٨٩'.indexOf(c):'۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[أإآ]/g,'ا').replace(/[ًٌٍَُِّْ]/g,'').replace(/٫/g,'.').trim();
-const kinds=[['bed',/نوم/],['rec',/استقبال/],['kit',/مطبخ/],['hall',/صالة|صاله/],['court',/منور/],['bath',/صحيات|حمام/],['garage',/كراج|كاراج/],['dining',/طعام/]];
+const kinds=[['bed',/نوم/],['rec',/استقبال/],['kit',/مطبخ/],['hall',/صالة|صاله|هول|جول/],['court',/منور/],['bath',/صحيات|حمام/],['garage',/كراج|كاراج/]];
 function parse(text){let s=norm(text);if(/(?:ثم|وبعدها|\sو)(?:\s*)(?:كبر|صغر|وسع|قلل|اجعل|خلي|انقل|احذف|الغ)/.test(s)){let parts=s.split(/(?:ثم|وبعدها|\sو)(?=\s*(?:كبر|صغر|وسع|قلل|اجعل|خلي|انقل|احذف|الغ))/).map(x=>x.trim());let cmds=parts.map(parse);if(cmds.every(x=>x&&['size','config','swap','mirror'].includes(x.type)))return {type:'multi',cmds};}let kind=kinds.filter(x=>x[1].test(s)).sort((a,b)=>s.search(a[1])-s.search(b[1]))[0]?.[0],num=s.match(/\d+(?:\.\d+)?\s*(?:متر|امتار|سم|سانتيمتر|م(?=\s|$))/),n=num?Math.round(parseFloat(num[0])*(/سم|سانتيمتر/.test(num[0])?1:100)):null;if(n===null&&/نص متر|نصف متر/.test(s))n=50;
 let count=s.match(/(?:عدد\s*(?:غرف\s*)?(?:النوم)?|غرف النوم|غرف نوم|فقط)\s*(\d+)\s*(?![\d.])/);if(count&&/متر|سم/.test(s.slice(count.index+count[0].length,count.index+count[0].length+6)))count=null;
 let two=/غرفتين|غرفتي نوم|غرفتان/.test(s),one=/غرفة (?:نوم )?واحدة/.test(s),fallback=/حتى لو|اذا اضطر|إذا اضطر|لو تطلب/.test(s),beds=two?2:one?1:count?+count[1]:null;
@@ -20,10 +20,10 @@ function solveAxis(p,axis,req,free){let k=axis==='x'?'x':'y',q=k==='x'?'y':'x',s
  for(let i=1;i<N;i++)add(xs[i-1],xs[i],1);equal(0,L,L);equal(0,o,o);equal(L-o,L,o);
  const over=(a,b)=>Math.min(end(a,q),end(b,q))-Math.max(a[q],b[q]);
  for(let i=0;i<rs.length;i++)for(let b of rs.slice(i+1)){let a=rs[i];if(over(a,b)<=0)continue;if(a[k]>b[k])[a,b]=[b,a];let gap=b[k]-end(a,k);if(gap>=0&&gap<=Math.max(o,t))equal(end(a,k),b[k],gap);}
- let limits=E.limits(p.config);for(let r of rs){let old=r[sz],m=1,max=Infinity;switch(r.kind){case 'rec':m=sz==='w'?limits.rw:limits.rl;break;case 'kit':m=200;break;case 'bed':m=300;max=500;break;case 'hall':m=sz==='w'?220:250;break;case 'bath':m=sz==='w'?80:150;break;case 'guest':m=sz==='w'?100:120;break;case 'court':m=sz==='w'?80:80;max=sz==='w'?100:Infinity;break;case 'garage':m=sz==='w'?275:500;break;case 'pass':m=90;break;default:m=1;}
+ let limits=E.limits(p.config);for(let r of rs){let old=r[sz],m=1,max=Infinity;switch(r.kind){case 'rec':m=sz==='w'?limits.rw:limits.rl;break;case 'kit':m=200;break;case 'bed':m=p.config.width*p.config.length>1500000?400:300;max=500;break;case 'hall':m=p.config.width*p.config.length>1500000?400:sz==='w'?220:250;break;case 'bath':m=sz==='w'?80:150;break;case 'guest':m=sz==='w'?100:120;break;case 'court':m=sz==='w'?80:80;max=sz==='w'?100:Infinity;break;case 'garage':m=sz==='w'?275:500;break;case 'pass':m=90;break;default:m=1;}
  // Preserve pre-existing smaller/larger dimensions rather than inventing new violations.
  m=Math.min(m,old);max=Math.max(max,old);let v=req[r.id]?.[sz];if(v){m=v.mode==='min'?Math.max(m,v.n):v.n;max=v.mode==='min'?Math.max(max,v.n):v.n;}else if(free&&r.kind!=='garage'&&r.kind!=='pass'&&r.kind!=='court')m=Math.min(m,Math.max(1,old));
- add(r[k],end(r,k),m);if(Number.isFinite(max))add(end(r,k),r[k],-max);}
+ add(r[k],end(r,k),m);if(p.config.width*p.config.length>1500000&&['rec','bed','hall'].includes(r.kind))add(r[k],end(r,k),400);if(Number.isFinite(max))add(end(r,k),r[k],-max);}
  // Every existing opening must retain sufficient common wall length.
  for(let z of p.openings){if((z.axis==='v'?'y':'x')!==k)continue;let a=rs.find(r=>r.id===z.a),b=rs.find(r=>r.id===z.b);if(!a||!b)continue;let need=z.size;for(let u of [a,b])for(let v of [a,b])add(u[k],end(v,k),need);}
  function feasible(extra){let edges=base.concat(extra),d=new Array(N).fill(0);for(let i=0;i<N;i++){let change=false;for(let [a,b,w] of edges)if(d[b]<d[a]+w){d[b]=d[a]+w;change=true;}if(!change)return d.map(x=>x-d[0]);}return null;}
