@@ -1,5 +1,2 @@
-دار العراق 1.1.0
-1. ارفع dar-iraq-v110-source.zip دون فك الضغط.
-2. أنشئ .github/workflows/upgrade-v110.yml والصق محتويات ملف التحديث.
-3. شغّل Upgrade Dar Iraq v1.1.0 من Actions على main.
-4. بعد النجاح حمّل APK من GitHub أو Cloudflare بعد التأكد من version.txt.
+دار العراق 1.1.1
+ارفع dar-iraq-v111-source.zip دون فك الضغط، ثم أنشئ .github/workflows/upgrade-v111.yml وشغّل Upgrade Dar Iraq v1.1.1 على main.

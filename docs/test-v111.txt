@@ -1,0 +1,146 @@
+
+> iraqi-house-designer@1.1.1 test
+> node tests/engine.test.cjs && node tests/design.test.cjs && node tests/worker.test.mjs && node tests/free.test.cjs && node tests/smart.test.cjs && node tests/rules-v06.test.cjs && node tests/courts-v07.test.cjs && node tests/architecture-v08.test.cjs && node tests/floors-v09.test.cjs && node tests/vertical-v10.test.cjs && node tests/stairs-v104.test.cjs && node tests/compact-v105.test.cjs && node tests/reception-v106.test.cjs && node tests/wall-v108.test.cjs && node tests/wall-v109.test.cjs && node tests/wall-v110.test.cjs && node tests/wall-v111.test.cjs
+
+5×20 | beds=1 garage=false | 5 alternatives
+6×25 | beds=1 garage=false | 5 alternatives
+7.5×20 | beds=1 garage=true | 5 alternatives
+10×20 | beds=2 garage=true | 5 alternatives
+12×25 | beds=3 garage=true | 5 alternatives
+5×20 | beds=2 garage=false | 0 alternatives
+6×25 | beds=2 garage=false | 2 alternatives
+7.5×20 | beds=2 garage=true | 5 alternatives
+5×20 | beds=1 garage=true | 0 alternatives
+6×25 | beds=1 garage=true | 0 alternatives
+7.5×20 | beds=1 garage=false | 5 alternatives
+Negative tests: pass
+Design geometry passed 500 2000 5
+Design geometry passed 600 2500 5
+Design geometry passed 750 2000 5
+Design geometry passed 1000 2000 5
+Design geometry passed 1200 2500 5
+Worker guard and mocked responses passed; no paid calls.
+Free geometry, advisory violations, hard geometry, openings and 3D tests passed
+Direct minimum 500 2000 400
+Direct minimum 600 2500 400
+Direct minimum 750 2000 400
+Direct minimum 1000 2000 400
+Direct minimum 1200 2500 495
+Direct reflow, alternative previews, immutability, impossible constraint passed
+v0.6 rules 500 2000 1 5 rec:300x400 hall:450x370 b1:450x325
+v0.6 rules 600 2500 1 5 rec:350x475 hall:550x620 b1:435x400
+v0.6 rules 750 2000 1 5 rec:350x475 hall:700x495 b1:460x400
+v0.6 rules 1000 2000 2 5 rec:400x600 b1:462x400 b2:463x400 hall:950x420
+v0.6 rules 1200 2500 3 5 rec:400x825 b1:500x500 b2:500x500 b3:500x495 hall:625x495
+v0.6 rules 1200 2500 2 5 rec:400x675 b1:500x500 b2:500x500 hall:1150x695
+All v0.6 room rules passed
+Compact courts 500 2000 1 5 100x180 total m2 1.8
+Compact courts 600 2500 1 5 100x180 total m2 1.8
+Compact courts 750 2000 1 5 100x180 + 100x180 total m2 3.6
+Compact courts 1000 2000 2 5 100x180 + 100x180 total m2 3.6
+Compact courts 1200 2500 3 5 100x180 + 100x180 total m2 3.6
+Compact courts 750 2000 2 5 100x180 + 100x180 total m2 3.6
+Compact courts 600 2500 2 2 100x180 + 100x180 total m2 3.6
+Compact courts 1200 2500 2 5 100x180 + 100x180 total m2 3.6
+v0.8: five distinct plans, edge doors, facade geometry/material independence 500 2000
+v0.8: five distinct plans, edge doors, facade geometry/material independence 600 2500
+v0.8: five distinct plans, edge doors, facade geometry/material independence 750 2000
+v0.8: five distinct plans, edge doors, facade geometry/material independence 1000 2000
+v0.8: five distinct plans, edge doors, facade geometry/material independence 1200 2500
+5×20 — 2 levels: 5, stair 80/25/18 cm
+6×25 — 2 levels: 5, stair 90/25/18 cm
+7.5×20 — 2 levels: 5, stair 90/25/18 cm
+10×20 — 2 levels: 5, stair 100/30/18 cm
+12×25 — 2 levels: 5, stair 100/30/18 cm
+5×20 — 3 levels: 5, stair 80/25/18 cm
+6×25 — 3 levels: 5, stair 90/25/18 cm
+7.5×20 — 3 levels: 5, stair 90/25/18 cm
+10×20 — 3 levels: 5, stair 100/30/18 cm
+12×25 — 3 levels: 5, stair 100/30/18 cm
+5×20: slab=20, bath clear=284, recess=20 cm
+6×25: slab=20, bath clear=284, recess=20 cm
+7.5×20: slab=20, bath clear=284, recess=20 cm
+10×20: slab=20, bath clear=284, recess=20 cm
+12×25: slab=20, bath clear=284, recess=20 cm
+Revised sanitary checks passed
+5×20, 2 floors, auto: 5 plans; split 12+6
+5×20, 2 floors, spiral: 5 plans; straight 10 + curved 7 treads
+6×25, 2 floors, auto: 5 plans; split 12+6
+6×25, 2 floors, spiral: 5 plans; straight 10 + curved 7 treads
+7.5×20, 2 floors, auto: 5 plans; split 12+6
+7.5×20, 2 floors, spiral: 5 plans; straight 10 + curved 7 treads
+10×20, 2 floors, auto: 5 plans; split 12+6
+10×20, 2 floors, spiral: 5 plans; straight 10 + curved 7 treads
+12×25, 2 floors, auto: 5 plans; split 11+7
+12×25, 2 floors, spiral: 5 plans; straight 9 + curved 8 treads
+5×20, 3 floors, auto: 5 plans; split 12+6
+5×20, 3 floors, spiral: 5 plans; straight 10 + curved 7 treads
+6×25, 3 floors, auto: 5 plans; split 12+6
+6×25, 3 floors, spiral: 5 plans; straight 10 + curved 7 treads
+7.5×20, 3 floors, auto: 5 plans; split 12+6
+7.5×20, 3 floors, spiral: 5 plans; straight 10 + curved 7 treads
+10×20, 3 floors, auto: 5 plans; split 12+6
+10×20, 3 floors, spiral: 5 plans; straight 10 + curved 7 treads
+12×25, 3 floors, auto: 5 plans; split 11+7
+12×25, 3 floors, spiral: 5 plans; straight 9 + curved 8 treads
+v1.0.4 stair wall-contact, straight-first spiral, asymmetry, upper alignment and render-model checks passed
+Compact 3.5 10 ground beds 0 upper beds 1 alternatives 5
+Compact 4 10 ground beds 0 upper beds 1 alternatives 5
+Compact 4 12.5 ground beds 0 upper beds 1 alternatives 5
+Compact 4 15 ground beds 0 upper beds 1 alternatives 5
+Compact 4.5 19 ground beds 0 upper beds 1 alternatives 5
+Compact 5 10 ground beds 0 upper beds 1 alternatives 5
+Compact 5.5 10 ground beds 0 upper beds 1 alternatives 5
+Compact 6 12 ground beds 0 upper beds 1 alternatives 5
+Compact 7.5 10 ground beds 0 upper beds 1 alternatives 5
+Compact 7.5 15 ground beds 1 upper beds 2 alternatives 5
+Compact 10 10 ground beds 1 upper beds 1 alternatives 5
+Compact 12 15 ground beds 1 upper beds 2 alternatives 5
+Compact 4 19 ground beds 1 upper beds 1 alternatives 5
+Removal and reallocation guest 1
+Removal and reallocation car 5
+Removal and reallocation b1 1
+Multi-floor reallocation passed
+Separate reception / setback >=50 cm 10 15 normal 1 5
+Separate reception / setback >=50 cm 10 15 compact 1 5
+Separate reception / setback >=50 cm 12 15 compact 1 5
+Separate reception / setback >=50 cm 7.5 15 compact 2 5
+Separate reception / setback >=50 cm 6.5 15 compact 1 5
+Separate reception / setback >=50 cm 7 14 compact 1 5
+Separate reception / setback >=50 cm 6 15 compact 2 5
+Separate reception / setback >=50 cm 5 20 normal 1 5
+Separate reception / setback >=50 cm 7.5 20 normal 1 5
+Separate reception / setback >=50 cm 10 20 normal 1 5
+Separate reception / setback >=50 cm 12 25 normal 1 5
+Split x 300 cm, exact and partition accounted
+Split y 100 cm, exact and partition accounted
+Invalid split and opening rejected; original unchanged
+PASS: 10×15 — distinct wall IDs at intersections; forecourt division marked as guide, not physical wall.
+PASS: single piece selected; manual irregular hall supported without moving the next segment.
+PASS: isolated horizontal segment moved +35 cm; window slid; all other rooms unchanged.
+PASS: selected vertical segments moved +25 cm; kitchen/hall door automatically slid +25 cm, preserving a 15 cm corner offset without reducing width.
+PASS: corner edit, independent X +5 and Y +10 cm; reception unchanged.
+PASS: selected parallel segments move together.
+PASS: collision-aware aperture packing, infeasible openings and moves rejected; no source mutation.
+PASS: 10×15 — upward wall extension to front boundary, physical yard partition, unchanged rooms/openings and exact area ledger.
+PASS: v:hall:bath -1 exact axis extension; partition thickness, original aperture widths, remote room geometry preserved.
+PASS: h:p:b1 1 exact axis extension; partition thickness, original aperture widths, remote room geometry preserved.
+PASS: h:bath:cR -1 exact axis extension; partition thickness, original aperture widths, remote room geometry preserved.
+PASS: v:rec:kit 1 exact axis extension; partition thickness, original aperture widths, remote room geometry preserved.
+PASS: moving a corner reanchors kitchen/hall door 15 cm from end; width preserved; reception unchanged.
+PASS: architectural violation allowed as warned draft; unknown extension rejected, no source mutation.
+PASS: length increase +100 cm without collision; door follows its original corner by +100 cm, 15 cm edge offset retained.
+PASS: selected court corner {"x":0,"y":5}; real nonrectangular bedroom, correct area, apertures and 2D/3D geometry.
+PASS: selected court corner {"x":0,"y":10}; real nonrectangular bedroom, correct area, apertures and 2D/3D geometry.
+PASS: selected court corner {"x":-5,"y":10}; real nonrectangular bedroom, correct area, apertures and 2D/3D geometry.
+PASS: selected court corner {"x":5,"y":5}; real nonrectangular bedroom, correct area, apertures and 2D/3D geometry.
+PASS: front extension removed clear-space strip; underlying black wall rendered, not just a selection line.
+PASS: repeated local edit on nonrectangular room and restored data validation.
+PASS: generation remains rectangular; infeasible edit rejected.
+PASS: 1 levels; five variants; one/two segment edits and physical extension; aligned upper geometry.
+PASS: 2 levels; five variants; one/two segment edits and physical extension; aligned upper geometry.
+PASS: 3 levels; five variants; one/two segment edits and physical extension; aligned upper geometry.
+PASS: extend after irregular edit and continue editing; impossible bounds rejected. 75 cases.
+
+Browser (mobile viewport, actual tap / + / accept): PASS — ground + upper hall length 575 -> 570 cm; extension removes actual clear strip in both floors; no page errors.
+Full npm test command reached final test output; outer tool timed out before exit status was captured.
