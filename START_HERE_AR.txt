@@ -1,2 +1,1 @@
-دار العراق 1.1.5
-ارفع dar-iraq-v115-source.zip وأضف upgrade-v115.yml إلى .github/workflows ثم شغّل التحديث من Actions.
+دار العراق 1.1.6 — ارفع dar-iraq-v116-source.zip إلى GitHub، وأضف upgrade-v116.yml ثم شغّل التحديث. راجع README_AR.md.
