@@ -1,0 +1,16 @@
+PASS 1 floor(s), A-325-500-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 1 floor(s), A-425-575-325-250-0-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 1 floor(s), A-175-500-325-250-0-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 1 floor(s), A-425-575-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 1 floor(s), A-175-575-350-250-150-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 2 floor(s), A-325-500-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 2 floor(s), A-325-525-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 2 floor(s), A-325-550-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 2 floor(s), A-325-575-400-250-0-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 2 floor(s), A-325-500-375-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 3 floor(s), A-325-500-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 3 floor(s), A-325-525-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 3 floor(s), A-325-550-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 3 floor(s), A-325-575-400-250-0-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 3 floor(s), A-325-500-375-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 15 actual 7.5×20 garage plans.

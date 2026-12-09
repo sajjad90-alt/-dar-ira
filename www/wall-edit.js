@@ -88,6 +88,43 @@ for(let g of active)for(let s of g.sides){if(!moves.has(s.id))moves.set(s.id,{x:
 for(let r of q.rooms){let ss=moves.get(r.id);if(!ss)continue;for(let k of ['x','y']){let set=ss[k],size=k==='x'?'w':'h',lo=r[k]+(set.has(0)?d[k]:0),hi=end(r,k)+(set.has(1)?d[k]:0);r[k]=lo;r[size]=hi-lo;}changed.add(r.id);}
 if(q.rooms.some(r=>r.w<1||r.h<1||r.x<0||r.y<0||end(r,'x')>q.config.width||end(r,'y')>q.config.length))throw Error('تجاوز حدود الأرض أو أصبح أحد الأبعاد غير صالح');if(q.rooms.some((a,i)=>q.rooms.slice(i+1).some(b=>overlap(a.x,end(a,'x'),b.x,end(b,'x'))&&overlap(a.y,end(a,'y'),b.y,end(b,'y')))))throw Error('تداخل الفراغات؛ قلّل الإزاحة أو حدّد القطع المتصلة اللازمة');
 let shifts=reflowOpenings(p,q,true);q.manualOrthogonal=true;return {plan:q,changed:[...changed],groups:gs,shifts,delta:d};}
-function finishManual(q){q.manualOrthogonal=true;q.free=true;q.validation=validateManual(q);if(!q.validation.ok)throw Error(q.validation.errors.join('؛ '));q.levels=[];let n=q.config.floors;for(let i=1;i<n;i++){let u=F.upper(q,i,n,true);if(!u)throw Error('تعذر تكوين نسخة الطابق العلوي');q.levels.push(u);}V.annotateSanitary(q);q.notes=[...(q.notes||[]).filter(n=>!n.startsWith('تنبيه تعديل يدوي:')&&n!=='مخطط تعديل يدوي غير تنفيذي؛ راجع التنبيهات وأكمل التعديل قبل التنفيذ.'),'مخطط تعديل يدوي غير تنفيذي؛ راجع التنبيهات وأكمل التعديل قبل التنفيذ.',...(q.validation.advisory||[]).map(n=>'تنبيه تعديل يدوي: '+n)];return q;}
-function apply(p,ids,delta){try{let r=geometry(p,ids,delta),q=finishManual(r.plan);let warns=q.validation.advisory||[];return {...r,plan:q,ok:true,message:'تم التحريك الموضعي وتحديث الطوابق تلقائياً.'+(r.shifts.length?' تم تحديث '+r.shifts.length+' فتحة.':'')+(warns.length?' تنبيهات للمراجعة: '+warns.join('؛ '):'')};}catch(e){return {ok:false,message:e.message,required:e.required||[]};}}
-const api={groups,geometry,apply,fitOpenings,reflowOpenings,extensionTarget,extend,doorTarget,validateManual};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.HouseWallEdit=api;})(globalThis);
+// Open circulation strips are clear space, not walls. After moving an adjacent
+// facade, remove any stale part occupying the full-thickness wall or its T-junction.
+// A fully open strip follows its two outside neighbours when their common
+// boundary becomes longer. A partially closed strip is intentional: do not reopen it.
+function followOpenStrips(p,q){
+ const before=groups(p),after=groups(q),lookup=(plan,id)=>plan.rooms.find(r=>r.id===id),changed=[];
+ for(const r of p.rooms.filter(r=>r.kind==='access'&&!r.tiles)){
+  const a=lookup(q,r.id);if(!a||['x','y','w','h'].some(k=>a[k]!==r[k])||a.tiles)continue;
+  for(const g of before){if(!g.virtual||!g.rooms.every(id=>lookup(p,id).kind!=='access'))continue;
+   const t=g.segments[0],k=g.k,j=k==='x'?'y':'x';
+   if(r[k]!==t.at-t.gap/2||end(r,k)!==t.at+t.gap/2||r[j]!==t.lo||end(r,j)!==t.hi)continue;
+   const next=after.find(v=>v.id===g.id&&v.segments[0].at===t.at&&v.segments[0].gap===t.gap);if(!next)continue;
+   const u=next.segments[0];if(u.lo===t.lo&&u.hi===t.hi)continue;
+   const rect=g.axis==='v'?{x:r.x,y:u.lo,w:r.w,h:u.hi-u.lo}:{x:u.lo,y:r.y,w:u.hi-u.lo,h:r.h};
+   if(q.rooms.some(b=>b.id!==r.id&&G.tiles(b).some(tile=>G.over(tile,rect))))continue;
+   Object.assign(a,rect);changed.push(r.id);break;
+  }
+ }
+ return changed;
+}
+function repairWallJunctions(q){
+ const all=groups(q),by=id=>q.rooms.find(r=>r.id===id),blocks=[];
+ for(const g of all){if(g.virtual||g.rooms.every(id=>out(by(id))))continue;
+  const t=g.segments[0],at=t.at-t.gap/2;let lo=t.lo,hi=t.hi;
+  for(const other of all){if(other.axis===g.axis||other.virtual||other.rooms.every(id=>out(by(id))))continue;
+   const u=other.segments[0],a=u.at-u.gap/2,b=u.at+u.gap/2;
+   if(u.hi<at||u.lo>at+t.gap)continue;
+   if(b===lo)lo=Math.min(lo,a);if(a===hi)hi=Math.max(hi,b);
+  }
+  blocks.push(g.axis==='v'?{x:at,y:lo,w:t.gap,h:hi-lo}:{x:lo,y:at,w:hi-lo,h:t.gap});
+ }
+ const changed=[];
+ for(const r of q.rooms.filter(r=>r.kind==='access')){let before=G.area(r),pieces=G.tiles(r);for(const b of blocks)pieces=pieces.flatMap(t=>G.subtract(t,b));if(pieces.reduce((a,t)=>a+t.w*t.h,0)===before)continue;
+  changed.push(r.id);if(!pieces.length)q.rooms=q.rooms.filter(a=>a.id!==r.id);else G.set(r,pieces);
+ }
+ return changed;
+}
+function finishManual(q){let original=copy(q),repaired=repairWallJunctions(q);if(repaired.length)reflowOpenings(original,q,true);q.manualOrthogonal=true;q.free=true;q.validation=validateManual(q);if(!q.validation.ok)throw Error(q.validation.errors.join('؛ '));q.levels=[];let n=q.config.floors;for(let i=1;i<n;i++){let u=F.upper(q,i,n,true);if(!u)throw Error('تعذر تكوين نسخة الطابق العلوي');q.levels.push(u);}V.annotateSanitary(q);q.notes=[...(q.notes||[]).filter(n=>!n.startsWith('تنبيه تعديل يدوي:')&&n!=='مخطط تعديل يدوي غير تنفيذي؛ راجع التنبيهات وأكمل التعديل قبل التنفيذ.'),'مخطط تعديل يدوي غير تنفيذي؛ راجع التنبيهات وأكمل التعديل قبل التنفيذ.',...(q.validation.advisory||[]).map(n=>'تنبيه تعديل يدوي: '+n)];return q;}
+function apply(p,ids,delta){try{let r=geometry(p,ids,delta),followed=followOpenStrips(p,r.plan),q=finishManual(r.plan);r.changed=[...new Set([...r.changed,...followed,...p.rooms.filter(a=>a.kind==='access'&&JSON.stringify(a)!==JSON.stringify(q.rooms.find(b=>b.id===a.id))).map(a=>a.id)])];let warns=q.validation.advisory||[];return {...r,plan:q,ok:true,message:'تم التحريك الموضعي وتحديث الطوابق تلقائياً.'+(r.shifts.length?' تم تحديث '+r.shifts.length+' فتحة.':'')+(warns.length?' تنبيهات للمراجعة: '+warns.join('؛ '):'')};}catch(e){return {ok:false,message:e.message,required:e.required||[]};}}
+const api={groups,geometry,apply,fitOpenings,reflowOpenings,extensionTarget,extend,doorTarget,validateManual,repairWallJunctions,finishManual};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.HouseWallEdit=api;})(globalThis);
