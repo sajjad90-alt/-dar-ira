@@ -1,0 +1,68 @@
+Dar Iraq v1.1.4 — targeted regression and Chromium mobile simulation
+
+--- browser.log ---
+old {'axis': 'h', 'at': 350, 'lo': 450, 'hi': 975, 'gap': 25, 'start': 465, 'size': 80, 'kind': 'door', 'a': 'kit', 'b': 'fr', 'height': 220, 'sill': 0}
+تم تحديد الباب؛ اضغط على موقعه الجديد.
+نُقلت الفتحة وأصبح موضعها السابق جداراً (عدا الجزء المتداخل مع الموضع الجديد).
+room {'id': 'rec', 'kind': 'rec', 'name': 'استقبال', 'x': 25, 'y': 325, 'w': 400, 'h': 550}
+نقطة البداية محددة. اضغط نقطة النهاية.
+تكوّن 2 فراغات. اختر الوظائف والأسماء ثم اعتمد.
+ERRORS []
+PASS mobile tab visibility, small generator, touch move, draw, naming, commit, undo
+
+--- cad.log ---
+PASS 1 floors: opening relocation, cross-wall placement, original wall restored in 3D, true partition, names, new door, upper floors, immutable source.
+PASS 2 floors: opening relocation, cross-wall placement, original wall restored in 3D, true partition, names, new door, upper floors, immutable source.
+PASS 3 floors: opening relocation, cross-wall placement, original wall restored in 3D, true partition, names, new door, upper floors, immutable source.
+PASS connected orthogonal strokes close a room
+PASS rejects invalid locations and zero-length lines
+
+--- compact.log ---
+Compact 3.5 10 ground beds 0 upper beds 1 alternatives 5
+Compact 4 10 ground beds 0 upper beds 1 alternatives 5
+Compact 4 12.5 ground beds 0 upper beds 1 alternatives 5
+Compact 4 15 ground beds 0 upper beds 1 alternatives 5
+Compact 4.5 19 ground beds 0 upper beds 1 alternatives 5
+Compact 5 10 ground beds 0 upper beds 1 alternatives 5
+Compact 5.5 10 ground beds 0 upper beds 1 alternatives 5
+Compact 6 12 ground beds 0 upper beds 1 alternatives 5
+Compact 7.5 10 ground beds 0 upper beds 1 alternatives 5
+Compact 7.5 15 ground beds 1 upper beds 2 alternatives 5
+Compact 10 10 ground beds 1 upper beds 1 alternatives 5
+Compact 12 15 ground beds 1 upper beds 2 alternatives 5
+Compact 4 19 ground beds 1 upper beds 1 alternatives 5
+Removal and reallocation guest 1
+Removal and reallocation car 5
+Removal and reallocation b1 1
+Multi-floor reallocation passed
+
+--- space.log ---
+PASS: reproduced 10×10 screenshot dimensions, swapped hall/kitchen functions without moving walls or openings.
+PASS: change single function, bedroom count, furniture/geometry validation.
+PASS: chosen merge b1 net gain 9.8175 m²; unrelated geometry unchanged.
+PASS: chosen merge kit net gain 9.4575 m²; unrelated geometry unchanged.
+PASS: chosen merge cL net gain 9.3 m²; unrelated geometry unchanged.
+PASS: chosen merge bath net gain 9.3 m²; unrelated geometry unchanged.
+PASS: chosen merge hall net gain 9.82 m²; unrelated geometry unchanged.
+PASS: chosen merge hall-قسم net gain 9.455 m²; unrelated geometry unchanged.
+PASS: further semantic edits on nonrectangular merged geometry, source not mutated.
+PASS: 2 floors: rename, swap, merge, synchronized upper geometry and 3D.
+PASS: 3 floors: rename, swap, merge, synchronized upper geometry and 3D.
+
+--- wall.log ---
+PASS 1 floor(s), A-325-500-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 1 floor(s), A-425-575-325-250-0-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 1 floor(s), A-175-500-325-250-0-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 1 floor(s), A-425-575-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 1 floor(s), A-175-575-350-250-150-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 2 floor(s), A-325-500-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 2 floor(s), A-325-525-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 2 floor(s), A-325-550-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 2 floor(s), A-325-575-400-250-0-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 2 floor(s), A-325-500-375-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 3 floor(s), A-325-500-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 3 floor(s), A-325-525-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 3 floor(s), A-325-550-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 3 floor(s), A-325-575-400-250-0-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 3 floor(s), A-325-500-375-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 15 actual 7.5×20 garage plans.
