@@ -1,0 +1,64 @@
+name: Upgrade Dar Iraq v1.2.0
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: dar-iraq-upgrade-main
+  cancel-in-progress: false
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract update
+        run: |
+          set -eu
+          test "$GITHUB_REF_NAME" = main
+          mkdir -p /tmp/dar-update
+          unzip -q -o dar-iraq-v120-source.zip -d /tmp/dar-update
+          test -f /tmp/dar-update/www/index.html
+          test -f /tmp/dar-update/package.json
+          rm -rf www tests docs optional-openai android
+          cp -a /tmp/dar-update/www /tmp/dar-update/tests /tmp/dar-update/docs /tmp/dar-update/optional-openai .
+          cp /tmp/dar-update/package.json /tmp/dar-update/capacitor.config.json /tmp/dar-update/README_AR.md /tmp/dar-update/START_HERE_AR.txt /tmp/dar-update/.gitignore .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify release version
+        run: |
+          node -e 'const fs=require("fs"); const v=require("./package.json").version; if(v!=="1.2.0" || fs.readFileSync("www/version.txt","utf8").trim()!==v || !fs.readFileSync("www/index.html","utf8").includes("إصدار "+v)) process.exit(1)'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - name: Prepare Android
+        run: |
+          rm -f www/dar-iraq.apk
+          npx cap add android
+          npx cap sync android
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build APK
+        run: cd android && ./gradlew assembleDebug --no-daemon
+      - name: Copy APK
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          cp "$APK" www/dar-iraq.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dar-iraq-v120-apk
+          path: www/dar-iraq.apk
+      - name: Verify Pages size
+        run: test "$(stat -c%s www/dar-iraq.apk)" -le 26214400
+      - name: Commit updated source and APK
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A www tests docs optional-openai README_AR.md START_HERE_AR.txt package.json package-lock.json capacitor.config.json .gitignore
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Upgrade Dar Iraq to 1.2.0'
+          git push origin HEAD:main
