@@ -1,0 +1,15 @@
+PASS: 7.5×20 m, floors=1, 200 cm fence and gates, ground guest 250 cm clear, elevation and balcony coordinates.
+PASS: 7.5×20 m, floors=2, 200 cm fence and gates, ground guest 250 cm clear, elevation and balcony coordinates.
+PASS: 7.5×20 m, floors=3, 200 cm fence and gates, ground guest 250 cm clear, elevation and balcony coordinates.
+PASS: no garage, one gate.
+5×20: slab=20, bath clear=284, recess=20 cm
+6×25: slab=20, bath clear=284, recess=20 cm
+7.5×20: slab=20, bath clear=284, recess=20 cm
+10×20: slab=20, bath clear=284, recess=20 cm
+12×25: slab=20, bath clear=284, recess=20 cm
+Revised sanitary checks passed
+PASS 1 floors: opening relocation, cross-wall placement, original wall restored in 3D, true partition, names, new door, upper floors, immutable source.
+PASS 2 floors: opening relocation, cross-wall placement, original wall restored in 3D, true partition, names, new door, upper floors, immutable source.
+PASS 3 floors: opening relocation, cross-wall placement, original wall restored in 3D, true partition, names, new door, upper floors, immutable source.
+PASS connected orthogonal strokes close a room
+PASS rejects invalid locations and zero-length lines

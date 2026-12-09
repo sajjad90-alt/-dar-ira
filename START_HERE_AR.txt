@@ -1,2 +1,2 @@
-دار العراق 1.1.4
-ارفع dar-iraq-v114-source.zip ثم أضف .github/workflows/upgrade-v114.yml من الملف المرفق. شغّل Upgrade Dar Iraq v1.1.4. افحص version.txt بعد النشر.
+دار العراق 1.1.5
+ارفع dar-iraq-v115-source.zip وأضف upgrade-v115.yml إلى .github/workflows ثم شغّل التحديث من Actions.
