@@ -80,7 +80,7 @@ function upper(p,level,n,manual=false){
  for(let r of u.rooms){if(r.kind==='rec'||cfg.compact&&cfg.beds===0&&r.kind==='kit'){r.kind='bed';r.name='غرفة نوم إضافية';}else if(cfg.compact&&r.kind==='hall'){r.name='هول الطابق';}else if(['garage','access','front','guest'].includes(r.kind)){r.kind='front';r.name='فراغ أمامي غير مبني';}}
  u.config.beds=u.rooms.filter(r=>r.kind==='bed').length;if(!manual&&cfg.compact&&(!u.config.beds||u.rooms.filter(r=>r.kind==='bed').some(r=>Math.min(r.w,r.h)<(cfg.width*cfg.length>1500000?400:300)||Math.max(r.w,r.h)>500)))return null;let by=id=>u.rooms.find(r=>r.id===id);
  u.openings=u.openings.filter(z=>z.kind==='window'?!(out(by(z.a))&&out(by(z.b))):!out(by(z.a))&&!out(by(z.b)));
- function reachable(){let seen=new Set(['hall']);for(let i=0;i<u.rooms.length;i++)for(let z of u.openings.filter(z=>z.kind==='door'&&!z.balconyAccess)){let a=by(z.a),b=by(z.b);if(seen.has(a.id)&&a.kind!=='bed')seen.add(b.id);if(seen.has(b.id)&&b.kind!=='bed')seen.add(a.id);}return seen;}
+ function reachable(){let seen=new Set(manual?u.rooms.filter(r=>r.kind==='hall'&&(!u.stair||G.contains(r,u.stair))).map(r=>r.id):['hall']);for(let i=0;i<u.rooms.length;i++)for(let z of u.openings.filter(z=>z.kind==='door'&&!z.balconyAccess)){let a=by(z.a),b=by(z.b);if(seen.has(a.id)&&a.kind!=='bed')seen.add(b.id);if(seen.has(b.id)&&b.kind!=='bed')seen.add(a.id);}return seen;}
  // Narrow ground-floor layouts have an independent guest entrance. Add only an internal door upstairs,
  // without shifting a wall or room. Keep it close to a corner and outside the stair footprint.
  let seen=reachable();for(let i=0;i<u.rooms.length;i++){

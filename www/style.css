@@ -11,3 +11,4 @@ textarea{font:inherit;font-size:14px;width:100%;padding:10px;border:1px solid va
 #wallDeltaX,#wallDeltaY{width:100px;} #wallPanel #wallStatus{overflow-wrap:anywhere;}
 
 #wallViewport{touch-action:none;overscroll-behavior:contain;}#wallSurface svg{touch-action:none;}
+#spacePreview{border:1px solid #b7cbd0;padding:12px;border-radius:12px;margin-top:12px}#spaceDrawing{max-height:64vh;overflow:auto;background:#edf4f5}#spaceDrawing svg{display:block;width:100%;height:auto}#spaceWarnings:empty{display:none}#spaceWarnings{color:#8b5324;overflow-wrap:anywhere}#spacePanel label{margin-top:8px}#spacePanel #spaceAccept{background:var(--accent);color:white;flex:1}
