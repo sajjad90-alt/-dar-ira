@@ -34,7 +34,7 @@ if(r.kind==='bed'&&p.config.beds===1&&p.config.width-2*p.config.outer<=725){let 
 return {plans:plans.slice(0,5),message:plans.length?'تمت إعادة توزيع الفراغ المحذوف، اختر المعاينة المناسبة.':'لم يجد المحرك دمجاً مستطيلاً يحافظ على الوصول والتهوية والدرج. جرّب حذف فراغ آخر، أو تغيير البرنامج. لم يُحذف شيء.'};}
 function resize(p,cmd){let n=p.config.floors;let q=base(p);let r=S.execute(q,cmd,false);let plans=[],exact=null;for(let a of [r.plan,...(r.options||[]).map(o=>o.plan)].filter(Boolean)){try{let f=finish(a,n);if(f){plans.push(f);if(a===r.plan)exact=f;}}catch{}}return {plan:exact,plans,options:plans.filter(a=>a!==exact).map(a=>({label:'معاينة بديل محسوب',plan:a})),message:r.message};}
 // Split at a clear dimension from the left or front edge; partition thickness is deducted once.
-function split(p,id,axis,offset,firstKind,secondKind){
+function split(p,id,axis,offset,firstKind,secondKind,exactOnly=false){
  const original=p.rooms.find(r=>r.id===id),allowed=['hall','rec','bed','kit','bath','guest','pass','other'];
  const fail=message=>({plans:[],message});if(!original||outside(original)||!['x','y'].includes(axis)||!allowed.includes(firstKind)||!allowed.includes(secondKind))return fail('اختر فراغاً داخلياً ونوعَي الجزأين.');
  if(firstKind===secondKind&&firstKind!=='bed'&&firstKind!=='other')return fail('اختر وظيفتين مختلفتين أو غرفتي نوم.');
@@ -73,7 +73,7 @@ function split(p,id,axis,offset,firstKind,secondKind){
  for(let n=0;n<=3;n++){let f=search(0,n);if(f)return f;}return null;
  }
  let exact=tryAt(offset);if(exact)return {plans:[exact],exact:true,message:'تم التقسيم عند الخط المطلوب مع احتساب سمك القاطع. راجع المعاينة.'};
- let plans=[];for(let delta of [25,-25,50,-50,75,-75,100,-100]){let d=offset+delta;if(d<80||limit-d<80)continue;let f=tryAt(d);if(f){plans.push(f);if(plans.length===2)break;}}
+ if(exactOnly)return fail("تعذر التقسيم على المحور المحدد");let plans=[];for(let delta of [25,-25,50,-50,75,-75,100,-100]){let d=offset+delta;if(d<80||limit-d<80)continue;let f=tryAt(d);if(f){plans.push(f);if(plans.length===2)break;}}
  if(!plans.length&&original.kind==='hall'&&[firstKind,secondKind].includes('rec')&&[firstKind,secondKind].includes('hall')&&!p.rooms.some(r=>r.kind==='rec')){let generated=E.generate(p.config).plans.filter(q=>q.rooms.some(r=>r.kind==='rec'));if(generated.length)return {plans:generated.slice(0,5),exact:false,message:'التقسيم المباشر لا يحقق شروط الاستقبال. هذه بدائل بإعادة تصميم المخطط كاملاً مع استقبال مستقل ومتقدم؛ اختر للمعاينة.'};}
  return {plans,exact:false,message:plans.length?'تعذر التقسيم عند الخط المحدد؛ توجد بدائل قريبة محسوبة، اخترها للمعاينة.':'لم يجد المحرك تقسيماً يحقق الأبعاد والوصول والتهوية والدرج. جرّب اتجاه الخط الآخر أو وظيفة مختلفة. بقي المخطط الأصلي.'};
 }

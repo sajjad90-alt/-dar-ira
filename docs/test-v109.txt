@@ -1,0 +1,17 @@
+PASS: 10×15 — upward wall extension to front boundary, physical yard partition, unchanged rooms/openings and exact area ledger.
+PASS: v:hall:bath -1 exact axis extension; partition thickness, original aperture widths, remote room geometry preserved.
+PASS: h:p:b1 1 exact axis extension; partition thickness, original aperture widths, remote room geometry preserved.
+PASS: h:bath:cR -1 exact axis extension; partition thickness, original aperture widths, remote room geometry preserved.
+PASS: v:rec:kit 1 exact axis extension; partition thickness, original aperture widths, remote room geometry preserved.
+PASS: moving a corner reanchors kitchen/hall door 15 cm from end; width preserved; reception unchanged.
+PASS: impossible and unknown extensions rejected, no source mutation.
+PASS: length increase +100 cm without collision; door follows its original corner by +100 cm, 15 cm edge offset retained.
+PASS: 10×15 — distinct wall IDs at intersections; forecourt division marked as guide, not physical wall.
+PASS: single piece selected; incompatible rectangular edit rejected without silently moving the next segment.
+PASS: isolated horizontal segment moved +35 cm; window slid; all other rooms unchanged.
+PASS: selected vertical segments moved +25 cm; kitchen/hall door automatically slid +25 cm, preserving a 15 cm corner offset without reducing width.
+PASS: corner edit, independent X +5 and Y +10 cm; reception unchanged.
+PASS: selected parallel segments move together.
+PASS: collision-aware aperture packing, infeasible openings and moves rejected; no source mutation.
+PASS: mobile browser — select single wall, upward extension preview and commit, original unchanged before acceptance.
+PASS: mobile browser — horizontal extension, room type controls and approval. No JavaScript page errors.
