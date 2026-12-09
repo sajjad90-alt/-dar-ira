@@ -1,0 +1,9 @@
+PASS: 10×15 — distinct wall IDs at intersections; forecourt division marked as guide, not physical wall.
+PASS: single piece selected; incompatible rectangular edit rejected without silently moving the next segment.
+PASS: isolated horizontal segment moved +35 cm; window slid; all other rooms unchanged.
+PASS: selected vertical segments moved +25 cm; kitchen/hall door automatically slid +15 cm without reducing width.
+PASS: corner edit, independent X +5 and Y +10 cm; reception unchanged.
+PASS: selected parallel segments move together.
+PASS: collision-aware aperture packing, infeasible openings and moves rejected; no source mutation.
+
+Browser check: PASS: mobile viewport, independent selection, mixed-axis preview, acceptance; no browser exceptions

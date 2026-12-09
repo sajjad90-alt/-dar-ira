@@ -1,2 +1,2 @@
-دار العراق 1.0.7
-ارفع dar-iraq-v107-source.zip دون فك الضغط ثم أنشئ .github/workflows/upgrade-v107.yml وشغّل Upgrade Dar Iraq v1.0.7.
+دار العراق 1.0.8
+ارفع dar-iraq-v108-source.zip دون فك الضغط ثم أنشئ .github/workflows/upgrade-v108.yml وشغّل Upgrade Dar Iraq v1.0.8.

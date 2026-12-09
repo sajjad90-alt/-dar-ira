@@ -7,3 +7,5 @@ textarea{font:inherit;font-size:14px;width:100%;padding:10px;border:1px solid va
 #architecturePanel{grid-column:1/-1}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;direction:ltr;align-items:start;background:white}.pair img{width:100%;height:auto;display:block}.arch-image{width:100%;max-height:660px;object-fit:contain;display:block;margin:12px auto;background:white;border:1px solid var(--border);border-radius:8px}#architecturePanel h3{font-size:16px;margin:20px 0 12px}
 
 #wallViewport{overflow:auto;max-height:75vh;background:#e8f0ef;border-radius:12px;direction:ltr;}#wallSurface{min-width:100%;}#wallSurface svg{display:block;width:100%;height:auto;}#wallChanges{line-height:1.7;overflow-wrap:anywhere;}#wallPanel .toolbar label{max-width:48%;}#wallDelta{width:100px;}
+
+#wallDeltaX,#wallDeltaY{width:100px;} #wallPanel #wallStatus{overflow-wrap:anywhere;}
