@@ -1,0 +1,16 @@
+PASS: rear hall wall +25 cm, reception unchanged; vertical wall -25 cm; parallel walls +25 cm; invalid moves rejected; no source mutation.
+Separate reception / setback >=50 cm 10 15 normal 1 5
+Separate reception / setback >=50 cm 10 15 compact 1 5
+Separate reception / setback >=50 cm 12 15 compact 1 5
+Separate reception / setback >=50 cm 7.5 15 compact 2 5
+Separate reception / setback >=50 cm 6.5 15 compact 1 5
+Separate reception / setback >=50 cm 7 14 compact 1 5
+Separate reception / setback >=50 cm 6 15 compact 2 5
+Separate reception / setback >=50 cm 5 20 normal 1 5
+Separate reception / setback >=50 cm 7.5 20 normal 1 5
+Separate reception / setback >=50 cm 10 20 normal 1 5
+Separate reception / setback >=50 cm 12 25 normal 1 5
+Split x 300 cm, exact and partition accounted
+Split y 100 cm, exact and partition accounted
+Invalid split and opening rejected; original unchanged
+Chromium 412×850: select wall, pointer drag +25 cm, preview and commit PASS; no page errors.
