@@ -1,0 +1,43 @@
+wall-v108.test.cjs
+PASS: 10×15 — distinct wall IDs at intersections; forecourt division marked as guide, not physical wall.
+PASS: single piece selected; manual irregular hall supported without moving the next segment.
+PASS: isolated horizontal segment moved +35 cm; window slid; all other rooms unchanged.
+PASS: selected vertical segments moved +25 cm; kitchen/hall door automatically slid +25 cm, preserving a 15 cm corner offset without reducing width.
+PASS: corner edit, independent X +5 and Y +10 cm; reception unchanged.
+PASS: selected parallel segments move together.
+PASS: collision-aware aperture packing, infeasible openings and moves rejected; no source mutation.
+
+Exit: 0
+wall-v109.test.cjs
+PASS: 10×15 — upward wall extension to front boundary, physical yard partition, unchanged rooms/openings and exact area ledger.
+PASS: v:hall:bath -1 exact axis extension; partition thickness, original aperture widths, remote room geometry preserved.
+PASS: h:p:b1 1 exact axis extension; partition thickness, original aperture widths, remote room geometry preserved.
+PASS: h:bath:cR -1 exact axis extension; partition thickness, original aperture widths, remote room geometry preserved.
+PASS: v:rec:kit 1 exact axis extension; partition thickness, original aperture widths, remote room geometry preserved.
+PASS: moving a corner reanchors kitchen/hall door 15 cm from end; width preserved; reception unchanged.
+PASS: impossible and unknown extensions rejected, no source mutation.
+PASS: length increase +100 cm without collision; door follows its original corner by +100 cm, 15 cm edge offset retained.
+
+Exit: 0
+wall-v110.test.cjs
+PASS: selected court corner {"x":0,"y":5}; real nonrectangular bedroom, correct area, apertures and 2D/3D geometry.
+PASS: selected court corner {"x":0,"y":10}; real nonrectangular bedroom, correct area, apertures and 2D/3D geometry.
+PASS: selected court corner {"x":-5,"y":10}; real nonrectangular bedroom, correct area, apertures and 2D/3D geometry.
+PASS: selected court corner {"x":5,"y":5}; real nonrectangular bedroom, correct area, apertures and 2D/3D geometry.
+PASS: front extension removed clear-space strip; underlying black wall rendered, not just a selection line.
+PASS: repeated local edit on nonrectangular room and restored data validation.
+PASS: generation remains rectangular; infeasible edit rejected.
+
+Exit: 0
+design.test.cjs
+Design geometry passed 500 2000 5
+Design geometry passed 600 2500 5
+Design geometry passed 750 2000 5
+Design geometry passed 1000 2000 5
+Design geometry passed 1200 2500 5
+
+Exit: 0
+PASS: syntax checks for all www JavaScript files.
+PASS: Chromium mobile viewport tap, +5 cm, commit; no page errors.
+PASS: simulated two-finger pinch zoom 228.571%; wall offset unchanged.
+Full historical npm test and APK build not run locally.

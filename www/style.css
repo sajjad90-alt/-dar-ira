@@ -9,3 +9,5 @@ textarea{font:inherit;font-size:14px;width:100%;padding:10px;border:1px solid va
 #wallViewport{overflow:auto;max-height:75vh;background:#e8f0ef;border-radius:12px;direction:ltr;}#wallSurface{min-width:100%;}#wallSurface svg{display:block;width:100%;height:auto;}#wallChanges{line-height:1.7;overflow-wrap:anywhere;}#wallPanel .toolbar label{max-width:48%;}#wallDelta{width:100px;}
 
 #wallDeltaX,#wallDeltaY{width:100px;} #wallPanel #wallStatus{overflow-wrap:anywhere;}
+
+#wallViewport{touch-action:none;overscroll-behavior:contain;}#wallSurface svg{touch-action:none;}
