@@ -76,8 +76,8 @@ function upper(p,level,n){
  let u=clone(p);delete u.levels;u.level=level;let cfg=p.config;
  u.config={...cfg,floors:1,garage:false,beds:cfg.beds+1};u.stair={...p.stair,top:level===n-1};
  u.notes=['توزيع الطابق مطابق للأرضي؛ الاستقبال يتحول إلى غرفة نوم دون تغيير أبعاده.','المساحات الأمامية المفتوحة تبقى مفتوحة؛ لا تفتح أبواباً على فراغ علوي غير مسقوف.','محاذاة الجدران ليست تحققاً إنشائياً.'];
- for(let r of u.rooms){if(r.kind==='rec'){r.kind='bed';r.name='غرفة نوم إضافية';}else if(['garage','access','front','guest'].includes(r.kind)){r.kind='front';r.name='فراغ أمامي غير مبني';}}
- let by=id=>u.rooms.find(r=>r.id===id);
+ for(let r of u.rooms){if(r.kind==='rec'||cfg.compact&&cfg.beds===0&&r.kind==='kit'){r.kind='bed';r.name='غرفة نوم إضافية';}else if(cfg.compact&&r.kind==='hall'){r.name='هول الطابق';}else if(['garage','access','front','guest'].includes(r.kind)){r.kind='front';r.name='فراغ أمامي غير مبني';}}
+ u.config.beds=u.rooms.filter(r=>r.kind==='bed').length;if(cfg.compact&&(!u.config.beds||u.rooms.filter(r=>r.kind==='bed').some(r=>Math.min(r.w,r.h)<(cfg.width*cfg.length>1500000?400:300)||Math.max(r.w,r.h)>500)))return null;let by=id=>u.rooms.find(r=>r.id===id);
  u.openings=u.openings.filter(z=>z.kind==='window'?!(out(by(z.a))&&out(by(z.b))):!out(by(z.a))&&!out(by(z.b)));
  function reachable(){let seen=new Set(['hall']);for(let i=0;i<u.rooms.length;i++)for(let z of u.openings.filter(z=>z.kind==='door'&&!z.balconyAccess)){let a=by(z.a),b=by(z.b);if(seen.has(a.id)&&a.kind!=='bed')seen.add(b.id);if(seen.has(b.id)&&b.kind!=='bed')seen.add(a.id);}return seen;}
  // Narrow ground-floor layouts have an independent guest entrance. Add only an internal door upstairs,
