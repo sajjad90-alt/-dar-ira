@@ -1,0 +1,9 @@
+PASS local v132: 20 renders, 147128 triangles; original facade solids and SVG/DXF unchanged, plan unchanged, context bounded, PNG pixel buffers valid.
+day اكتمل الإخراج المحلي • 800 × 527 • 8832 مثلثاً من هندسة الواجهة.
+zip ['facade-day.png', 'front.svg', 'front.dxf', 'facade-geometry.json', 'top-0.svg', 'top-0.dxf', 'section-0-wall-0.svg', 'section-0-wall-1.svg', 'section-0-wall-2.svg', 'section-0-wall-3.svg', 'plan-0.svg', 'top-1.svg', 'top-1.dxf', 'section-1-balcony-0.svg', 'section-1-wall-0.svg', 'section-1-wall-1.svg', 'section-1-wall-2.svg', 'plan-1.svg', 'elements.csv', 'quantities.csv', 'render-geometry.json']
+night اكتمل الإخراج المحلي • 800 × 527 • 8832 مثلثاً من هندسة الواجهة.
+cancel تم إلغاء الإخراج
+errors []
+
+PASS v1.3.1: 25 packages, 1716 solids. PASS v1.3.0: 70 facades.
+Limitations: browser with simulated storage; no APK, no device test, no full historical suite.

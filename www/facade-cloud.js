@@ -12,7 +12,7 @@ function job(m,opt={},settings={},planSvgs=[]){
  for(const f of m.levels){let i=f.index;drawings[`top-${i}.svg`]=F.top(m,i);drawings[`top-${i}.dxf`]=P.dxf(m,'top',i);f.balconies.forEach((b,j)=>drawings[`section-${i}-balcony-${j}.svg`]=F.sections(m,i,j));f.strips.forEach((b,j)=>drawings[`section-${i}-wall-${j}.svg`]=F.sections(m,i,'w:'+j));if(planSvgs[i])drawings[`plan-${i}.svg`]=planSvgs[i];}
  drawings['elements.csv']='\ufeff'+['id,type,floor,x_cm,y_cm,z_cm,width_cm,height_cm,depth_cm,material,radius_cm,band_cm',...(m.decorativeProjections||[]).map(a=>[a.id,a.type,a.level,a.x,a.y,a.z,a.w,a.h,a.d,a.material,a.radius||0,a.band||0].join(','))].join('\n');
  drawings['quantities.csv']='material,approx_area_m2\n'+Object.entries(P.frontQuantities(m,opt)).map(([k,v])=>k+','+v.toFixed(3)).join('\n');
- return {schema:'dar-iraq-render-1',version:'1.3.1',units:'cm',width:m.width,length:m.length,quality,solids,lights:{points:(m.lighting?.points||P.defaultLights(m)).map(a=>({...a,power:a.power*(settings.power??1)})),temperature:m.lighting?.temperature||3000},drawings};
+ return {schema:'dar-iraq-render-1',version:'1.3.2',units:'cm',width:m.width,length:m.length,quality,solids,lights:{points:(m.lighting?.points||P.defaultLights(m)).map(a=>({...a,power:a.power*(settings.power??1)})),temperature:m.lighting?.temperature||3000},drawings};
 }
 function b64(s){if(typeof Buffer!=='undefined')return Buffer.from(s,'utf8').toString('base64');let a=new TextEncoder().encode(s),r='';for(let i=0;i<a.length;i+=8192)r+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(r);}
 const md=s=>({cell_type:'markdown',metadata:{},source:s.split(/(?<=\n)/)}),code=s=>({cell_type:'code',metadata:{},execution_count:null,outputs:[],source:s.split(/(?<=\n)/)});
