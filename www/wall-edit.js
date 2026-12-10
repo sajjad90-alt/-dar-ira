@@ -44,15 +44,27 @@ function manualGeometry(p,ids,d){
  for(let k of ['x','y']){
   if(!d[k])continue;
   let targets=all.filter(g=>g.k===k&&ids.includes(g.id));
+  // Resolve all selected pieces against the same geometry for this axis.
+  // Joined spans on one clear face move as one band, including the old
+  // transverse junction thickness; otherwise it remains as a black stub.
+  let available=groups(q),bands=new Map();
   for(let old of targets){
-   let g=groups(q).filter(t=>t.axis===old.axis&&t.rooms.join('|')===old.rooms.join('|')).sort((a,b)=>Math.abs(a.segments[0].at-old.segments[0].at)-Math.abs(b.segments[0].at-old.segments[0].at)||Math.abs(a.segments[0].lo-old.segments[0].lo)-Math.abs(b.segments[0].lo-old.segments[0].lo))[0];
+   let g=available.filter(t=>t.axis===old.axis&&t.rooms.join('|')===old.rooms.join('|')).sort((a,b)=>Math.abs(a.segments[0].at-old.segments[0].at)-Math.abs(b.segments[0].at-old.segments[0].at)||Math.abs(a.segments[0].lo-old.segments[0].lo)-Math.abs(b.segments[0].lo-old.segments[0].lo))[0];
    if(!g)throw Error('اختفى التقاطع المطلوب بعد الإزاحة الأولى');
-   let t=g.segments[0],j=k==='x'?'y':'x',amount=d[k];
+   let t=g.segments[0],amount=d[k];
    for(let side of g.sides){
-    let r=q.rooms.find(r=>r.id===side.id),a=Math.min(side.at,side.at+amount),b=Math.max(side.at,side.at+amount),expand=side.sign?amount>0:amount<0;
-    let lo=t.lo,hi=t.hi;
-    // If the face continues beyond this piece, reserve the transverse wall thickness in the shrinking room.
-    if(!expand){if(side.lo<lo)lo=Math.max(side.lo,lo-t.gap);if(side.hi>hi)hi=Math.min(side.hi,hi+t.gap);}
+    let expand=side.sign?amount>0:amount<0,key=[side.id,side.sign,side.at].join('|');
+    if(!bands.has(key))bands.set(key,{side,expand,spans:[],gap:t.gap});
+    bands.get(key).spans.push([t.lo,t.hi]);
+   }
+  }
+  for(let {side,expand,spans,gap} of bands.values()){
+   let r=q.rooms.find(r=>r.id===side.id),a=Math.min(side.at,side.at+d[k]),b=Math.max(side.at,side.at+d[k]);
+   let intervals=[];for(let [lo,hi] of spans.sort((a,b)=>a[0]-b[0])){let prev=intervals.at(-1);
+    // Join only selected spans across a wall-width junction on this room's face.
+    if(prev&&lo-prev[1]<=gap&&lo<=side.hi&&prev[1]>=side.lo)prev[1]=Math.max(prev[1],hi);else intervals.push([lo,hi]);}
+   for(let [lo,hi] of intervals){
+    if(!expand){if(side.lo<lo)lo=Math.max(side.lo,lo-gap);if(side.hi>hi)hi=Math.min(side.hi,hi+gap);}
     let rect=k==='x'?{x:a,y:lo,w:b-a,h:hi-lo}:{x:lo,y:a,w:hi-lo,h:b-a};
     if(expand)G.add(r,rect);else G.remove(r,rect);changed.add(r.id);
    }
@@ -126,5 +138,25 @@ function repairWallJunctions(q){
  return changed;
 }
 function finishManual(q){let original=copy(q),repaired=repairWallJunctions(q);if(repaired.length)reflowOpenings(original,q,true);q.manualOrthogonal=true;q.free=true;q.validation=validateManual(q);if(!q.validation.ok)throw Error(q.validation.errors.join('؛ '));q.levels=[];let n=q.config.floors;for(let i=1;i<n;i++){let u=F.upper(q,i,n,true);if(!u)throw Error('تعذر تكوين نسخة الطابق العلوي');q.levels.push(u);}V.annotateSanitary(q);q.notes=[...(q.notes||[]).filter(n=>!n.startsWith('تنبيه تعديل يدوي:')&&n!=='مخطط تعديل يدوي غير تنفيذي؛ راجع التنبيهات وأكمل التعديل قبل التنفيذ.'),'مخطط تعديل يدوي غير تنفيذي؛ راجع التنبيهات وأكمل التعديل قبل التنفيذ.',...(q.validation.advisory||[]).map(n=>'تنبيه تعديل يدوي: '+n)];return q;}
-function apply(p,ids,delta){try{let r=geometry(p,ids,delta),followed=followOpenStrips(p,r.plan),q=finishManual(r.plan);r.changed=[...new Set([...r.changed,...followed,...p.rooms.filter(a=>a.kind==='access'&&JSON.stringify(a)!==JSON.stringify(q.rooms.find(b=>b.id===a.id))).map(a=>a.id)])];let warns=q.validation.advisory||[];return {...r,plan:q,ok:true,message:'تم التحريك الموضعي وتحديث الطوابق تلقائياً.'+(r.shifts.length?' تم تحديث '+r.shifts.length+' فتحة.':'')+(warns.length?' تنبيهات للمراجعة: '+warns.join('؛ '):'')};}catch(e){return {ok:false,message:e.message,required:e.required||[]};}}
+// A bounded, serializable checkpoint makes consecutive +/- edits on the same
+// selection reversible, even after accepting them. Other edits invalidate it.
+function cleanMove(p){let q=copy(p);delete q.wallMove;return q;}
+function moveFingerprint(p){let q=cleanMove(p);return JSON.stringify(q);}
+function apply(p,ids,delta){try{
+ let d=typeof delta==='number'?{x:delta,y:delta}:delta;
+ if(!d||!Number.isInteger(d.x)||!Number.isInteger(d.y))throw Error('الإزاحة بالسنتيمتر الصحيح');
+ let all=groups(p),chosen=all.filter(g=>ids.includes(g.id));if(!chosen.length||chosen.length!==new Set(ids).size)throw Error('اختر قطع جدار صالحة');
+ d={x:chosen.some(g=>g.k==='x')?d.x:0,y:chosen.some(g=>g.k==='y')?d.y:0};let active=chosen.filter(g=>d[g.k]!==0).map(g=>g.id).sort();
+ if(!active.length)return {ok:true,plan:copy(p),changed:[],shifts:[],message:'لا توجد إزاحة.'};
+ let key=active.join('|'),checkpoint=p.wallMove,origin=cleanMove(p),total={...d};
+ if(checkpoint&&checkpoint.key===key&&checkpoint.fingerprint===moveFingerprint(p)){
+  origin=checkpoint.origin;total={x:checkpoint.delta.x+d.x,y:checkpoint.delta.y+d.y};
+ }
+ if(!total.x&&!total.y){let q=cleanMove(origin);return {ok:true,plan:q,changed:q.rooms.filter(a=>JSON.stringify(a)!==JSON.stringify(p.rooms.find(b=>b.id===a.id))).map(a=>a.id),shifts:[],message:'تم إرجاع الجدران والفتحات إلى هندستها الأصلية بالكامل.'};}
+ let r=geometry(origin,active,total),followed=followOpenStrips(origin,r.plan),q=finishManual(r.plan);
+ r.changed=[...new Set([...r.changed,...followed,...p.rooms.filter(a=>JSON.stringify(a)!==JSON.stringify(q.rooms.find(b=>b.id===a.id))).map(a=>a.id)])];
+ q.wallMove={key,origin:cleanMove(origin),delta:total,fingerprint:moveFingerprint(q)};
+ let warns=q.validation.advisory||[];return {...r,plan:q,ok:true,message:'تم التحريك الموضعي وتحديث الطوابق تلقائياً.'+(r.shifts.length?' تم تحديث '+r.shifts.length+' فتحة.':'')+(warns.length?' تنبيهات للمراجعة: '+warns.join('؛ '):'')};
+ }catch(e){return {ok:false,message:e.message,required:e.required||[]};}}
+
 const api={groups,geometry,apply,fitOpenings,reflowOpenings,extensionTarget,extend,doorTarget,validateManual,repairWallJunctions,finishManual};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.HouseWallEdit=api;})(globalThis);

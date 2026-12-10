@@ -1,0 +1,96 @@
+PASS screenshot 5×15, 1 floors: continuous kitchen face, physical wall restored, full original plan and 3D equality
+PASS screenshot 5×15, 2 floors: continuous kitchen face, physical wall restored, full original plan and 3D equality
+PASS screenshot 5×15, 3 floors: continuous kitchen face, physical wall restored, full original plan and 3D equality
+PASS 4×15, 1 floors: 9 accepted segment round trips
+PASS 4×15, 2 floors: 9 accepted segment round trips
+PASS 4×15, 3 floors: 9 accepted segment round trips
+PASS 5×20, 1 floors: 14 accepted segment round trips
+PASS 5×20, 2 floors: 14 accepted segment round trips
+PASS 5×20, 3 floors: 14 accepted segment round trips
+PASS 7.5×20, 1 floors: 21 accepted segment round trips
+PASS 7.5×20, 2 floors: 21 accepted segment round trips
+PASS 7.5×20, 3 floors: 21 accepted segment round trips
+PASS 10×15, 1 floors: 16 accepted segment round trips
+PASS 10×15, 2 floors: 16 accepted segment round trips
+PASS 10×15, 3 floors: 16 accepted segment round trips
+PASS 12×25, 1 floors: 28 accepted segment round trips
+PASS 12×25, 2 floors: 28 accepted segment round trips
+PASS 12×25, 3 floors: 28 accepted segment round trips
+PASS 267 round trips; 0 unavailable or changed-selection cases excluded
+
+--- Regression tests ---
+==== wall-v108
+PASS: 10×15 — distinct wall IDs at intersections; forecourt division marked as guide, not physical wall.
+PASS: single piece selected; manual irregular hall supported without moving the next segment.
+PASS: isolated horizontal segment moved +35 cm; window slid; all other rooms unchanged.
+PASS: selected vertical segments moved +25 cm; kitchen/hall door automatically slid +25 cm, preserving a 15 cm corner offset without reducing width.
+PASS: corner edit, independent X +5 and Y +10 cm; reception unchanged.
+PASS: selected parallel segments move together.
+PASS: collision-aware aperture packing, infeasible openings and moves rejected; no source mutation.
+==== wall-v109
+PASS: 10×15 — upward wall extension to front boundary, physical yard partition, unchanged rooms/openings and exact area ledger.
+PASS: v:hall:bath -1 exact axis extension; partition thickness, original aperture widths, remote room geometry preserved.
+PASS: h:p:b1 1 exact axis extension; partition thickness, original aperture widths, remote room geometry preserved.
+PASS: h:bath:cR -1 exact axis extension; partition thickness, original aperture widths, remote room geometry preserved.
+PASS: v:rec:kit 1 exact axis extension; partition thickness, original aperture widths, remote room geometry preserved.
+PASS: moving a corner reanchors kitchen/hall door 15 cm from end; width preserved; reception unchanged.
+PASS: architectural violation allowed as warned draft; unknown extension rejected, no source mutation.
+PASS: length increase +100 cm without collision; door follows its original corner by +100 cm, 15 cm edge offset retained.
+==== wall-v110
+PASS: selected court corner {"x":0,"y":5}; real nonrectangular bedroom, correct area, apertures and 2D/3D geometry.
+PASS: selected court corner {"x":0,"y":10}; real nonrectangular bedroom, correct area, apertures and 2D/3D geometry.
+PASS: selected court corner {"x":-5,"y":10}; real nonrectangular bedroom, correct area, apertures and 2D/3D geometry.
+PASS: selected court corner {"x":5,"y":5}; real nonrectangular bedroom, correct area, apertures and 2D/3D geometry.
+PASS: front extension removed clear-space strip; underlying black wall rendered, not just a selection line.
+PASS: repeated local edit on nonrectangular room and restored data validation.
+PASS: generation remains rectangular; infeasible edit rejected.
+==== wall-v111
+PASS: 1 levels; five variants; one/two segment edits and physical extension; aligned upper geometry.
+PASS: 2 levels; five variants; one/two segment edits and physical extension; aligned upper geometry.
+PASS: 3 levels; five variants; one/two segment edits and physical extension; aligned upper geometry.
+PASS: extend after irregular edit and continue editing; impossible bounds rejected. 75 cases.
+==== wall-v112
+PASS 1 floor(s), A-325-500-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 1 floor(s), A-425-575-325-250-0-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 1 floor(s), A-175-500-325-250-0-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 1 floor(s), A-425-575-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 1 floor(s), A-175-575-350-250-150-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 2 floor(s), A-325-500-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 2 floor(s), A-325-525-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 2 floor(s), A-325-550-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 2 floor(s), A-325-575-400-250-0-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 2 floor(s), A-325-500-375-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 3 floor(s), A-325-500-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 3 floor(s), A-325-525-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 3 floor(s), A-325-550-400-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 3 floor(s), A-325-575-400-250-0-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 3 floor(s), A-325-500-375-250-75-180-false: move 60 cm, continuous full-width wall, reverse movement, reload, extend, upper floors and unrelated rear edit.
+PASS 15 actual 7.5×20 garage plans.
+==== space-v113
+PASS: reproduced 10×10 screenshot dimensions, swapped hall/kitchen functions without moving walls or openings.
+PASS: change single function, bedroom count, furniture/geometry validation.
+PASS: chosen merge b1 net gain 9.8175 m²; unrelated geometry unchanged.
+PASS: chosen merge kit net gain 9.4575 m²; unrelated geometry unchanged.
+PASS: chosen merge cL net gain 9.3 m²; unrelated geometry unchanged.
+PASS: chosen merge bath net gain 9.3 m²; unrelated geometry unchanged.
+PASS: chosen merge hall net gain 9.82 m²; unrelated geometry unchanged.
+PASS: chosen merge hall-قسم net gain 9.455 m²; unrelated geometry unchanged.
+PASS: further semantic edits on nonrectangular merged geometry, source not mutated.
+PASS: 2 floors: rename, swap, merge, synchronized upper geometry and 3D.
+PASS: 3 floors: rename, swap, merge, synchronized upper geometry and 3D.
+==== cad-v114
+PASS 1 floors: opening relocation, cross-wall placement, original wall restored in 3D, true partition, names, new door, upper floors, immutable source.
+PASS 2 floors: opening relocation, cross-wall placement, original wall restored in 3D, true partition, names, new door, upper floors, immutable source.
+PASS 3 floors: opening relocation, cross-wall placement, original wall restored in 3D, true partition, names, new door, upper floors, immutable source.
+PASS connected orthogonal strokes close a room
+PASS rejects invalid locations and zero-length lines
+==== facade-v115
+PASS: 7.5×20 m, floors=1, 200 cm fence and gates, ground guest 250 cm clear, elevation and balcony coordinates.
+PASS: 7.5×20 m, floors=2, 200 cm fence and gates, ground guest 250 cm clear, elevation and balcony coordinates.
+PASS: 7.5×20 m, floors=3, 200 cm fence and gates, ground guest 250 cm clear, elevation and balcony coordinates.
+PASS: no garage, one gate.
+==== facade-v116
+PASS: 45 plans; 30 balconies; per-floor top geometry, projection dimensions, section, schedule, elevation.
+PASS: independent 0.30 / 0.50 m projection example.
+==== facade-v120
+PASS: 14 plans, 70 variants, 1288 validated decorative elements; immutable plans, edits, locks, geometry, SVG, DXF and GLB.
