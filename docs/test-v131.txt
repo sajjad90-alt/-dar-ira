@@ -1,0 +1,3 @@
+PASS v1.3.1: 25 render packages, 1716 solids; exact triangle equality; SVG/DXF equality; embedded notebook round-trip; no geometry mutation.
+PASS browser mobile: generated real 2-floor plan, facade tab, notebook Blob captured from export button, all floor plans included, no JS errors.
+PASS JavaScript and Python syntax checks. Browser uses simulated localStorage and captured export Blob. Blender and Colab execution unavailable; APK not built. Historic full suite not rerun.

@@ -1,2 +1,1 @@
-دار العراق 1.3.0 — تحديث تراكمي واحد يتضمن 1.2.1.
-ارفع dar-iraq-v130-source.zip إلى الجذر ثم أنشئ .github/workflows/upgrade-v130.yml وشغل Upgrade Dar Iraq v1.3.0 على main.
+دار العراق 1.3.1 — تحديث تراكمي. ارفع dar-iraq-v131-source.zip ثم أنشئ .github/workflows/upgrade-v131.yml وشغّل Upgrade Dar Iraq v1.3.1. اقرأ README_AR.md لطريقة الإخراج المجاني عبر Colab أو Blender المحلي.
