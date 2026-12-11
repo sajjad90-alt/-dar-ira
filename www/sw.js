@@ -1,0 +1,6 @@
+/* Dar Iraq service worker: network-first, falls back to the copy cached for offline use. Never caches APK/ZIP/PDF. */
+const V='dar-iraq-1.3.4';
+self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(V);const r=await fetch('index.html',{cache:'reload'});const html=await r.clone().text();await c.put('index.html',r);const urls=[...html.matchAll(/(?:src|href)="([^":#?]+\.(?:js|css|webmanifest|svg|png))"/g)].map(m=>m[1]);await Promise.all(urls.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})));await self.skipWaiting();})());});
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==V)await caches.delete(k);await self.clients.claim();})());});
+self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);if(q.method!=='GET'||u.origin!==location.origin||/\.(apk|zip|pdf)$/i.test(u.pathname)||u.pathname.endsWith('/version.txt'))return;
+ e.respondWith((async()=>{const c=await caches.open(V);try{const r=await fetch(q);if(r&&r.ok)c.put(q,r.clone()).catch(()=>{});return r;}catch(err){const hit=await c.match(q,{ignoreSearch:true})||(q.mode==='navigate'?await c.match('index.html'):null);if(hit)return hit;throw err;}})());});
