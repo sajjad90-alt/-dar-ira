@@ -34,6 +34,7 @@ const log=[],ok=(m)=>{log.push('PASS '+m);console.log('PASS '+m);};
   await page.click('#resetZoom');
   // ---- AI tab
   await page.click('[data-tab=ai]');await page.waitForSelector('#aiPacketExport',{state:'visible'});await page.locator('#aiPacketBox').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(out,'02-ai-tab-phone.png')});
+  await page.selectOption('#aiPacketMode','new');const noteNew=await page.textContent('#aiPacketModeNote');A(/تنبيه/.test(noteNew)&&/عنصراً زخرفياً/.test(noteNew),'mode note must warn that decorative elements are not sent');await page.selectOption('#aiPacketMode','locked');const noteLocked=await page.textContent('#aiPacketModeNote');A(!/تنبيه/.test(noteLocked));ok('mode note warns in NEW mode that the displayed decorative facade is not sent; locked mode explains it is');
   const snap=()=>page.evaluate(()=>JSON.stringify({s:state,f:window.DarParamFacade?DarParamFacade.exportState():null}));
   const before=await snap();
   const pdfs={};
@@ -51,7 +52,7 @@ const log=[],ok=(m)=>{log.push('PASS '+m);console.log('PASS '+m);};
   for(const [mode,f] of Object.entries(pdfs)){
     const info=sh(`pdfinfo "${f}"`),pages=+info.match(/Pages:\s+(\d+)/)[1];const txt=sh(`pdftotext -layout "${f}" -`);
     A(pages>=19,`${mode}: pages ${pages}`);
-    for(const s of ['SETBACK VIEW','SETBACK / DEPTH SUMMARY','face Y=325','face Y=525','difference 200','projection=75 (=wallY-frontY=75)','front edge Y=450','LAND width=750 depth=2000 outerWall=25 innerWall=25 floorCount=3','floorToFloor=324','roofParapet=45','"x":265,"w":110','"kind":"garage"','FLOOR 2 / Z=648'])A(txt.includes(s),`${mode}: PDF text lacks "${s}"`);
+    for(const s of ['SETBACK VIEW','SETBACK / DEPTH SUMMARY','face Y=325','face Y=525','difference 200','projection=75 (=wallY-frontY=75)','front edge Y=450','LAND width=750 depth=2000 outerWall=25 innerWall=25 floorCount=3','floorToFloor=324','roofParapet=45','"x":265,"w":110','"kind":"garage"','FLOOR 2 / Z=648','FACADE CHECKLIST','NO balcony on floor 0','NO balcony on floor 2','X 35-120 (4.7%-16.0% of frontage)'])A(txt.includes(s),`${mode}: PDF text lacks "${s}"`);
     A.equal(txt.includes('SELECTED DECORATIVE ELEMENTS'),mode==='locked');
     // locate and rasterise the oblique pages
     const titles=[];for(let i=1;i<=pages;i++){const t=sh(`pdftotext -f ${i} -l ${i} "${f}" -`).split('\n').slice(0,3).join(' ');titles.push(t);}
@@ -61,6 +62,13 @@ const log=[],ok=(m)=>{log.push('PASS '+m);console.log('PASS '+m);};
     ok(`${mode}: ${pages} pages, oblique pages ${ob.join('&')}, ${imgs} embedded drawings, 7.5x20 values present in selectable text`);
     if(mode==='locked')A(titles.at(-1).includes('STYLE ONLY'),'style reference page last');
   }
+  await page.selectOption('#aiPacketMode','new');await page.click('#aiPacketFixCopy');await page.waitForFunction(()=>document.getElementById('aiPacketFix').value.startsWith('CORRECTION REQUEST'));const fx=await page.inputValue('#aiPacketFix');A(fx.includes('FLOOR 1: 2 window(s), 1 door(s), 1 balcony(ies).')&&fx.includes('NO balcony on floor 2'));ok('correction prompt generated from the current model');
+  {const before2=await snap();const [dl3]=await Promise.all([page.waitForEvent('download',{timeout:60000}),page.click('#aiEditExport')]);const f=path.join(out,'facade-edit-input.png');await dl3.saveAs(f);
+   await page.waitForFunction(()=>/تم حفظ الصورة/.test(document.getElementById('aiEditStatus').textContent));
+   const id=sh(`file "${f}"`);A(/PNG image data, \d+ x \d+/.test(id),id);const dm=id.match(/(\d+) x (\d+)/);A(Math.max(+dm[1],+dm[2])===2048,'png size '+id);
+   const stat=sh(`python3 -c "import sys;from PIL import Image;im=Image.open('${f}').convert('RGB');import collections;c=collections.Counter(im.getdata());print(len(c),c.most_common(1)[0][1]/(im.width*im.height))"`).trim().split(' ');A(+stat[0]>50&&+stat[1]<0.6,'png must be a real drawing: '+stat);
+   const pr=await page.inputValue('#aiEditPrompt');A(pr.startsWith('IMAGE EDIT TASK')&&pr.includes('exactly 3 floor(s)')&&pr.includes('floor 1: 2 window(s), 1 door(s), 1 balcony(ies)'));
+   A.equal(await snap(),before2,'project unchanged by edit-image export');ok(`edit-image export: ${id.split(': ')[1]}, ${stat[0]} distinct colours, prompt matches the model, project unchanged`);}
   // ---- offline: PDF still builds, notice shown, Gemini button does not leave the app
   await page.evaluate(()=>navigator.serviceWorker&&navigator.serviceWorker.ready);
   await ctx.setOffline(true);await page.evaluate(()=>window.dispatchEvent(new Event('offline')));
