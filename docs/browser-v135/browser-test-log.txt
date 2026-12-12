@@ -1,0 +1,22 @@
+PASS header shows version 1.3.5
+PASS version.txt = 1.3.5
+PASS 7.5x20 / 3 floors / garage: 5 valid alternatives in the browser
+PASS no horizontal overflow at 412 px
+PASS two-finger pinch zoom works (1.00 -> 3.67)
+PASS mode note warns in NEW mode that the displayed decorative facade is not sent; locked mode explains it is
+PASS PDF exported in the browser (new): dar-iraq-ai-750x2000-new.pdf 3.54 MB
+PASS PDF exported in the browser (locked): dar-iraq-ai-750x2000-locked.pdf 4.63 MB
+PASS project state identical before/after both exports (source data unchanged)
+PASS new: 29 pages, oblique pages 14&15, 20 embedded drawings, 7.5x20 values present in selectable text
+PASS locked: 34 pages, oblique pages 15&16, 23 embedded drawings, 7.5x20 values present in selectable text
+PASS correction prompt generated from the current model
+PASS edit-image export: PNG image data, 1760 x 2048, 8-bit/color RGBA, non-interlaced
+, 3344 distinct colours, prompt matches the model, project unchanged
+PASS dimension sheets: viewer (2 SVG/floor), PNG save, dims PDF 8 pages, edit prompt carries depth data, project unchanged
+PASS offline notice displayed
+PASS PDF still exports while offline
+PASS Gemini button explains the missing connection instead of failing silently
+PASS service worker: app reloads and works with the network off
+PASS wrong reference file type: clear error message
+PASS advisor: 3 real alternatives; applying "إلغاء الكراج + غرف النوم في الأرضي: 2 ← 1 (5 بدائل)" yields valid plans only on click
+PASS no console or page errors
