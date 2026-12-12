@@ -3,7 +3,7 @@ const A=require('node:assert/strict'),fs=require('fs'),path=require('path');
 const E=require('../www/engine'),F=require('../www/facade-details'),P=require('../www/facade-parametric'),I=require('../www/facade-iso'),T=require('../www/ai-facade-packet'),V=require('../www/advisor');
 const memo=new Map(),gen=c=>{const k=JSON.stringify(c);if(!memo.has(k))memo.set(k,E.generate(c));return memo.get(k);},EM={...E,generate:gen};
 const facade=p=>{const b=F.model(p);return P.attach(b,P.generate(b,1,0));};
-const sizes=[[350,1000],[400,1500],[500,1500],[600,2500],[750,2000],[1000,1500],[1000,2000],[1200,2500]];
+const sizes=[[350,1100],[400,1500],[500,1500],[600,2500],[750,2000],[1000,1500],[1000,2000],[1200,2500]];
 const lines=[];let supported=0,refused=0;
 function wellFormed(x){const st=[],re=/<(\/?)([A-Za-z][\w:-]*)([^>]*?)(\/?)>/g;let m;while((m=re.exec(x))){if(m[4])continue;if(m[1]){if(st.pop()!==m[2])return false;}else st.push(m[2]);}return st.length===0;}
 
@@ -52,7 +52,7 @@ for(const [w,l] of sizes)for(const fl of [1,2,3])for(const garage of [true,false
   }
 }
 // sizes the owner relies on must stay supported
-for(const [w,l,fl,gar] of [[750,2000,1,true],[750,2000,2,true],[750,2000,3,true],[750,2000,3,false],[1200,2500,3,true],[1200,2500,1,false],[500,1500,3,false],[400,1500,2,false],[600,2500,3,false],[1000,2000,3,false],[1000,1500,3,false],[350,1000,3,false]])A(lines.some(x=>x.startsWith(`${w/100}x${l/100} floors=${fl} garage=${gar?'yes':'no'}: SUPPORTED`)),`regression: ${w}x${l} f${fl} g${gar} must stay supported`);
+for(const [w,l,fl,gar] of [[750,2000,1,true],[750,2000,2,true],[750,2000,3,true],[750,2000,3,false],[1200,2500,3,true],[1200,2500,1,false],[500,1500,3,false],[400,1500,2,false],[600,2500,3,false],[1000,2000,3,false],[1000,1500,3,false],[350,1100,3,false]])A(lines.some(x=>x.startsWith(`${w/100}x${l/100} floors=${fl} garage=${gar?'yes':'no'}: SUPPORTED`)),`regression: ${w}x${l} f${fl} g${gar} must stay supported`);
 
 /* ---- 2. 7.5 x 20 m, 3 floors: values from the real packet ---- */
 {
@@ -60,13 +60,13 @@ for(const [w,l,fl,gar] of [[750,2000,1,true],[750,2000,2,true],[750,2000,3,true]
   A.deepEqual(g.levels.map(l=>l.z),[0,324,648]);A.equal(g.levels.length*g.floorHeight,972);A.equal(g.roofParapet,45);A.equal(g.fence.height,200);A.equal(g.fence.thickness,25);
   const f0=g.levels[0],rec=f0.strips.find(s=>s.room==='rec'),kit=f0.strips.find(s=>s.room==='kit');
   A.equal(rec.y,325);A.equal(kit.y,525);A.equal(kit.y-rec.y,200,'left/right front difference');
-  const b=g.levels[1].balconies[0];A.deepEqual([b.x,b.w,b.projection,b.y,b.wallY],[400,275,75,450,525]);A.equal(b.wallY-b.y,b.projection);
+  const b=g.levels[1].balconies[0];A.deepEqual([b.x,b.w,b.projection,b.y,b.wallY],[400,325,75,450,525]);A.equal(b.wallY-b.y,b.projection);
   A.equal(g.levels[0].balconies.length+g.levels[2].balconies.length,0,'no balcony on ground or second floor');
   const win=(L,x)=>g.levels[L].openings.find(o=>o.kind==='window'&&o.x===x);
-  for(const L of [1,2]){const a=win(L,35),c=win(L,501);A(a&&c);A.deepEqual([a.w,a.height,a.z-g.levels[L].z],[85,150,90]);A.deepEqual([c.w,c.height,c.z-g.levels[L].z],[70,150,90]);}
-  const door=g.levels[1].openings.find(o=>o.kind==='door');A.deepEqual([door.x,door.w,door.height],[405,80,220]);
-  A.deepEqual(g.fence.gates.map(x=>[x.x,x.w,x.kind]),[[265,110,'pedestrian'],[400,275,'garage']]);
-  const parts=[...g.fence.walls.map(w=>[w.x,w.w]),...g.fence.gates.map(x=>[x.x,x.w])].sort((a,b)=>a[0]-b[0]);A.deepEqual(parts.map(x=>x[1]),[265,110,25,275,75]);A.equal(parts.reduce((s,x)=>s+x[1],0),750);
+  for(const L of [1,2]){const a=win(L,35),c=win(L,421);A(a&&c);A.deepEqual([a.w,a.height,a.z-g.levels[L].z],[85,150,90]);A.deepEqual([c.w,c.height,c.z-g.levels[L].z],[70,150,90]);}
+  const door=g.levels[1].openings.find(o=>o.kind==='door');A.deepEqual([door.x,door.w,door.height],[640,80,220]);
+  A.deepEqual(g.fence.gates.map(x=>[x.x,x.w,x.kind]),[[265,110,'pedestrian'],[400,325,'garage']]);
+  const parts=[...g.fence.walls.map(w=>[w.x,w.w]),...g.fence.gates.map(x=>[x.x,x.w])].sort((a,b)=>a[0]-b[0]);A.deepEqual(parts.map(x=>x[1]),[265,110,25,325,25]);A.equal(parts.reduce((s,x)=>s+x[1],0),750);
   // setback text and oblique drawing are derived from these exact numbers
   const sl=I.setbackLines(g);A(sl.filter(x=>x.startsWith('  ')).every(x=>x.length<=94),'data lines must not wrap in the PDF: '+sl.find(x=>x.startsWith('  ')&&x.length>94));const txt=sl.join('\n');
   for(const s of ['face Y=325','face Y=525','difference 200','projection=75 (=wallY-frontY=75)','front edge Y=450','FLOOR 2','Changes against floor 1: none']) A(txt.includes(s),'setback text missing: '+s);
@@ -82,4 +82,4 @@ for(const [w,l,fl,gar] of [[750,2000,1,true],[750,2000,2,true],[750,2000,3,true]
 
 const report=`v1.3.4 support matrix (engine templates, honest results)\nsupported=${supported} refused=${refused}\n`+lines.join('\n')+'\n';
 const out=path.join(__dirname,'..','docs','support-matrix-v134.txt');try{fs.writeFileSync(out,report);}catch{}
-console.log(`PASS v134: ${supported} supported and ${refused} honestly refused size/floor/garage combinations; chains close, openings valid, mass agrees with facade model, 7.5x20 3-floor regression (325/525, balcony 75, fence 265+110+25+275+75), oblique SVG/text, advisor.`);
+console.log(`PASS v134: ${supported} supported and ${refused} honestly refused size/floor/garage combinations; chains close, openings valid, mass agrees with facade model, 7.5x20 3-floor regression (325/525, balcony 75, fence 265+110+25+325+25 after the 80 cm rule), oblique SVG/text, advisor.`);

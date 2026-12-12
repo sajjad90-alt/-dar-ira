@@ -17,5 +17,5 @@ for(const [width,length,beds,garage,floors,compact] of [[400,1500,0,false,2,true
 }
 // 7.5x20 regression values appear as positions and percentages
 {const p=E.generate({width:750,length:2000,beds:1,garage:true,floors:3}).plans[0],b=F.model(p),g=P.attach(b,P.generate(b,1,0)),t=T.checklistLines(g).join('\n');
- for(const s of ['X 35-120 (4.7%-16.0% of frontage)','X 501-571','X 405-485','BALCONY','X 400-675','NO balcony on floor 0','NO balcony on floor 2'])A(t.includes(s),'7.5x20 missing '+s);}
+ for(const s of ['X 35-120 (4.7%-16.0% of frontage)','X 421-491','X 640-720','BALCONY','X 400-725','NO balcony on floor 0','NO balcony on floor 2'])A(t.includes(s),'7.5x20 missing '+s);}
 A(n>=5);console.log(`PASS checklist v134: ${n} projects; every opening/balcony listed with X, %, size, sill; bans only on floors without a balcony; correction prompt; 7.5x20 values; no mutation.`);

@@ -1,11 +1,11 @@
 v1.3.4 support matrix (engine templates, honest results)
 supported=33 refused=15
-3.5x10 floors=1 garage=yes: NO VALID TEMPLATE (هذا القالب لا يحقق كراجاً بعرض 2.75 م إلى جانب الاستقبال؛ جرّب بدون كراج أو واجهة أوسع.) | tested alternatives: إلغاء الكراج + غرف النوم في الأرضي: 1 ← 0 ; النمط المدمج للأراضي الصغيرة + إلغاء الكراج + غرف النوم في الأرضي: 1 ← 0
-3.5x10 floors=1 garage=no: SUPPORTED beds=0 compact=false plans=5
-3.5x10 floors=2 garage=yes: NO VALID TEMPLATE (هذا القالب لا يحقق كراجاً بعرض 2.75 م إلى جانب الاستقبال؛ جرّب بدون كراج أو واجهة أوسع.) | tested alternatives: إلغاء الكراج + غرف النوم في الأرضي: 1 ← 0 ; النمط المدمج للأراضي الصغيرة + إلغاء الكراج + غرف النوم في الأرضي: 1 ← 0
-3.5x10 floors=2 garage=no: SUPPORTED beds=0 compact=false plans=5
-3.5x10 floors=3 garage=yes: NO VALID TEMPLATE (هذا القالب لا يحقق كراجاً بعرض 2.75 م إلى جانب الاستقبال؛ جرّب بدون كراج أو واجهة أوسع.) | tested alternatives: إلغاء الكراج + غرف النوم في الأرضي: 1 ← 0 ; النمط المدمج للأراضي الصغيرة + إلغاء الكراج + غرف النوم في الأرضي: 1 ← 0
-3.5x10 floors=3 garage=no: SUPPORTED beds=0 compact=false plans=5
+3.5x11 floors=1 garage=yes: NO VALID TEMPLATE (هذا القالب لا يحقق كراجاً بعرض 2.75 م إلى جانب الاستقبال؛ جرّب بدون كراج أو واجهة أوسع.) | tested alternatives: إلغاء الكراج + غرف النوم في الأرضي: 1 ← 0 ; النمط المدمج للأراضي الصغيرة + إلغاء الكراج + غرف النوم في الأرضي: 1 ← 0
+3.5x11 floors=1 garage=no: SUPPORTED beds=0 compact=false plans=5
+3.5x11 floors=2 garage=yes: NO VALID TEMPLATE (هذا القالب لا يحقق كراجاً بعرض 2.75 م إلى جانب الاستقبال؛ جرّب بدون كراج أو واجهة أوسع.) | tested alternatives: إلغاء الكراج + غرف النوم في الأرضي: 1 ← 0 ; النمط المدمج للأراضي الصغيرة + إلغاء الكراج + غرف النوم في الأرضي: 1 ← 0
+3.5x11 floors=2 garage=no: SUPPORTED beds=0 compact=false plans=5
+3.5x11 floors=3 garage=yes: NO VALID TEMPLATE (هذا القالب لا يحقق كراجاً بعرض 2.75 م إلى جانب الاستقبال؛ جرّب بدون كراج أو واجهة أوسع.) | tested alternatives: إلغاء الكراج + غرف النوم في الأرضي: 1 ← 0 ; النمط المدمج للأراضي الصغيرة + إلغاء الكراج + غرف النوم في الأرضي: 1 ← 0
+3.5x11 floors=3 garage=no: SUPPORTED beds=0 compact=false plans=5
 4x15 floors=1 garage=yes: NO VALID TEMPLATE (هذا القالب لا يحقق كراجاً بعرض 2.75 م إلى جانب الاستقبال؛ جرّب بدون كراج أو واجهة أوسع.) | tested alternatives: إلغاء الكراج + غرف النوم في الأرضي: 1 ← 0 ; إلغاء الكراج + النمط المدمج للأراضي الصغيرة ; النمط المدمج للأراضي الصغيرة + إلغاء الكراج + غرف النوم في الأرضي: 1 ← 0
 4x15 floors=1 garage=no: SUPPORTED beds=0 compact=false plans=5
 4x15 floors=2 garage=yes: NO VALID TEMPLATE (هذا القالب لا يحقق كراجاً بعرض 2.75 م إلى جانب الاستقبال؛ جرّب بدون كراج أو واجهة أوسع.) | tested alternatives: إلغاء الكراج + غرف النوم في الأرضي: 1 ← 0 ; إلغاء الكراج + النمط المدمج للأراضي الصغيرة ; النمط المدمج للأراضي الصغيرة + إلغاء الكراج + غرف النوم في الأرضي: 1 ← 0
