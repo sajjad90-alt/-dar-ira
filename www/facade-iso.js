@@ -166,9 +166,9 @@ function flatSvg(plan,g,opt={}){
   const stroke=` stroke="#2b2b2b" stroke-width="1.6" stroke-linejoin="round"`;
   for(const f of all){
     const pg=poly(f).map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' '),k=f.kind;
-    let base=k==='mass'?((opt.panels||[]).some(q=>q.L===f.L&&f.x0>=q.x-1&&f.x1<=q.x+q.w+1)?col('granite'):f.L>0?(f.t==='F'&&g.finishes&&(g.levels[f.L]?.strips||[]).some(r=>r.y===f.y&&r.x+r.w/2<=W/2&&r.x<f.x1&&f.x0<r.x+r.w)?wall0:wallUp):wall0):k==='balcony'?roofC:k==='rail'?railC:k==='fence'?wall0:f.color||roofC;
+    let base=k==='mass'?((opt.panels||[]).some(q=>q.L===f.L&&f.x0>=q.x-1&&f.x1<=q.x+q.w+1)?col('granite'):g.composition&&f.t==='S'?wall0:f.L>0?(f.t==='F'&&g.finishes&&(g.levels[f.L]?.strips||[]).some(r=>r.y===f.y&&r.x+r.w/2<=W/2&&r.x<f.x1&&f.x0<r.x+r.w)?wall0:wallUp):wall0):k==='balcony'?roofC:k==='rail'?railC:k==='fence'?wall0:f.color||roofC;
     const fill=f.t==='T'?(k==='mass'?roofC:base):(f.t==='S'?shade(base,.86):base);
-    s+=`<polygon points="${pg}" fill="${fill}"${f.part==='rounded-canopy'?' stroke="none"':stroke}/>`;
+    s+=`<polygon points="${pg}" fill="${fill}"${['rounded-canopy','rounded-frame','folded-frame'].includes(f.part)?' stroke="none"':stroke}/>`;
     if(f.t==='F'&&k==='mass'){for(const o of g.levels[f.L].openings||[]){if(o.y!==f.y||o.x<f.x0-.5||o.x+o.w>f.x1+.5)continue;const z0=Math.max(o.z,f.z0),z1=Math.min(o.z+o.height,f.z1);if(z1<=z0)continue;
       const quad=(a,b,c,d)=>[[a,c],[b,c],[b,d],[a,d]].map(([x,z])=>px(x,f.y).toFixed(1)+','+py(f.y,z).toFixed(1)).join(' ');
       if(o.kind==='door'&&!o.glazed)s+=`<polygon points="${quad(o.x,o.x+o.w,z0,z1)}" fill="${gateC}"${stroke}/>`;
