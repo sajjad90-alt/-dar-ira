@@ -1,0 +1,16 @@
+PASS blue: redundant left/upper balconies removed by proposal, right box, glass and vertical window frame; original unchanged
+PASS 750 2 eight reference geometries, independent proposals and valid openings
+PASS 600 2 eight reference geometries, independent proposals and valid openings
+PASS 1000 3 eight reference geometries, independent proposals and valid openings
+PASS 24 reference cases
+PASS 750 1 all 18 compositions; source unchanged
+PASS 750 2 all 18 compositions; source unchanged
+PASS 600 2 all 18 compositions; source unchanged
+PASS 1000 3 all 18 compositions; source unchanged
+PASS 72 facades; 71 nonempty proposals; 257 opening diffs; 357 room/wall diffs
+PASS v142: 27 renders, 3 aligned angles, furniture contained, source geometry unchanged
+PASS browser 8 cards, 18 styles, locked plan unchanged
+PASS proposal review and reject preserves entire plan
+PASS approved proposal committed exactly to plan including upper floor
+PASS front and oblique render
+PASS no page errors
