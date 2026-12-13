@@ -138,6 +138,43 @@ function svg(plan,g,opt={}){
   for(const r of tableRows){ty+=26;s+=`<text x="${minx+30}" y="${ty}" font-size="22" fill="${palette.ink}"><tspan font-weight="bold">${r.t}</tspan>  ${esc(r.v)}</text>`;}
   return s+'</svg>';
 }
-const api={mass,faces,build,svg,setbackLines,frontRows,floorRects};
+
+/* v1.3.6 — flat-colour oblique view for AI material texturing (no text, no table). Every material = one flat colour; the building depth steps, side walls, balconies, fence, open garage gate and a parked car stay visible.
+   opt: {side:1|-1, flat:{key:'#hex'}, main,accent,gate,band (flat keys), decor:[decorativeProjections]} */
+function shade(hex,k){const n=parseInt(hex.slice(1),16),c=[n>>16&255,n>>8&255,n&255].map(v=>Math.max(0,Math.min(255,Math.round(v*k))));return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');}
+function flatSvg(plan,g,opt={}){
+  const F=opt.flat||{},col=k=>F[k]||'#cccccc',v=build(plan,g,{side:opt.side}),{poly,px,py,side}=v,W=g.width,L=g.length;
+  const wall0=col(opt.main||'travertine'),wallUp=col(opt.accent||'white'),gateC=col(opt.gate||'dark'),roofC=col('concrete'),glassC='#4FA3D9',railC='#9FC3D0',carC='#C0392B',groundC='#D9D9D9',yardC='#BDBDBD';
+  const list=v.list.filter(f=>f.kind!=='rail'||true);
+  // decorative parts as boxes (front face at the element's y, depth d away from the street)
+  const extra=[];
+  for(const e of opt.decor||[]){if(!(e.w>0&&e.d>0&&e.h>0))continue;const c=col(e.material||'concrete');extra.push(...boxFaces(e.x,e.x+e.w,e.y,e.y+e.d,e.z,e.z+e.h,'decor',side).map(f=>({...f,kind:'decor',color:c,L:e.level||0})));}
+  // parked car in the garage strip (open gate)
+  const gate=(g.fence.gates||[]).find(x=>x.kind==='garage');
+  if(gate){const cw=Math.min(190,gate.w-60),cx=gate.x+(gate.w-cw)/2,cy=90,cl=Math.min(450,Math.max(300,L*.2));
+    extra.push(...boxFaces(cx,cx+cw,cy,cy+cl,15,80,'car',side).map(f=>({...f,kind:'car',color:carC,L:-1})),...boxFaces(cx+12,cx+cw-12,cy+cl*.28,cy+cl*.72,80,135,'car',side).map(f=>({...f,kind:'car',color:glassC,L:-1})));}
+  const all=[...list.filter(f=>!(gate&&f.kind==='gateX')),...extra];
+  const far=f=>f.t==='F'?f.y:f.y1,near=f=>f.t==='F'?f.y:f.y0;
+  all.sort((a,b)=>far(b)-far(a)||(a.t==='T'?1:0)-(b.t==='T'?1:0)||(near(b)-near(a))||(a.z0??a.z)-(b.z0??b.z));
+  const pts=[];for(const f of all)for(const q of poly(f))pts.push(q);for(const x of [0,W])for(const y of [0,L])pts.push([px(x,y),py(y,0)]);
+  const minx=Math.min(...pts.map(q=>q[0]))-120,maxx=Math.max(...pts.map(q=>q[0]))+120,miny=Math.min(...pts.map(q=>q[1]))-120,maxy=Math.max(...pts.map(q=>q[1]))+160;
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minx} ${miny} ${maxx-minx} ${maxy-miny}"><rect x="${minx}" y="${miny}" width="${maxx-minx}" height="${maxy-miny}" fill="#DCEBF5"/>`;
+  const gp=[[-120,-160],[W+120,-160],[W+120,L],[-120,L]];
+  s+=`<polygon points="${gp.map(([x,y])=>px(x,y).toFixed(1)+','+py(y,0).toFixed(1)).join(' ')}" fill="${groundC}"/>`;
+  s+=`<polygon points="${[[0,0],[W,0],[W,L],[0,L]].map(([x,y])=>px(x,y).toFixed(1)+','+py(y,0).toFixed(1)).join(' ')}" fill="${yardC}"/>`;
+  const stroke=` stroke="#2b2b2b" stroke-width="1.6" stroke-linejoin="round"`;
+  for(const f of all){
+    const pg=poly(f).map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' '),k=f.kind;
+    let base=k==='mass'?(f.L>0?wallUp:wall0):k==='balcony'?roofC:k==='rail'?railC:k==='fence'?wall0:f.color||roofC;
+    const fill=f.t==='T'?(k==='mass'?roofC:base):(f.t==='S'?shade(base,.86):base);
+    s+=`<polygon points="${pg}" fill="${fill}"${stroke}/>`;
+    if(f.t==='F'&&k==='mass'){for(const o of g.levels[f.L].openings||[]){if(o.y!==f.y||o.x<f.x0-.5||o.x+o.w>f.x1+.5)continue;const z0=Math.max(o.z,f.z0),z1=Math.min(o.z+o.height,f.z1);if(z1<=z0)continue;
+      s+=`<polygon points="${[[o.x,z0],[o.x+o.w,z0],[o.x+o.w,z1],[o.x,z1]].map(([x,z])=>px(x,f.y).toFixed(1)+','+py(f.y,z).toFixed(1)).join(' ')}" fill="${o.kind==='door'?gateC:glassC}"${stroke}/>`;}}
+  }
+  // gates: pedestrian gate closed (dark); garage gate left OPEN (nothing drawn) so the car is visible
+  for(const gt of g.fence.gates||[]){if(gt.kind==='garage')continue;const z1=gt.height;s+=`<polygon points="${[[gt.x,0],[gt.x+gt.w,0],[gt.x+gt.w,z1],[gt.x,z1]].map(([x,z])=>px(x,0).toFixed(1)+','+py(0,z).toFixed(1)).join(' ')}" fill="${gateC}"${stroke}/>`;}
+  return s+'</svg>';
+}
+const api={mass,faces,build,svg,setbackLines,frontRows,floorRects,flatSvg};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.HouseFacadeIso=api;
 })(globalThis);

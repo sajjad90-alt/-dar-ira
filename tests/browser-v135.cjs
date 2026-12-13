@@ -86,6 +86,11 @@ const log=[],ok=(m)=>{log.push('PASS '+m);console.log('PASS '+m);};
    A(/PNG image data, (2048 x \d+|\d+ x 2048)/.test(sh(`file "${sf}"`)),'material map is a 2048 px PNG');
    const mp=await page.inputValue('#aiEditPrompt');A(/MATERIAL TEXTURING ONLY/.test(mp)&&/ONE image of the facade only/.test(mp)&&/No floor plan/.test(mp),'material prompt in the box');A(/^[\x20-\x7e\n]*$/.test(mp),'prompt ascii');
    const cols=sh(`python3 -c "from PIL import Image;im=Image.open('${sf}').convert('RGB');c=im.getcolors(1000000);print(len(c))"`);A(+cols<1500,'flat map has few colours '+cols);
+   const [d2]=await Promise.all([page.waitForEvent('download',{timeout:120000}),page.click('#aiIsoExport')]);const isf=path.join(out,'angled-map.png');await d2.saveAs(isf);
+   A(/PNG image data, (2048 x \d+|\d+ x 2048)/.test(sh(`file "${isf}"`)),'angled map is a 2048 px PNG');
+   const ip=await page.inputValue('#aiEditPrompt');A(/ANGLED|angled/.test(ip)&&/OPEN/.test(ip)&&/car/.test(ip)&&/^[\x20-\x7e\n]*$/.test(ip),'angled prompt mentions open gate + car, ascii');
+   const icols=sh(`python3 -c "from PIL import Image;im=Image.open('${isf}').convert('RGB');c=im.getcolors(1000000);print(len(c))"`);A(+icols<2500,'angled map has few colours '+icols);
+   const hasRed=sh(`python3 -c "from PIL import Image;im=Image.open('${isf}').convert('RGB');print(sum(1 for p in im.getdata() if p==(192,57,43)))"`);A(+hasRed>500,'car colour present in angled map '+hasRed);
    // compose: upload a fake Gemini facade and check plan is pasted unchanged beside it
    const fake=path.join(out,'fake-gemini.png');sh(`python3 -c "from PIL import Image;Image.new('RGB',(900,1100),(120,160,200)).save('${fake}')"`);
    await page.setInputFiles('#aiResultFile',fake);const [d5]=await Promise.all([page.waitForEvent('download',{timeout:60000}),page.click('#aiCompose')]);const cf=path.join(out,'composed.png');await d5.saveAs(cf);
