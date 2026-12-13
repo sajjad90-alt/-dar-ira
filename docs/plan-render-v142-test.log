@@ -1,0 +1,4 @@
+PASS 27 renderer cases; no geometry mutation; 3 aligned angles; furniture inside rooms.
+PASS Chromium inline mobile-size app: render, switch angle, PNG export alone and pair; no JS errors.
+Earlier facade tests through sidewall-v136 passed in this run; full regression suite not completed here.
+APK and Cloudflare not built/deployed.
