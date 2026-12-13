@@ -4,10 +4,10 @@
    Numbers inside rectangles read left-to-right as WIDTH x DEPTH(projection) in plan and WIDTH x HEIGHT in front. */
 (function(root){'use strict';
 const SYM={'عتب إطار':'A','قائم إطار':'B','شريحة تظليل':'C','عتب حول شباك':'D','قائم شباك':'E','كتلة أفقية':'F','كتلة عمودية':'G','حزام سفلي':'H','تاج أفقي':'J','مشربية هندسية':'K','شريط أفقي':'L','إطار مدور':'M','جلسة إطار':'N'};
-const COL={travertine:'#d9c6aa',wood:'#9b6b43',white:'#f4f2ee',gray:'#9aa3a6',dark:'#4b5256',porcelain:'#c9bfb2',granite:'#7d868a',concrete:'#b4b2a9',glass:'#a9c8d3',marble:'#eceae6',blackgranite:'#3a4044'},
-MAT_AR={travertine:'حجر ترافرتين',wood:'خشب / HPL خشبي',white:'دهان أبيض',gray:'دهان رمادي',dark:'معدن / ألمنيوم داكن',porcelain:'بورسلان',granite:'كرانيت رمادي',concrete:'كونكريت',glass:'زجاج',marble:'رخام أبيض',blackgranite:'كرانيت أسود'},
-MAT_EN={travertine:'travertine stone',wood:'wood-look HPL panel',white:'white exterior paint',gray:'grey exterior paint',dark:'dark metal / aluminium',porcelain:'porcelain tile',granite:'grey granite',concrete:'exposed concrete',glass:'glass',marble:'white marble',blackgranite:'black granite'};
-const MAT_SH={travertine:'ترافرتين',wood:'خشب HPL',white:'دهان أبيض',gray:'دهان رمادي',dark:'معدن داكن',porcelain:'بورسلان',granite:'كرانيت',concrete:'كونكريت',glass:'زجاج',marble:'رخام',blackgranite:'كرانيت أسود'};
+const COL={brick:'#c8ad82',travertine:'#d9c6aa',wood:'#9b6b43',white:'#f4f2ee',gray:'#9aa3a6',dark:'#4b5256',porcelain:'#c9bfb2',granite:'#7d868a',concrete:'#b4b2a9',glass:'#a9c8d3',marble:'#eceae6',blackgranite:'#3a4044'},
+MAT_AR={brick:'طابوق كريمي',travertine:'حجر ترافرتين',wood:'خشب / HPL خشبي',white:'دهان أبيض',gray:'دهان رمادي',dark:'معدن / ألمنيوم داكن',porcelain:'بورسلان',granite:'كرانيت رمادي',concrete:'كونكريت',glass:'زجاج',marble:'رخام أبيض',blackgranite:'كرانيت أسود'},
+MAT_EN={brick:'cream facing brick',travertine:'travertine stone',wood:'wood-look HPL panel',white:'white exterior paint',gray:'grey exterior paint',dark:'dark metal / aluminium',porcelain:'porcelain tile',granite:'grey granite',concrete:'exposed concrete',glass:'glass',marble:'white marble',blackgranite:'black granite'};
+const MAT_SH={brick:'طابوق كريمي',travertine:'ترافرتين',wood:'خشب HPL',white:'دهان أبيض',gray:'دهان رمادي',dark:'معدن داكن',porcelain:'بورسلان',granite:'كرانيت',concrete:'كونكريت',glass:'زجاج',marble:'رخام',blackgranite:'كرانيت أسود'};
 let OPT={};const wallMat=(i)=>{const k=OPT.wall&&OPT.wall[(i+(OPT.variant||1))%2];return k?(MAT_SH[k]||k):'دهان خارجي';};
 const badge=(x,y,sy,m)=>`<circle cx="${x}" cy="${y}" r="9" fill="${COL[m]||'#ccc'}" stroke="${CL}" stroke-width="1.2"/><text x="${x}" y="${y+4}" font-size="11" font-weight="700" fill="${m==='wood'||m==='blackgranite'||m==='dark'||m==='granite'?'#fff':CL}" text-anchor="middle">${sy}</text>`;
 const CL='#1c3a44',RED='#b3261e',BLU='#0b5c78',FONT="font-family=\"system-ui, 'Noto Naskh Arabic', 'DejaVu Sans', Arial, sans-serif\"";
@@ -108,6 +108,7 @@ function textLines(g,opts){OPT=opts||{};const out=['PROJECTION VOLUMES, WALLS AN
   const fw=proj[0]||st.find(s=>s.kind!=='guest');
   for(const op of lv.openings){const z0=op.z-lv.z;out.push(`  ${op.kind==='window'?'Window':'Door'} on the ${rEn(lv,op.room)} wall: X ${op.x}-${op.x+op.w}, ${op.w} wide x ${op.height} high, sill ${z0}, drop from wall top to head ${g.floorHeight-(z0+op.height)}.`);}
   for(const b of lv.balconies||[])out.push(`  Balcony ${b.id} (in front of the ${rEn(lv,b.room)} wall): X ${b.x}-${b.x+b.w}, ${b.w} wide, projects ${b.projection} from the wall face Y=${b.wallY}, slab ${b.slab}, glass/rail ${b.w} x ${b.parapet}.`);
+  for(const e of (g.balconyParts||[]).filter(e=>e.level===l))out.push(`  Balcony detail ${e.id} ${e.kind}: X=${e.x.toFixed(2)}, Y=${e.y.toFixed(2)}, Z=${e.z.toFixed(2)}, width=${e.w.toFixed(2)}, depth=${e.d.toFixed(2)}, height=${e.h.toFixed(2)}, material ${e.material}.`);
   for(const q of groups(g,l)){const s=lv.strips[q.strip];out.push(`  Element ${SYM[q.type]||'?'} (${TYPE_EN[q.type]||'element'}) x${q.n} on the ${s?kEn(s.kind):''} wall: ${q.w} wide x ${q.h} high, projects ${q.d} from the wall face, starts ${q.z-lv.z} above the slab, material ${MAT_EN[q.material]||q.material}.`);}
  }
  return out;}

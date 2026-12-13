@@ -20,7 +20,7 @@ function checklistLines(g){
 const wopt=o=>({wall:[o&&o.main,o&&o.accent],variant:(o&&o.variant)||1});
 
 /* ---- v1.3.5: ONE file for Gemini: instructions + flat material map + floor plan (+ dimension pages) ---- */
-const FLAT={travertine:'#E6CFA0',white:'#FFFFFF',granite:'#8A9299',wood:'#8A4B1F',dark:'#262B6B',marble:'#F4EEDC',blackgranite:'#111111',gray:'#B8B8B8',concrete:'#C9C9C9',porcelain:'#D8C9B5',glass:'#4FA3D9'};
+const FLAT={brick:'#C4A477',travertine:'#E6CFA0',white:'#FFFFFF',granite:'#8A9299',wood:'#8A4B1F',dark:'#262B6B',marble:'#F4EEDC',blackgranite:'#111111',gray:'#B8B8B8',concrete:'#C9C9C9',porcelain:'#D8C9B5',glass:'#4FA3D9'};
 const STYLE_TEXT={
 white:['STYLE TARGET (copy the look of the Iraqi white-and-graphite modern villa, reference photo 1): smooth white render volumes; flat roof with a raised white parapet and a stepped cornice moulding on the side wings; a large cantilevered white box frame projecting forward with a thick slab edge; a vertical core clad in large dark-graphite aluminium-composite panels with thin joints; slim white vertical fins; a vertical black aluminium louvre screen beside the balcony window; balcony with clear glass railing over a dark graphite band; black-framed windows with white curtains; white fence wall with a graphite gate carrying thin horizontal metal lines; planter boxes along the pavement; small black wall lights; bright blue sky.'],
 travertine:['STYLE TARGET (copy the look of the modern Iraqi travertine house, reference photo 2): cream travertine slabs, horizontal with thin joints, on the ground floor and the projecting box; grey granite bands framing the slab edges of the projecting box; a vertical walnut HPL wood panel with 3 to 5 vertical wood fins beside the frameless glass balcony; a white smooth-render top volume; black aluminium windows; travertine fence wall with black vertical steel-slat gates (pedestrian and car); small wall lamps; clear pale-blue sky, neutral daylight.'],
@@ -40,14 +40,14 @@ function materialPrompt(options){const name=k=>({travertine:'natural travertine 
  '3. Only replace the FLAT COLOUR of each region with the material below. Keep thin dark outlines only as natural joints or shadow lines.',
  '4. Soft daylight from the upper left, subtle shadows under slab edges, nothing dramatic.',
  '5. Never copy letters, arrows or dimension text into the image.',
- '- Every MID BLUE rectangle is a WINDOW (glass in a black frame). Never turn a window into a wood panel, shutter, louvre or stone; wood appears ONLY where the image is brown.','',
- ...styleLines(options),'',
+ '- MID BLUE areas are glazing: preserve each existing window or glass balustrade exactly where it is. Never replace glazing with wood or stone.','',
+ ...(options.lockGeometry?['STYLE: use the reference only for surface finish, colour and lighting. Never copy or add its geometry. Keep every balcony accessory already present in the first image.']:styleLines(options)),'',
  'COLOUR -> MATERIAL (flat colour in the attached image -> real material and its final colour)',
- ...COLOR_LEGEND(options),'- Light blue background: clear sky. Light grey strip: pavement. Darker grey strip: asphalt street.','',
+ ...COLOR_LEGEND(options),'- Tan brick colour #C4A477 = cream/yellow facing brick with thin mortar joints. Keep dark metal rails and louvres, glass panels, wood soffits, mouldings and rounded canopy edges exactly as drawn.','- Light blue background: clear sky. Light grey strip: pavement. Darker grey strip: asphalt street.','',
  'OUTPUT: ONE image of the facade only. No floor plan, no text, no logos, no captions.',
  'SELF-CHECK before answering: per floor the number of windows, doors, wood panels and slats must equal the attached image exactly.'];}
 function flatIsoSvg(plan,g,options={}){const I=options.iso||root.HouseFacadeIso;if(!I||!I.flatSvg)throw Error('facade-iso.js is not loaded');const panels=options.styleMode==='white'?(g.levels||[]).flatMap((lv,L)=>L>0?lv.strips.filter(x=>x.kind==='kit').map(x=>({L,x:x.x,w:x.w})):[]):[];const top=g.levels.at(-1),ss=top.strips.filter(x=>x.kind!=='guest').sort((a,b)=>a.x-b.x),wz=top.z+Math.max(...top.strips.map(x=>x.height)),wings=(options.styleMode==='white'||options.styleMode==='mix')&&ss.length?[ss[0],ss[ss.length-1]].filter((x,i,a)=>a.indexOf(x)===i).flatMap((x,i,a)=>{const lx=a.length>1&&i===1?x.x+x.w-25:x.x;return [{x:lx,y:x.y,w:25,d:Math.min(700,(g.length||2000)-x.y-50),z:wz,h:70,material:'white'},{x:lx-6,y:x.y,w:37,d:Math.min(706,(g.length||2000)-x.y-44),z:wz+70,h:10,material:'white'}];}):[];
- return I.flatSvg(plan,g,{flat:FLAT,main:options.main||'travertine',accent:options.accent||'white',gate:options.gate||'dark',decor:[...(g.decorativeProjections||[]),...wings.map(e=>({...e,level:(g.levels.length-1)}))],side:options.side,panels});}
+ return I.flatSvg(plan,g,{flat:FLAT,main:options.main||'travertine',accent:options.accent||'white',gate:options.gate||'dark',decor:[...(g.decorativeProjections||[]),...(options.lockGeometry?[]:wings).map(e=>({...e,level:(g.levels.length-1)}))],side:options.side,panels:options.lockGeometry?[]:panels});}
 function isoPrompt(options={}){const name=k=>({travertine:'natural travertine stone, horizontal cream slabs with fine veins and thin joints',white:'matte white exterior render, smooth',granite:'polished grey granite, fine speckle',wood:'vertical HPL wood-look panel and slats, warm walnut grain running vertically',dark:'matte black/charcoal steel with vertical slats',marble:'white marble with soft grey veins',blackgranite:'polished black granite',gray:'matte grey render'}[k]||k);
  return ['TASK: MATERIAL TEXTURING ONLY on an angled (oblique, slightly from above) view of a house. Attached: ONE flat-colour image of the building drawn exactly from the project model. EDIT THIS IMAGE. Do not design a new house.','',
  'STRICT RULES',
@@ -57,10 +57,10 @@ function isoPrompt(options={}){const name=k=>({travertine:'natural travertine st
  '4. Soft daylight from the upper left, gentle shadows under slabs and between the forward and set-back volumes.',
  '5. The garage gate in the front fence is OPEN (an empty gap): show the yard behind it and the parked car. The red box is a car: render it as a realistic modern car (neutral colour) at the same position and size. Its blue upper box is the car cabin glass.',
  '6. Never copy letters, arrows or dimension text into the image.',
- '- Every MID BLUE rectangle is a WINDOW (glass in a black frame). Never turn a window into a wood panel, shutter, louvre or stone; wood appears ONLY where the image is brown.','',
- ...styleLines(options),'',
+ '- MID BLUE areas are glazing: preserve each existing window or glass balustrade exactly where it is. Never replace glazing with wood or stone.','',
+ ...(options.lockGeometry?['STYLE: use the reference only for surface finish, colour and lighting. Never copy or add its geometry. Keep every balcony accessory already present in the first image.']:styleLines(options)),'',
  'COLOUR -> MATERIAL (flat colour in the attached image -> real material and its final colour)',
- ...COLOR_LEGEND(options),'- Light blue background: clear sky.','',
+ ...COLOR_LEGEND(options),'- Tan brick colour #C4A477 = cream/yellow facing brick with thin mortar joints. Keep dark metal rails and louvres, glass panels, wood soffits, mouldings and rounded canopy edges exactly as drawn.','- Light blue background: clear sky.','',
  'OUTPUT: ONE image of the building only. No floor plan, no text, no logos, no captions.',
  'SELF-CHECK before answering: same number of windows, doors, balconies, wood panels and stone bands as the attached image, same forward/set-back steps, one car in the garage.'];}
 async function buildDims({geom,mode='new',options={}}){const DM=options.dims||root.HouseFacadeDims;if(!DM||!geom?.levels?.length)throw Error('Generate a floor plan first');const g=mode==='locked'?geom:{...geom,decorativeProjections:[],lighting:undefined};

@@ -146,10 +146,10 @@ function shade(hex,k){const n=parseInt(hex.slice(1),16),c=[n>>16&255,n>>8&255,n&
 function flatSvg(plan,g,opt={}){
   const F=opt.flat||{},col=k=>F[k]||'#cccccc',v=build(plan,g,{side:opt.side}),{poly,px,py,side}=v,W=g.width,L=g.length;
   const wall0=col(opt.main||'travertine'),wallUp=col(opt.accent||'white'),gateC=col(opt.gate||'dark'),roofC=col('concrete'),glassC='#4FA3D9',railC='#9FC3D0',carC='#C0392B',groundC='#D9D9D9',yardC='#BDBDBD';
-  const list=v.list.filter(f=>f.kind!=='rail'||true);
+  const list=v.list.filter(f=>f.kind!=='rail'||!(g.balconyParts||[]).some(e=>e.level===f.L&&e.kind==='handrail'&& (f.t==='F'?e.x===f.x0&&e.y===f.y:e.y===f.y0&&(e.x===f.x||e.x+e.w===f.x))));
   // decorative parts as boxes (front face at the element's y, depth d away from the street)
   const extra=[];
-  for(const e of opt.decor||[]){if(!(e.w>0&&e.d>0&&e.h>0))continue;const c=col(e.material||'concrete');extra.push(...boxFaces(e.x,e.x+e.w,e.y,e.y+e.d,e.z,e.z+e.h,'decor',side).map(f=>({...f,kind:'decor',color:c,L:e.level||0})));}
+  for(const e of [...(opt.decor||[]),...(g.balconyParts||[])]){if(!(e.w>0&&e.d>0&&e.h>0))continue;const c=col(e.material||'concrete');extra.push(...boxFaces(e.x,e.x+e.w,e.y,e.y+e.d,e.z,e.z+e.h,'decor',side).map(f=>({...f,kind:'decor',color:c,L:e.level||0,part:e.kind})));}
   // parked car in the garage strip (open gate)
   const gate=(g.fence.gates||[]).find(x=>x.kind==='garage');
   if(gate){const cw=Math.min(190,gate.w-60),cx=gate.x+(gate.w-cw)/2,cy=90,cl=Math.min(450,Math.max(300,L*.2));
@@ -168,7 +168,7 @@ function flatSvg(plan,g,opt={}){
     const pg=poly(f).map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' '),k=f.kind;
     let base=k==='mass'?((opt.panels||[]).some(q=>q.L===f.L&&f.x0>=q.x-1&&f.x1<=q.x+q.w+1)?col('granite'):f.L>0?wallUp:wall0):k==='balcony'?roofC:k==='rail'?railC:k==='fence'?wall0:f.color||roofC;
     const fill=f.t==='T'?(k==='mass'?roofC:base):(f.t==='S'?shade(base,.86):base);
-    s+=`<polygon points="${pg}" fill="${fill}"${stroke}/>`;
+    s+=`<polygon points="${pg}" fill="${fill}"${f.part==='rounded-canopy'?' stroke="none"':stroke}/>`;
     if(f.t==='F'&&k==='mass'){for(const o of g.levels[f.L].openings||[]){if(o.y!==f.y||o.x<f.x0-.5||o.x+o.w>f.x1+.5)continue;const z0=Math.max(o.z,f.z0),z1=Math.min(o.z+o.height,f.z1);if(z1<=z0)continue;
       const quad=(a,b,c,d)=>[[a,c],[b,c],[b,d],[a,d]].map(([x,z])=>px(x,f.y).toFixed(1)+','+py(f.y,z).toFixed(1)).join(' ');
       if(o.kind==='door')s+=`<polygon points="${quad(o.x,o.x+o.w,z0,z1)}" fill="${gateC}"${stroke}/>`;
