@@ -22,3 +22,8 @@ textarea{font:inherit;font-size:14px;width:100%;padding:10px;border:1px solid va
 #aiPacketFix{width:100%;margin-top:8px;direction:ltr;text-align:left;font-size:.8rem}
 .dims-scroll{overflow-x:auto;border:1px solid #cfdde0;border-radius:10px;background:#fff;margin:8px 0;-webkit-overflow-scrolling:touch}
 .dims-sheet button{margin:4px 0 12px}
+/* v1.3.8: compact single facade workflow */
+#facadeLegacy[hidden],#facadePreviewWrap[hidden],#facadePromptWrap[hidden]{display:none!important}
+#facadeGenerateOne,#facadeGeminiExport{width:100%;min-height:52px;font-weight:700;margin:8px 0}
+.facade-angle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.facade-angle button[aria-pressed=true]{background:#087d79;color:white;border-color:#087d79}
+.facade-fold{margin:12px 0;border:1px solid #d6e1df;border-radius:12px;padding:0 12px;background:white;max-width:100%;overflow:hidden}.facade-fold summary{cursor:pointer;padding:14px 2px;font-weight:700;list-style:none;display:flex;align-items:center;justify-content:space-between}.facade-fold summary::after{content:'＋';font-size:1.2em}.facade-fold[open] summary::after{content:'−'}.facade-fold #paramSchedule{min-width:0;overflow:hidden}.facade-fold #paramSchedule table{min-width:640px}.facade-fold #paramSchedule>div{max-width:100%;overflow-x:auto}.gemini-link{display:block;text-align:center;margin:10px 0;padding:12px;border:1px solid #087d79;border-radius:10px;color:#087d79;font-weight:700;text-decoration:none}#facadePromptText{width:100%;font-size:.85rem;text-align:left}#facadeOnePreview{max-width:100%;height:auto;display:block}

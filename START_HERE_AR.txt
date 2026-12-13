@@ -1,2 +1,2 @@
-دار العراق 1.3.7
-راجع README_AR.md. ارفع dar-iraq-v137-source.zip إلى جذر GitHub دون فك الضغط. أنشئ .github/workflows/upgrade-v137.yml من الملف المرفق وشغله على main. لا تعتمد الشرفات الجديدة إنشائياً دون مراجعة.
+دار العراق 1.3.8
+راجع README_AR.md. ارفع dar-iraq-v138-source.zip دون فك الضغط، ثم أنشئ .github/workflows/upgrade-v138.yml وشغّله على main. في الواجهة اضغط إنشاء الواجهة، واختر أمامية أو مائلة، ثم احفظ الصورة وانسخ الطلب إلى Gemini.

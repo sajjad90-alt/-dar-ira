@@ -1,0 +1,16 @@
+PASS 750 2000 3 floors; 4 balconies; 167 parts
+PASS 1000 2000 3 floors; 4 balconies; 220 parts
+PASS 600 2500 2 floors; 2 balconies; 34 parts
+PASS 750 2000 1 floors; 0 balconies; 0 parts
+PASS v138: 4 projects, 10 balconies; matching model, views, and material prompt
+
+Browser file URL blocked by environment; tested same inlined HTML via Playwright set_content.
+status تم إنشاء الواجهة — 4 شرفة، منها 3 جديدة. مواقع غير مؤهلة: 2؛ لم تُضف إليها شرفات. تحويلات الشبابيك إلى أبواب: 3.
+geometry [0, 2, 2]
+PASS export front dar-iraq-facade-front-750x2000.png
+PASS export iso dar-iraq-facade-iso-750x2000.png
+PASS browser 412px: single generator, 4 balconies, closed/open/closed schedule, two views, both actual PNG downloads, matching prompt, no JS errors
+PASS v137 4 plan sizes; 7 new balconies, 7 disclosed window conversions, 909 solids, independent styles, exact material schedule, plan geometry unchanged.
+PASS balcony styles: 15 cases, 720 accessory solids, unchanged plan, opening and balcony coordinates, DXF, flat front and oblique SVG.
+PASS sidewall v136: 20 plans, plot-edge walls close the yard beside the outer WC.
+PASS iso flat v136: 4 lots, valid flat oblique maps with car, no text, model unchanged.
