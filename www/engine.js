@@ -101,7 +101,7 @@ if(!guestRight){add('f1','front',o+guestW+t,0,recW-guestW-t,leftStop);add('f2','
 else add('f1','front',o,0,recW,leftStop);
 if(wide){
   const kStop=kY-t;
-  if(c.garage){let carStop=Math.min(kStop,o+v.car);add('car','garage',kitX,0,gW,carStop);if(kStop>carStop)add('tail','access',kitX,carStop,gW,kStop-carStop);let rest=K-gW;if(guestRight){let gx=guestX; if(gx>kitX+gW)add('fa','access',kitX+gW,0,gx-kitX-gW,kStop);add('fgr','front',gx,0,guestW,o);add('fr','front',gx,o+guestH+t,guestW,kStop-(o+guestH+t));}else if(rest>0)add('fr','access',kitX+gW,0,rest,kStop);}
+  if(c.garage){let carStop=Math.min(kStop,o+v.car);add('car','garage',kitX,0,gW,carStop);if(kStop>carStop)add('tail','access',kitX,carStop,gW,kStop-carStop);let rest=K-gW;if(guestRight){let gx=guestX,closeWall=gx-kitX-gW-t>=MIN_GAP&&kStop-(o+guestH+t)>0; if(gx>kitX+gW)add('fa','access',kitX+gW,0,gx-kitX-gW-(closeWall?t:0),kStop);if(closeWall)add('gx','access',gx-t,o+guestH+t,t,kStop-(o+guestH+t));add('fgr','front',gx,0,guestW,o);add('fr','front',gx,o+guestH+t,guestW,kStop-(o+guestH+t));}else if(rest>0)add('fr','access',kitX+gW,0,rest,kStop);}
   else if(guestRight){add('fr','front',kitX,0,K-guestW-t,kStop);add('fgr','front',guestX,0,guestW,o);add('frr','front',guestX,o+guestH+t,guestW,kStop-(o+guestH+t));add('gx','access',guestX-t,o+guestH+t,t,kStop-(o+guestH+t));}else add('fr','front',kitX,0,K,kStop);
   // open gap between forward strips where neither building exists.
   add('cross','access',o+recW,0,t,Math.min(leftStop,kStop));

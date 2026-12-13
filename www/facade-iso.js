@@ -65,6 +65,7 @@ function build(plan,g,opt={}){
     list.push({t:'S',kind:'rail',L:i,x:side>0?b.x+b.w:b.x,y0:b.y,y1:b.wallY,z0:z1,z1:z1+b.parapet});}
   // fence
   for(const w of g.fence.walls)list.push(...boxFaces(w.x,w.x+w.w,w.y,w.y+w.h,0,w.height,'fence',side).map(f=>({...f,kind:'fence',L:-1})));
+  for(const w of g.fence.sides||[])list.push(...boxFaces(w.x,w.x+w.w,w.y,w.y+w.h,0,w.height,'fence',side).map(f=>({...f,kind:'fence',L:-1})));
   const far=f=>f.t==='F'?f.y:f.t==='S'?f.y1:f.y1;
   const near=f=>f.t==='F'?f.y:f.y0;
   list.sort((a,b)=>far(b)-far(a)||(a.t==='T'?1:0)-(b.t==='T'?1:0)||(near(b)-near(a))||(a.z0??a.z)-(b.z0??b.z));
@@ -169,7 +170,9 @@ function flatSvg(plan,g,opt={}){
     const fill=f.t==='T'?(k==='mass'?roofC:base):(f.t==='S'?shade(base,.86):base);
     s+=`<polygon points="${pg}" fill="${fill}"${stroke}/>`;
     if(f.t==='F'&&k==='mass'){for(const o of g.levels[f.L].openings||[]){if(o.y!==f.y||o.x<f.x0-.5||o.x+o.w>f.x1+.5)continue;const z0=Math.max(o.z,f.z0),z1=Math.min(o.z+o.height,f.z1);if(z1<=z0)continue;
-      s+=`<polygon points="${[[o.x,z0],[o.x+o.w,z0],[o.x+o.w,z1],[o.x,z1]].map(([x,z])=>px(x,f.y).toFixed(1)+','+py(f.y,z).toFixed(1)).join(' ')}" fill="${o.kind==='door'?gateC:glassC}"${stroke}/>`;}}
+      const quad=(a,b,c,d)=>[[a,c],[b,c],[b,d],[a,d]].map(([x,z])=>px(x,f.y).toFixed(1)+','+py(f.y,z).toFixed(1)).join(' ');
+      if(o.kind==='door')s+=`<polygon points="${quad(o.x,o.x+o.w,z0,z1)}" fill="${gateC}"${stroke}/>`;
+      else{const t=Math.min(7,o.w/6,(z1-z0)/6);s+=`<polygon points="${quad(o.x,o.x+o.w,z0,z1)}" fill="#1E1E1E"${stroke}/><polygon points="${quad(o.x+t,o.x+o.w-t,z0+t,z1-t)}" fill="${glassC}" stroke="#1E1E1E" stroke-width="1"/>`;}}}
   }
   // gates: pedestrian gate closed (dark); garage gate left OPEN (nothing drawn) so the car is visible
   for(const gt of g.fence.gates||[]){if(gt.kind==='garage')continue;const z1=gt.height;s+=`<polygon points="${[[gt.x,0],[gt.x+gt.w,0],[gt.x+gt.w,z1],[gt.x,z1]].map(([x,z])=>px(x,0).toFixed(1)+','+py(0,z).toFixed(1)).join(' ')}" fill="${gateC}"${stroke}/>`;}

@@ -3,7 +3,7 @@
    Pure functions, no DOM, no external dependency; built from the SAME facade model used everywhere else. Units: cm.
    Numbers inside rectangles read left-to-right as WIDTH x DEPTH(projection) in plan and WIDTH x HEIGHT in front. */
 (function(root){'use strict';
-const SYM={'عتب إطار':'A','قائم إطار':'B','شريحة تظليل':'C','عتب حول شباك':'D','قائم شباك':'E','كتلة أفقية':'F','كتلة عمودية':'G','حزام سفلي':'H','تاج أفقي':'J','مشربية هندسية':'K','شريط أفقي':'L','إطار مدور':'M'};
+const SYM={'عتب إطار':'A','قائم إطار':'B','شريحة تظليل':'C','عتب حول شباك':'D','قائم شباك':'E','كتلة أفقية':'F','كتلة عمودية':'G','حزام سفلي':'H','تاج أفقي':'J','مشربية هندسية':'K','شريط أفقي':'L','إطار مدور':'M','جلسة إطار':'N'};
 const COL={travertine:'#d9c6aa',wood:'#9b6b43',white:'#f4f2ee',gray:'#9aa3a6',dark:'#4b5256',porcelain:'#c9bfb2',granite:'#7d868a',concrete:'#b4b2a9',glass:'#a9c8d3',marble:'#eceae6',blackgranite:'#3a4044'},
 MAT_AR={travertine:'حجر ترافرتين',wood:'خشب / HPL خشبي',white:'دهان أبيض',gray:'دهان رمادي',dark:'معدن / ألمنيوم داكن',porcelain:'بورسلان',granite:'كرانيت رمادي',concrete:'كونكريت',glass:'زجاج',marble:'رخام أبيض',blackgranite:'كرانيت أسود'},
 MAT_EN={travertine:'travertine stone',wood:'wood-look HPL panel',white:'white exterior paint',gray:'grey exterior paint',dark:'dark metal / aluminium',porcelain:'porcelain tile',granite:'grey granite',concrete:'exposed concrete',glass:'glass',marble:'white marble',blackgranite:'black granite'};
@@ -14,7 +14,7 @@ const CL='#1c3a44',RED='#b3261e',BLU='#0b5c78',FONT="font-family=\"system-ui, 'N
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* keep "85 x 150" in fixed left-to-right order inside right-to-left text */
 const ltr=t=>String(t).replace(/(\d+(?:\.\d+)?(?:\s*×\s*\d+(?:\.\d+)?)+)/g,m=>'‪'+m+'‬');
-const KIND_EN={rec:'reception',bed:'bedroom',kit:'kitchen',hall:'hall',guest:'guest WC',pass:'passage'},TYPE_EN={'عتب إطار':'frame lintel','قائم إطار':'frame post','شريحة تظليل':'shading slat','عتب حول شباك':'window-surround lintel','قائم شباك':'window-surround post','كتلة أفقية':'horizontal block','كتلة عمودية':'vertical block','حزام سفلي':'lower belt','تاج أفقي':'horizontal crown','مشربية هندسية':'geometric screen','شريط أفقي':'horizontal strip','إطار مدور':'rounded frame'};
+const KIND_EN={rec:'reception',bed:'bedroom',kit:'kitchen',hall:'hall',guest:'guest WC',pass:'passage'},TYPE_EN={'عتب إطار':'frame lintel','قائم إطار':'frame post','شريحة تظليل':'shading slat','عتب حول شباك':'window-surround lintel','قائم شباك':'window-surround post','كتلة أفقية':'horizontal block','كتلة عمودية':'vertical block','حزام سفلي':'lower belt','تاج أفقي':'horizontal crown','مشربية هندسية':'geometric screen','شريط أفقي':'horizontal strip','إطار مدور':'rounded frame','جلسة إطار':'window sill ledge'};
 const kEn=k=>KIND_EN[k]||String(k||'wall');
 const rEn=(lv,room)=>kEn((lv.strips.find(s=>s.room===room)||{}).kind||room);
 const FLOOR=['الأرضي','الأول','الثاني','الثالث'];

@@ -1,6 +1,6 @@
 /* v1.3.5: reference style is facade option 1, materials follow the frontage, nothing invalid, guest-WC back wall exists, dimension sheets use letters (no "?") and name materials. */
 const A=require('node:assert/strict'),E=require('../www/engine'),F=require('../www/facade-details'),P=require('../www/facade-parametric'),D=require('../www/facade-dims');
-A(/المراجع/.test(P.names[0]));
+A(/عراقي معاصر/.test(P.names[0]));
 const cls=w=>P.refStyle(w).label;A.equal(cls(500),'S');A.equal(cls(750),'M');A.equal(cls(1000),'L');
 let lots=0,els=0,backs=0,woodPanels=0;
 for(const [w,l,gar] of [[500,2000,false],[600,2500,false],[750,2000,true],[750,2500,false],[1000,2000,false],[1200,2500,true]]){
