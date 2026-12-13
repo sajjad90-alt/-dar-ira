@@ -1,0 +1,106 @@
+PASS 750 1000 mix distinct parts: 5
+PASS 750 1000 approved distinct parts: 1
+PASS 750 1000 soft distinct parts: 5
+PASS 750 1000 ring distinct parts: 5
+PASS 750 1000 box distinct parts: 5
+PASS 750 1000 ribbon distinct parts: 3
+PASS 750 1000 vertical distinct parts: 5
+PASS 750 1000 neo distinct parts: 5
+PASS 750 1000 brick distinct parts: 5
+PASS 750 1000 fold distinct parts: 5
+PASS 750 2000 mix distinct parts: 5
+PASS 750 2000 approved distinct parts: 1
+PASS 750 2000 soft distinct parts: 5
+PASS 750 2000 ring distinct parts: 5
+PASS 750 2000 box distinct parts: 5
+PASS 750 2000 ribbon distinct parts: 3
+PASS 750 2000 vertical distinct parts: 5
+PASS 750 2000 neo distinct parts: 5
+PASS 750 2000 brick distinct parts: 5
+PASS 750 2000 fold distinct parts: 5
+PASS 600 2500 mix distinct parts: 5
+PASS 600 2500 approved distinct parts: 1
+PASS 600 2500 soft distinct parts: 5
+PASS 600 2500 ring distinct parts: 5
+PASS 600 2500 box distinct parts: 5
+PASS 600 2500 ribbon distinct parts: 5
+PASS 600 2500 vertical distinct parts: 5
+PASS 600 2500 neo distinct parts: 5
+PASS 600 2500 brick distinct parts: 5
+PASS 600 2500 fold distinct parts: 5
+PASS 1000 2000 mix distinct parts: 5
+PASS 1000 2000 approved distinct parts: 1
+PASS 1000 2000 soft distinct parts: 5
+PASS 1000 2000 ring distinct parts: 5
+PASS 1000 2000 box distinct parts: 5
+PASS 1000 2000 ribbon distinct parts: 3
+PASS 1000 2000 vertical distinct parts: 5
+PASS 1000 2000 neo distinct parts: 5
+PASS 1000 2000 brick distinct parts: 5
+PASS 1000 2000 fold distinct parts: 5
+PASS 200 geometry combinations; 24 five-map renders; 47 opt-in widened windows in trials; 0 unrepresented openings (across repeated variants, reported in UI).
+--- styles-v140 ---
+PASS 600 mix balconies 3 neo pilasters 0 arch 0 materials travertine gray
+PASS 600 neo balconies 1 neo pilasters 0 arch 0 materials marble marble
+PASS 600 box balconies 3 neo pilasters 0 arch 0 materials white blackgranite
+PASS 600 fold balconies 2 neo pilasters 0 arch 0 materials white gray
+PASS 600 vertical balconies 1 neo pilasters 0 arch 0 materials travertine blackgranite
+PASS 600 approved balconies 3 neo pilasters 0 arch 0 materials travertine gray
+PASS 600 ring balconies 3 neo pilasters 0 arch 0 materials travertine gray
+PASS 600 brick balconies 3 neo pilasters 0 arch 0 materials brick travertine
+PASS 600 soft balconies 3 neo pilasters 0 arch 0 materials white travertine
+PASS 600 ribbon balconies 3 neo pilasters 0 arch 0 materials white gray
+PASS 600 neo balconies 1 neo pilasters 0 arch 0 materials marble marble
+PASS 600 mix balconies 3 neo pilasters 0 arch 0 materials travertine gray
+PASS 750 mix balconies 4 neo pilasters 0 arch 0 materials travertine gray
+PASS 750 neo balconies 1 neo pilasters 0 arch 0 materials marble marble
+PASS 750 box balconies 3 neo pilasters 0 arch 0 materials white blackgranite
+PASS 750 fold balconies 2 neo pilasters 0 arch 0 materials white gray
+PASS 750 vertical balconies 2 neo pilasters 0 arch 0 materials travertine blackgranite
+PASS 750 approved balconies 4 neo pilasters 0 arch 0 materials travertine gray
+PASS 750 ring balconies 4 neo pilasters 0 arch 0 materials travertine gray
+PASS 750 brick balconies 4 neo pilasters 0 arch 0 materials brick travertine
+PASS 750 soft balconies 4 neo pilasters 0 arch 0 materials white travertine
+PASS 750 ribbon balconies 4 neo pilasters 0 arch 0 materials white gray
+PASS 750 neo balconies 1 neo pilasters 0 arch 0 materials marble marble
+PASS 750 mix balconies 4 neo pilasters 0 arch 0 materials travertine gray
+PASS 1000 mix balconies 4 neo pilasters 0 arch 0 materials travertine gray
+PASS 1000 neo balconies 1 neo pilasters 0 arch 0 materials marble marble
+PASS 1000 box balconies 3 neo pilasters 0 arch 0 materials white blackgranite
+PASS 1000 fold balconies 2 neo pilasters 0 arch 0 materials white gray
+PASS 1000 vertical balconies 2 neo pilasters 0 arch 0 materials travertine blackgranite
+PASS 1000 approved balconies 4 neo pilasters 0 arch 0 materials travertine gray
+PASS 1000 ring balconies 4 neo pilasters 0 arch 0 materials travertine gray
+PASS 1000 brick balconies 4 neo pilasters 0 arch 0 materials brick travertine
+PASS 1000 soft balconies 4 neo pilasters 0 arch 0 materials white travertine
+PASS 1000 ribbon balconies 4 neo pilasters 0 arch 0 materials white gray
+PASS 1000 neo balconies 1 neo pilasters 0 arch 0 materials marble marble
+PASS 1000 mix balconies 4 neo pilasters 0 arch 0 materials travertine gray
+exit=0
+--- simple-v138 ---
+PASS 750 2000 3 floors; 4 balconies; 167 parts
+PASS 1000 2000 3 floors; 4 balconies; 220 parts
+PASS 600 2500 2 floors; 2 balconies; 34 parts
+PASS 750 2000 1 floors; 0 balconies; 0 parts
+PASS v138: 4 projects, 10 balconies; matching model, views, and material prompt
+exit=0
+--- multi-v137 ---
+PASS v137 4 plan sizes; 7 new balconies, 7 disclosed window conversions, 909 solids, independent styles, exact material schedule, plan geometry unchanged.
+exit=0
+--- balcony-v136 ---
+PASS balcony styles: 15 cases, 720 accessory solids, unchanged plan, opening and balcony coordinates, DXF, flat front and oblique SVG.
+exit=0
+--- sidewall-v136 ---
+PASS sidewall v136: 20 plans, plot-edge walls close the yard beside the outer WC.
+exit=0
+--- iso-flat-v136 ---
+PASS iso flat v136: 4 lots, valid flat oblique maps with car, no text, model unchanged.
+exit=0
+--- facade-v130 ---
+PASS v1.3.0: 70 facades; 21 genuine rounded rings, 34 perforated screens; geometry, apertures, GLB normals, DXF, front quantities and unchanged plans.
+exit=0
+status تم إنشاء الواجهة — 1 شرفة، منها 0 جديدة. مواقع غير مؤهلة: 1؛ لم تُضف إليها شرفات.
+geometry neo
+alternatives 5
+errors []
+PASS mobile browser: neo and box, geometry persisted, actual PNG and DXF downloads, prompt and detailed component view
