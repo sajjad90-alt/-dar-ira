@@ -6,7 +6,7 @@ const palette={travertine:'#d9c6aa',white:'#ece9e2',gray:'#555a5d',wood:'#9b6b43
 
 /* Reference style (client photos): stone-clad volumes, granite slab-edge bands, vertical HPL wood panel with fins, glass balcony, white render.
    Materials follow the frontage: S (<=6 m) white render + travertine + wood; M (<=8.5 m) travertine + grey granite + wood; L white marble + black granite + wood. */
-function refStyle(width){if(width<=600)return {cls:0,main:'travertine',accent:'white',band:'white',slat:'wood',gate:'dark',label:'S'};if(width<=850)return {cls:1,main:'travertine',accent:'white',band:'granite',slat:'wood',gate:'dark',label:'M'};return {cls:2,main:'marble',accent:'gray',band:'blackgranite',slat:'wood',gate:'dark',label:'L'};}
+function refStyle(width,mode){const c=width<=600?0:width<=850?1:2;if(mode==='white')return {cls:c,main:'white',accent:'white',band:'granite',slat:'dark',gate:'dark',label:'A'};if(mode==='mix')return {cls:1,main:'travertine',accent:'white',band:'granite',slat:'wood',gate:'dark',label:'M'};if(width<=600)return {cls:0,main:'travertine',accent:'white',band:'white',slat:'wood',gate:'dark',label:'S'};if(width<=850)return {cls:1,main:'travertine',accent:'white',band:'granite',slat:'wood',gate:'dark',label:'M'};return {cls:2,main:'marble',accent:'gray',band:'blackgranite',slat:'wood',gate:'dark',label:'L'};}
 const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.z<b.z+b.h&&b.z<a.z+a.h;
 const hit3=(a,b)=>hit(a,b)&&a.y<b.y+b.d&&b.y<a.y+a.d;
 const clone=x=>JSON.parse(JSON.stringify(x)),round=x=>Math.round(x),fmt=x=>(x/100).toFixed(2);
@@ -16,7 +16,7 @@ if(variant===3){for(let o of openings.filter(o=>o.kind==='window'&&o.x>=x+16&&o.
 if(variant===2){let bw=Math.min(w,Math.max(40,round(w*.72)));add('كتلة أفقية',side?x+w-bw:x,z+H-35,bw,35,depth,main);let g=gaps[0];if(g){let ww=Math.min(g[1]-g[0],Math.max(25,round(w*.24)));add('كتلة عمودية',side?g[1]-ww:g[0],z+8,ww,H-50,Math.min(depth,30),accent);}}
 if(variant===4||variant===3){let g=gaps[0];if(g){let n=variant===4?9:4,ww=Math.min(9,Math.max(3,Math.floor((g[1]-g[0])/n/2)));for(let k=0;k<n;k++)if(g[0]+k*(ww+5)+ww<=g[1])add('شريحة تظليل',g[0]+k*(ww+5),z+38,ww,H-88,Math.min(depth,variant===4?18:10),slat);}}
 if(variant===4)add('تاج أفقي',x,z+H-20,w,20,depth,accent);
-if(variant===1){const R=refStyle(m.width),cls=R.cls,stone=R.main,acc=R.band,wood=R.slat,first=f.index===0,last=f.index===m.levels.length-1;
+if(variant===1){const R=refStyle(m.width,opt.styleMode),cls=R.cls,stone=R.main,acc=R.band,wood=R.slat,first=f.index===0,last=f.index===m.levels.length-1;
  // window surrounds in stone on every floor (frame look from the photos)
  for(let o of openings.filter(o=>o.kind==='window'&&o.x>=x+14&&o.x+o.w<=x+w-14)){let tt=Math.min(t,cls===0?14:18),oz=o.z+o.height+4;add('عتب حول شباك',o.x-tt-4,oz,o.w+2*tt+8,tt,Math.min(depth,22),stone);if(!first||cls>0){add('قائم شباك',o.x-tt-4,o.z-3,tt,o.height+6,Math.min(depth,22),stone);add('قائم شباك',o.x+o.w+4,o.z-3,tt,o.height+6,Math.min(depth,22),stone);}}
  // v1.3.6 contemporary Iraqi touches: deep projecting window box-frames in the band material, sill, entrance canopy, crown cornice
@@ -29,6 +29,8 @@ if(variant===1){const R=refStyle(m.width),cls=R.cls,stone=R.main,acc=R.band,wood
  let ge=gaps.find(q=>side?q[0]<x+15:q[1]>x+w-15);if(ge&&(cls>0||!first)){let pw=Math.min(t,ge[1]-ge[0]);add('قائم إطار',side?ge[0]:ge[1]-pw,z+16,pw,top-16,Math.min(depth,26),stone);}
  // vertical wood (HPL) panel and fins, upper floors only (ground floor stays stone like the photos)
  if(!first){let g=gaps.find(q=>q[1]-q[0]>=40);if(g){let gw=g[1]-g[0],pw=Math.min(gw,Math.max(40,round(w*(cls===0?.30:.24))));let left=side?g[1]-pw:g[0];add('قائم إطار',left,z+14,pw,H-44,Math.min(depth,cls===0?14:20),wood);let fins=cls===0?0:cls===1?3:5,fw=Math.min(8,Math.max(4,round(gw/22))),at=side?left-fw-4:left+pw+4;for(let k=0;k<fins;k++){let fx=side?at-k*(fw+6):at+k*(fw+6);if(fx>=g[0]&&fx+fw<=g[1])add('شريحة تظليل',fx,z+22,fw,H-64,Math.min(depth,cls===1?24:30),wood);}}}
+ // style A (white render + graphite cladding, photo 1): cantilever slab, graphite core panel, white fins
+ if(R.label==='A'){let g=gaps.find(q=>q[1]-q[0]>=40);add('كتلة أفقية',x,z+top-6,w,band+10,Math.min(depth+34,66),stone);if(g&&!first){let cw=Math.min(g[1]-g[0],Math.max(40,round(w*.26)));add('قائم إطار',side?g[0]:g[1]-cw,z+14,cw,top-14,Math.min(depth,14),acc);}if(g&&!first&&last)for(let k=0;k<2;k++){let fx=side?g[1]-12-k*20:g[0]+k*20;if(fx>=g[0]&&fx+12<=g[1])add('كتلة عمودية',fx,z+10,12,H-30,Math.min(depth,28),stone);}}
  // large frontage: tall black-granite tower post on the outer edge of the first strip (photo 2)
  if(cls===2&&j===jk&&!first)add('قائم إطار',x,z+10,Math.min(30,t+8),H-24,Math.min(depth,30),acc);
 }

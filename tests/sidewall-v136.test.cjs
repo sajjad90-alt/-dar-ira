@@ -1,7 +1,8 @@
-/* v1.3.6: with garage + guest WC on the right the open side between the outer WC and the kitchen is closed by a 25 cm wall (gx) and exposed in the facade model as fence.sides. */
+/* v1.3.6: the open yard between the outer WC and the kitchen is closed by plot-edge side walls (25 cm, 200 cm high) in the facade model; the plan itself is unchanged. */
 const A=require('node:assert/strict');const E=require('../www/engine.js');const P=require('../www/facade-details.js');let n=0;
-for(const [w,l,fl] of [[1000,2000,2],[1000,2000,3],[1100,2200,2],[1200,2500,3]]){const r=E.generate({width:w,length:l,beds:2,garage:true,floors:fl});if(!r.plans||!r.plans.length)continue;
- for(const p of r.plans){const gx=p.rooms.find(x=>x.id==='gx'),guest=p.rooms.find(x=>x.kind==='guest'),fa=p.rooms.find(x=>x.id==='fa');if(!gx||!guest)continue;
-  A.equal(gx.w,25);A.equal(gx.x+gx.w,guest.x,'wall touches the WC side');if(fa)A(Math.min(fa.w,fa.h)>=80,'passage stays >= 80');
-  const m=P.model(p);A(m.fence.sides.some(s=>s.x===gx.x&&s.w===25),'wall in facade model');n++;}}
-A(n>=2,'checked '+n);console.log(`PASS sidewall v136: ${n} plans have the closing wall between outer WC and kitchen, passage >= 80 cm, wall present in the facade model.`);
+for(const [w,l,fl] of [[1000,2000,2],[1000,2000,3],[1100,2200,2],[1200,2500,3],[750,2000,3]]){const r=E.generate({width:w,length:l,beds:2,garage:true,floors:fl});if(!r.plans||!r.plans.length)continue;
+ for(const p of r.plans){const m=P.model(p);A(Array.isArray(m.fence.sides));
+  for(const s of m.fence.sides){A.equal(s.kind,'edge');A(s.x===0||s.x===m.width-25,'on plot edge');A.equal(s.w,25);A(s.h>0&&s.y>=0);}
+  const guest=p.rooms.find(x=>x.kind==='guest'),fr=p.rooms.find(x=>x.id==='fr');
+  if(guest&&fr&&fr.x+fr.w>=m.width-26)A(m.fence.sides.some(s=>s.x===m.width-25&&s.y<=fr.y&&s.y+s.h>=fr.y+fr.h),'wall beside the yard behind the WC');n++;}}
+A(n>=3,'checked '+n);console.log(`PASS sidewall v136: ${n} plans, plot-edge walls close the yard beside the outer WC.`);
