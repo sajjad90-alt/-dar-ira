@@ -1,0 +1,47 @@
+PASS 750 1 all 18 compositions; source unchanged
+PASS 750 2 all 18 compositions; source unchanged
+PASS 600 2 all 18 compositions; source unchanged
+PASS 1000 3 all 18 compositions; source unchanged
+PASS 72 facades; 72 nonempty proposals; 261 opening diffs; 378 room/wall diffs
+PASS browser 8 cards, 18 styles, locked plan unchanged
+PASS proposal review and reject preserves entire plan
+PASS approved proposal committed exactly to plan including upper floor
+PASS front and oblique render
+PASS no page errors
+PASS v142: 27 renders, 3 aligned angles, furniture contained, source geometry unchanged
+PASS 600 mix balconies 3 neo pilasters 0 arch 0 materials travertine gray
+PASS 600 neo balconies 1 neo pilasters 0 arch 0 materials marble marble
+PASS 600 box balconies 3 neo pilasters 0 arch 0 materials white blackgranite
+PASS 600 fold balconies 2 neo pilasters 0 arch 0 materials white gray
+PASS 600 vertical balconies 1 neo pilasters 0 arch 0 materials travertine blackgranite
+PASS 600 approved balconies 3 neo pilasters 0 arch 0 materials travertine gray
+PASS 600 ring balconies 3 neo pilasters 0 arch 0 materials travertine gray
+PASS 600 brick balconies 3 neo pilasters 0 arch 0 materials brick travertine
+PASS 600 soft balconies 3 neo pilasters 0 arch 0 materials white travertine
+PASS 600 ribbon balconies 3 neo pilasters 0 arch 0 materials white gray
+PASS 600 neo balconies 1 neo pilasters 0 arch 0 materials marble marble
+PASS 600 mix balconies 3 neo pilasters 0 arch 0 materials travertine gray
+PASS 750 mix balconies 4 neo pilasters 0 arch 0 materials travertine gray
+PASS 750 neo balconies 1 neo pilasters 0 arch 0 materials marble marble
+PASS 750 box balconies 3 neo pilasters 0 arch 0 materials white blackgranite
+PASS 750 fold balconies 2 neo pilasters 0 arch 0 materials white gray
+PASS 750 vertical balconies 2 neo pilasters 0 arch 0 materials travertine blackgranite
+PASS 750 approved balconies 4 neo pilasters 0 arch 0 materials travertine gray
+PASS 750 ring balconies 4 neo pilasters 0 arch 0 materials travertine gray
+PASS 750 brick balconies 4 neo pilasters 0 arch 0 materials brick travertine
+PASS 750 soft balconies 4 neo pilasters 0 arch 0 materials white travertine
+PASS 750 ribbon balconies 4 neo pilasters 0 arch 0 materials white gray
+PASS 750 neo balconies 1 neo pilasters 0 arch 0 materials marble marble
+PASS 750 mix balconies 4 neo pilasters 0 arch 0 materials travertine gray
+PASS 1000 mix balconies 4 neo pilasters 0 arch 0 materials travertine gray
+PASS 1000 neo balconies 1 neo pilasters 0 arch 0 materials marble marble
+PASS 1000 box balconies 3 neo pilasters 0 arch 0 materials white blackgranite
+PASS 1000 fold balconies 2 neo pilasters 0 arch 0 materials white gray
+PASS 1000 vertical balconies 2 neo pilasters 0 arch 0 materials travertine blackgranite
+PASS 1000 approved balconies 4 neo pilasters 0 arch 0 materials travertine gray
+PASS 1000 ring balconies 4 neo pilasters 0 arch 0 materials travertine gray
+PASS 1000 brick balconies 4 neo pilasters 0 arch 0 materials brick travertine
+PASS 1000 soft balconies 4 neo pilasters 0 arch 0 materials white travertine
+PASS 1000 ribbon balconies 4 neo pilasters 0 arch 0 materials white gray
+PASS 1000 neo balconies 1 neo pilasters 0 arch 0 materials marble marble
+PASS 1000 mix balconies 4 neo pilasters 0 arch 0 materials travertine gray
