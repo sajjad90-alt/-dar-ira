@@ -1,0 +1,50 @@
+
+> iraqi-house-designer@1.5.1 test
+> node tests/facade-v148.test.cjs && node tests/facade-v147.test.cjs && node tests/facade-v146.test.cjs && node tests/facade-v144.test.cjs && node tests/plan-render-v142.test.cjs && node tests/studio-v141.test.cjs && node tests/styles-v140.test.cjs && node tests/simple-v138.test.cjs && node tests/multi-v137.test.cjs && node tests/balcony-v136.test.cjs && node tests/sidewall-v136.test.cjs && node tests/iso-flat-v136.test.cjs && node tests/engine.test.cjs && node tests/design.test.cjs && node tests/worker.test.mjs && node tests/free.test.cjs && node tests/smart.test.cjs && node tests/rules-v06.test.cjs && node tests/courts-v07.test.cjs && node tests/architecture-v08.test.cjs && node tests/floors-v09.test.cjs && node tests/vertical-v10.test.cjs && node tests/stairs-v104.test.cjs && node tests/compact-v105.test.cjs && node tests/reception-v106.test.cjs && node tests/wall-v108.test.cjs && node tests/wall-v109.test.cjs && node tests/wall-v110.test.cjs && node tests/wall-v111.test.cjs && node tests/wall-v112.test.cjs && node tests/space-v113.test.cjs && node tests/cad-v114.test.cjs && node tests/facade-v115.test.cjs && node tests/facade-v116.test.cjs && node tests/facade-v120.test.cjs && node tests/wall-v121.test.cjs && node tests/facade-v130.test.cjs && node tests/ai-packet-v133.test.cjs && node tests/release-v134.test.cjs && node tests/checklist-v134.test.cjs && node tests/dims-v135.test.cjs && node tests/gap80-v135.test.cjs && node tests/refstyle-v135.test.cjs
+
+PASS 500 template-HYBRID 5 of 5 fit
+PASS 500 template-S 5 of 5 fit
+PASS 500 template-BOX 5 of 5 fit
+PASS 500 template-STEP 5 of 5 fit
+PASS 600 template-HYBRID 5 of 5 fit
+PASS 600 template-S 5 of 5 fit
+PASS 600 template-BOX 5 of 5 fit
+PASS 600 template-STEP 5 of 5 fit
+PASS 750 template-HYBRID 5 of 5 fit
+PASS 750 template-S 5 of 5 fit
+PASS 750 template-BOX 5 of 5 fit
+PASS 750 template-STEP 5 of 5 fit
+PASS 1000 template-HYBRID 5 of 5 fit
+PASS 1000 template-S 5 of 5 fit
+PASS 1000 template-BOX 5 of 5 fit
+PASS 1000 template-STEP 5 of 5 fit
+PASS 1200 template-HYBRID 5 of 5 fit
+PASS 1200 template-S 5 of 5 fit
+PASS 1200 template-BOX 5 of 5 fit
+PASS 1200 template-STEP 5 of 5 fit
+PASS v148: 100 candidates; 100 fit; 8 five-map renders. No input plan mutation.
+node:assert:95
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+0 !== 100
+
+    at Object.<anonymous> (/tmp/release151/tests/facade-v147.test.cjs:2:686)
+    at Module._compile (node:internal/modules/cjs/loader:1730:14)
+    at Object..js (node:internal/modules/cjs/loader:1895:10)
+    at Module.load (node:internal/modules/cjs/loader:1465:32)
+    at Function._load (node:internal/modules/cjs/loader:1282:12)
+    at TracingChannel.traceSync (node:diagnostics_channel:322:14)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:235:24)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 100,
+  operator: 'strictEqual'
+}
+
+Node.js v22.16.0

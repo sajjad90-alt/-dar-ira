@@ -1,24 +1,133 @@
-/* Experimental whole-elevation parametric templates; cm; no plan mutation. */
-(function(root){'use strict';const F=typeof module==='object'?require('./facade-details'):root.HouseFacadeDetails,G=typeof module==='object'?require('./facade-geometry'):root.HouseFacadeGeometry;const P=()=>typeof module==='object'?require('./facade-parametric'):root.HouseFacadeParametric;
-const names={S:'Continuous curved ribbon',BOX:'Interlocking portals',STEP:'Stepped terraces'};
-function smooth(p,r){if(!r)return p;let q=[p[0]];for(let i=1;i<p.length-1;i++){let a=p[i-1],b=p[i],c=p[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),R=Math.hypot(c[0]-b[0],c[1]-b[1]);if(L<1||R<1){q.push(b);continue}let d=Math.min(r,L*.45,R*.45),l=b.map((v,k)=>v+(a[k]-v)*d/L),u=b.map((v,k)=>v+(c[k]-v)*d/R);q.push(l);for(let j=1;j<=12;j++){let t=j/12;q.push(l.map((v,k)=>(1-t)**2*v+2*t*(1-t)*b[k]+t*t*u[k]));}}q.push(p.at(-1));return q;}
+/* Whole-elevation architectural prototype 149-D. All coordinates cm. */
+(function(root){'use strict';
+const F=typeof module==='object'?require('./facade-details'):root.HouseFacadeDetails,G=typeof module==='object'?require('./facade-geometry'):root.HouseFacadeGeometry;
+const P=()=>typeof module==='object'?require('./facade-parametric'):root.HouseFacadeParametric;
+const names={HYBRID:'Hybrid — curved, folded and stepped',S:'Compound curves with slanted spine',BOX:'Asymmetric folded portals',STEP:'Terraces with angled frames and folds'};
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));const copy=x=>JSON.parse(JSON.stringify(x));
+function smooth(p,r){let q=[p[0]];for(let i=1;i<p.length-1;i++){let a=p[i-1],b=p[i],c=p[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),R=Math.hypot(c[0]-b[0],c[1]-b[1]);if(!r||L<1||R<1){q.push(b);continue}let d=Math.min(r,L*.47,R*.47),l=b.map((v,k)=>v+(a[k]-v)*d/L),u=b.map((v,k)=>v+(c[k]-v)*d/R);q.push(l);for(let j=1;j<=16;j++){let t=j/16;q.push(l.map((v,k)=>(1-t)**2*v+2*t*(1-t)*b[k]+t*t*u[k]));}}q.push(p.at(-1));return q;}
+function proposePlan(original,base,key,U){let p=copy(base),O=typeof module==='object'?require('./orthogonal'):root.HouseOrthogonal,model=F.model(p),W=model.width;
+ for(let f of model.levels.slice(1)){let fp=p.levels[f.index-1];for(let b of fp.balconies||[]){let right=b.x+b.w/2>W/2,edge=b.y+b.h,old={...b},tiles=fp.rooms.filter(r=>['front','garage','access','terrace'].includes(r.kind)).flatMap(r=>O.tiles(r)).filter(t=>t.y+t.h===edge&&t.x<=b.x&&t.x+t.w>=b.x+b.w);if(!tiles.length)continue;let target=key==='HYBRID'?(right?f.index%2?205:145:f.index%2?135:180):key==='S'?(right?175:135):key==='BOX'?(right?f.index%2?205:135:f.index%2?110:165):(right?f.index%2?220:140:f.index%2?125:185);let dep=Math.min(target,Math.max(...tiles.map(t=>t.h)),edge);if(dep<90)continue;Object.assign(b,{y:edge-dep,h:dep,depth:dep});if(!U.valid(p)||!U.preservesOpenings(original,p)||fp.rooms.filter(r=>!['front','garage','access','terrace'].includes(r.kind)).some(r=>O.tiles(r).some(t=>O.over(t,b)))||fp.balconies.some(a=>a!==b&&O.over(a,b)))Object.assign(b,old);}}
+ // STEP has a distinct architectural massing: suppress one optional upper balcony only when its door was a converted window. Preserve the opening, and leave other access doors alone.
+ if(key==='STEP'&&model.levels.length>=3){let f=model.levels.at(-1),fp=p.levels[f.index-1];let left=f.balconies.filter(b=>b.x+b.w/2<W/2).sort((a,b)=>b.w-a.w)[0];if(left){let b=(fp.balconies||[]).find(b=>b.room===left.room&&b.x===left.x&&b.y===left.y);let doors=fp.openings.filter(o=>o.kind==='door'&&o.axis==='h'&&o.at===left.wallY&&o.start>=left.x&&o.start+o.size<=left.x+left.w&&[o.a,o.b].includes(left.room));if(b?.proposed&&doors.length&&doors.every(o=>o.balconyAccess&&o.facadeOriginal?.kind==='window')){let old=copy(fp);fp.balconies=fp.balconies.filter(a=>a!==b);for(let o of doors){Object.assign(o,{kind:'window',sill:65,height:175,glazed:true,balconyAccess:false,facadeType:'sliding'});delete o.facadeOriginal;}if(!U.valid(p)||!U.preservesOpenings(original,p))p.levels[f.index-1]=old;}}}
+ // Widen existing real exterior openings within their own host walls; never remove them.
+ model=F.model(p);for(let f of model.levels.slice(1)){let fp=p.levels[f.index-1];for(let o of f.openings){let a=fp.openings.find(a=>a.axis==='h'&&a.at===o.y&&a.start===o.x&&a.size===o.w&&[a.a,a.b].includes(o.room));if(!a)continue;let old={...a},lo=a.lo+22,hi=a.hi-22;for(let b of fp.openings){if(b===a||b.axis!==a.axis||b.at!==a.at)continue;if(b.start+b.size<=a.start)lo=Math.max(lo,b.start+b.size+25);else if(b.start>=a.start+a.size)hi=Math.min(hi,b.start-25);}let target=Math.min(230,hi-lo,Math.round(a.size*1.8));if(target>a.size){a.start=clamp(Math.round(a.start+(a.size-target)/2),lo,hi-target);a.size=target;}a.glazed=true;a.facadeType=a.size>=140?'sliding':'casement';if(a.kind==='window'){a.sill=65;a.height=175;}if(!U.valid(p)||!U.preservesOpenings(original,p))Object.assign(a,old);}}
+ // Distinct balcony proportions, derived from actual access openings.
+ model=F.model(p);for(let f of model.levels.slice(1)){let fp=p.levels[f.index-1];for(let b of fp.balconies||[]){let right=b.x+b.w/2>W/2,old={...b},edge=b.y+b.h;
+ let ratio=key==='HYBRID'?(right?f.index%2?1:.81:f.index%2?.78:1):key==='S'?(right?1:f.index%2?.64:.90):key==='BOX'?(right?f.index%2?1:.70:f.index%2?.67:1):(right?f.index%2?1:.79:.72);
+ if(ratio>=.99)continue;let os=fp.openings.filter(o=>o.axis==='h'&&o.at===edge&&[o.a,o.b].includes(b.room)&&o.start<b.x+b.w&&o.start+o.size>b.x);if(!os.length)continue;
+ let a=Math.min(...os.map(o=>o.start)),z=Math.max(...os.map(o=>o.start+o.size)),ww=Math.min(b.w,Math.max(125,Math.round(b.w*ratio),z-a+40));let x=clamp(right?z+20-ww:a-20,b.x,b.x+b.w-ww);if(x>a||x+ww<z)continue;Object.assign(b,{x,w:ww});if(!U.valid(p)||!U.preservesOpenings(original,p))Object.assign(b,old);
+ }}
+ return U.valid(p)&&U.preservesOpenings(original,p)?p:base;}
 function build(plan,key,v=0){return buildModel(F.model(plan),key,v);}
-function buildModel(m,key,v=0){let H=m.floorHeight,roof=m.levels.length*H,parts=[],ops=m.levels.flatMap(f=>f.openings),pairs=m.levels.slice(1).map(f=>({f,b:[...f.balconies].sort((a,b)=>a.x-b.x)})).filter(t=>t.b.length>=2),n=0,band=[26,30,24,34,28][v],rad=[65,85,45,100,55][v],depth=[46,52,40,60,48][v];
-const safe=(e,check)=>G.regions(e).every(r=>r.x>=-.01&&r.x+r.w<=m.width+.01&&r.y>=-.01&&r.y+r.d<=m.length+.01&&r.z>=-.01&&r.z+r.h<=roof+m.roofParapet+50.01&&(!check||!ops.some(o=>r.y<o.y+2&&r.x<o.x+o.w+3&&r.x+r.w>o.x-3&&r.z<o.z+o.height+3&&r.z+r.h>o.z-3)));
-function add(e,check=true){if(!G.valid(e)||!safe(e,check))return false;parts.push({...e,id:'LAB-'+(++n),type:e.kind,balcony:e.balcony||'BUILDING'});return true;}
-function box(kind,x,y,z,w,d,h,material,level,balcony,check=true){return Math.min(w,d,h)>0&&add({kind,x,y,z,w,d,h,material,level,balcony},check);}
-function rib(kind,p,t,d,material,r=0){let e={kind,shape:'ribbon',points:smooth(p,r),band:t,ribbonDepth:d,material,level:1};let rr=G.regions(e);for(let [a,b] of [['x','w'],['y','d'],['z','h']]){e[a]=Math.min(...rr.map(r=>r[a]));e[b]=Math.max(...rr.map(r=>r[a]+r[b]))-e[a];}return add(e);}
-for(let r of m.roofEdges)box('roof-guard',r.x,r.y,roof,r.w,r.d,m.roofParapet,'travertine',m.levels.length-1);
-let main=false,outer=false;
-if(pairs.length){let lo=pairs[0],hi=pairs.at(-1),a=lo.b[0],b=lo.b.at(-1),A=hi.b[0],B=hi.b.at(-1),z0=lo.f.z-24,z1=hi.f.z+H-24,mid=pairs.length>1?hi.f.z-45:(z0+z1)/2,fy=Math.max(0,a.y-20),gy=Math.max(0,B.y-20),xl=a.x+band/2,xr=Math.min(m.width-band/2-1,B.x+B.w-band/2),L=a.x+a.w,R=b.x;
-if(key==='S'){outerLoop:for(let l of [L-20,L-38,L-55,L+5,L+18])for(let r of [R+20,R+38,R+55,R-5,R-20])for(let t of [band,22,16]){if(r-l<30)continue;let run=Math.min(37,Math.max(18,(r-l)*.45));if(rib('template-S-primary',[[xl,z0,fy],[l,z0,fy],[l,mid-run,fy],[r,mid+run,fy],[r,z1,fy],[xl,z1,fy]],t,depth,'white',rad)){main=true;if(gy-fy>depth)box('template-deep-return-review',r-t/2,fy,z1-t/2,t,gy-fy+depth,t,'white',hi.f.index);break outerLoop;}}}
-if(key==='BOX'){for(let l of [L-20,L-35,L+5])for(let t of [band,22,16])if(!main)main=rib('template-box-left',[[xl,z0,fy],[l,z0,fy],[l,z1,Math.max(0,A.y-20)],[xl,z1,Math.max(0,A.y-20)]],t,depth,'white');}
-if(key==='STEP'){for(let x of [L+12,L-12,R-12,R+12])if(!main)main=rib('template-step-spine',[[x,z0,fy],[x,roof+m.roofParapet+14,fy]],band,depth,'dark');}
-if(key!=='STEP'){for(let t of [band,22,16])for(let r of [Math.min(m.width-t/2-1,B.x+B.w+6),xr,xr-15])for(let radius of (key==='S'?[rad,30,12]:[0]))if(!outer)outer=rib('template-outer-portal',[[b.x+t/2,z0,Math.max(0,b.y-20)],[r,z0,Math.max(0,b.y-20)],[r,z1,gy],[B.x+t/2,z1,gy]],t,depth,key==='BOX'?'dark':'white',radius);}
-else for(let {f,b:bs} of pairs){let q=bs[f.index%2?0:bs.length-1],x=q.x+band/2,X=q.x+q.w-band/2,y=Math.max(0,q.y-20);outer=rib('template-step-portal',[[x,f.z-24,y],[X,f.z-24,y],[X,f.z+H-22,y],[x,f.z+H-22,y]],band,depth,f.index%2?'white':'dark')||outer;}
-if(key==='BOX'||key==='STEP')for(let {f,b:bs} of pairs){let l=bs[0],r=bs.at(-1);rib('template-transfer',[[l.x+l.w-12,f.z-20,Math.max(0,l.y-20)],[r.x+12,f.z-20,Math.max(0,r.y-20)]],18,depth,'white');}}
-for(let f of m.levels.slice(1))for(let b of f.balconies){let {x,y,w}=b,d=b.wallY-y,z=f.z,h=b.parapet,base=Math.min(18,h*.2),rt=5;box('template-fascia',x,y,z-b.slab,w,Math.min(12,d),b.slab+base,'white',f.index,b.id);for(let [xx,yy,ww,dd] of [[x,y,w,rt],[x,y+rt,rt,d-rt],[x+w-rt,y+rt,rt,d-rt]]){box('template-guard-base',xx,yy,z,ww,dd,base,'white',f.index,b.id,false);box('template-glass',xx,yy,z+base,ww,dd,h-base-4,'glass',f.index,b.id,false);box('template-handrail',xx,yy,z+h-4,ww,dd,4,'dark',f.index,b.id,false);}let top=z+H-20;box('template-timber-soffit',x+3,y+3,top-4,w-6,d-5,4,'wood',f.index,b.id);if(key==='STEP'||key==='BOX'&&f.index%2===0){for(let k=x+8;k<x+w-6;k+=23)box('template-pergola',k,y+4,top,6,d-4,12,'wood',f.index,b.id);}else box('template-head-fascia',x,y,top,w,Math.min(20,d),20,'white',f.index,b.id);for(let k=0;k<6;k++)box('template-timber-screen',x+w-65+k*9,b.wallY-12,z+12,5,12,H-52,'wood',f.index,b.id);}
-for(let r of m.levels.at(-1).strips.filter(r=>r.kind!=='guest'&&r.w>=90&&r.y>=35)){let x=r.x+3,w=r.w-6,y=r.y-22;box('template-roof-band',x,y,roof+7,w,22,m.roofParapet-7,key==='STEP'?'dark':'white',m.levels.length-1);box('template-roof-cap',x,y-6,roof+m.roofParapet-5,w,28,12,'white',m.levels.length-1);}
-for(let f of m.fence.walls)box('template-fence-cap',f.x,0,f.height-7,f.w,f.h,9,'white',0);
-return {g:{...m,composition:'template-'+key,designVariant:v,finishes:{main:'travertine',accent:'gray',gate:'dark',slat:'wood'},balconyParts:parts,decorativeProjections:[],lighting:{points:P().defaultLights(m),temperature:3000}},main,outer,accepted:main&&outer,variant:v};}
-const api={build,buildModel,names};if(typeof module==='object')module.exports=api;else root.HouseFacadeTemplates=api;})(globalThis);
+function buildModel(m,key,v=0,style=null,opt={}){const family=key,hybrid=key==='HYBRID';if(hybrid)key='S';let W=m.width,H=m.floorHeight,roof=m.levels.length*H,parts=[],ops=m.levels.flatMap(f=>f.openings),n=0,band=clamp(Math.round(W*[.075,.085,.06,.09,.065][v%5]),30,68),D=[92,105,78,115,85][v%5],rad=clamp(W*.13,48,115),top=m.levels.at(-1),lim=roof+m.roofParapet+145, rejected=[];
+ const safe=(e,check)=>G.regions(e).every(r=>r.x>=-.01&&r.x+r.w<=W+.01&&r.y>=-.01&&r.y+r.d<=m.length+.01&&r.z>=-.01&&r.z+r.h<=lim+.01&&(!check||!ops.some(o=>r.y<o.y+2&&r.x<o.x+o.w+3&&r.x+r.w>o.x-3&&r.z<o.z+o.height+3&&r.z+r.h>o.z-3)));
+ function add(e,check=true){if(!G.valid(e)||!safe(e,check)){rejected.push(e.kind);return false;}parts.push({...e,id:'151-'+(++n),type:e.kind,level:e.level??0,balcony:e.balcony||'BUILDING'});return true;}
+ function box(kind,x,y,z,w,d,h,material,level=0,balcony='BUILDING',check=true){return Math.min(w,d,h)>0&&add({kind,x,y,z,w,d,h,material,level,balcony},check);}
+ function rib(kind,p,t,d,material,r=0,light=false){let e={kind,shape:'ribbon',points:smooth(p,r),band:t,ribbonDepth:d,material,level:1};let rr=G.regions(e);for(let [a,b] of [['x','w'],['y','d'],['z','h']]){e[a]=Math.min(...rr.map(r=>r[a]));e[b]=Math.max(...rr.map(r=>r[a]+r[b]))-e[a];}if(!add(e))return false;if(light){let l={...e,kind:kind+'-light',points:e.points.map(p=>[p[0],p[1],p[2]-1.3]),band:2.2,ribbonDepth:2,material:'led'};let R=G.regions(l);for(let [a,b] of [['x','w'],['y','d'],['z','h']]){l[a]=Math.min(...R.map(r=>r[a]));l[b]=Math.max(...R.map(r=>r[a]+r[b]))-l[a];}add(l);}return true;}
+ const pairs=m.levels.slice(1).map(f=>({f,b:[...f.balconies].sort((a,b)=>a.x-b.x)})).filter(t=>t.b.length>=2), all=m.levels.slice(1).flatMap(f=>f.balconies.map(b=>({f,b})));let main=false,outer=false;
+ // A single architectural shell grammar, anchored to the balcony footprints.
+ const shells=[];let enclosureOK=true;
+ const styleSpec=style&&P().profiles[style]?opt:null;
+ const shellMat=(f,b)=>style==='refclassic'||style==='neo'?'foam':style==='refblue'?(b.x+b.w/2<W/2?'blue':'white'):style==='refcurve'?'marble':key==='BOX'&&b.x+b.w/2>W/2?'dark':'white';
+ for(let {f,b} of all){
+  let {x,y,w,wallY,id}=b,z=f.z,d=wallY-y,head=z+H-28,mat=shellMat(f,b),right=x+w/2>W/2;
+  let os=f.openings.filter(o=>o.y===wallY&&o.x<x+w&&o.x+o.w>x),leftClear=Math.min(w/3,...os.map(o=>o.x-x-4)),rightClear=Math.min(w/3,...os.map(o=>x+w-o.x-o.w-4));
+  // Architectural cladding returns can straddle the slab edge (not enlarge the walking slab); record their full extents.
+  // If a window crosses an edge, no enclosure is accepted.
+  const sideFit=(right)=>{let clear=right?rightClear:leftClear;if(clear<0)return null;for(let t of [[25,22,20,25,18][v%5],15,12,10]){let inset=Math.min(t,Math.max(0,Math.floor(clear))),xx=right?x+w-inset:x+inset-t;if(inset<1)continue;let e={x:xx,y,z,w:t,d,h:head-z};if(safe(e,true)&&!f.balconies.some(q=>q!==b&&xx<q.x+q.w&&xx+t>q.x&&y<q.wallY&&wallY>q.y))return {xx,t,inset};}return null;};
+  let left=sideFit(false),rightSide=sideFit(true);if(!left||!rightSide||w-left.inset-rightSide.inset<65||d<30){enclosureOK=false;rejected.push('enclosure-clearance-'+id);continue;}
+  let tL=left.inset,tR=rightSide.inset,L=box('shell-left-solid',left.xx,y,z,left.t,d,head-z,mat,f.index,id),R=box('shell-right-solid',rightSide.xx,y,z,rightSide.t,d,head-z,mat,f.index,id),C=box('shell-ceiling-solid',left.xx,y,head,rightSide.xx+rightSide.t-left.xx,d,24,mat,f.index,id);
+  if(!(L&&R&&C)){enclosureOK=false;continue;}
+  shells.push({f,b,x,y,w,d,z,head,tL,tR,mat,left,rightSide});
+  // Sculpt the actual front edge of the shell, using only clear jamb space; the solid cheek remains continuous behind it.
+  let side=right?'left':'right',t=side==='left'?tL:tR,ex=side==='left'?x:x+w-t,edge=ex+t/2,sg=side==='left'?1:-1;
+  let spare=side==='left'?leftClear:rightClear,extra=Math.max(0,Math.min([65,46,58,72,38][v%5],spare-t-2,w*.19)),frontY=Math.max(0,y-12),dep=Math.min(d+12,Math.max(24,d*.62));
+  let mode=hybrid?((f.index+(right?1:0)+v)%3):key==='S'?0:key==='BOX'?1:2;
+  // Solid variable-width shell wing, connected to its original full-depth side wall along every section.
+  // All three types share the same envelope, yet differ in the actual silhouette and depth, not only material.
+  if(extra>=8){let sh=side==='left'?left:rightSide,tt=sh.t,xx=sh.xx,amount=Math.min(extra,Math.max(0,(w-tL-tR-80)*.65));
+   if(amount>=8){let samples=mode===0?Array.from({length:19},(_,i)=>i/18):mode===1?[0,.29,.72,1]:[0,.24,.49,.76,1];let rows=samples.map(u=>{let k=mode===0?Math.sin(Math.PI*u)**2:mode===1?(u<=.29?u/.29:(1-u)/.71):u===0||u===1?0:u<.76?1:.42;let a=amount*k,fy=Math.max(0,y-10-15*k),lo=side==='left'?xx:xx-a,hi=side==='left'?xx+tt+a:xx+tt;return [z+u*(head-z),lo,hi,fy,wallY];});let e={kind:'shell-'+(mode===0?'compound-curved':mode===1?'inclined-fold':'stepped-fold')+'-edge',shape:'loft',rows,material:mat,level:f.index,balcony:id};let rr=G.regions(e);for(let [a,b] of [['x','w'],['y','d'],['z','h']]){e[a]=Math.min(...rr.map(r=>r[a]));e[b]=Math.max(...rr.map(r=>r[a]+r[b]))-e[a];}if(add(e)){let pts=rows.map(r=>[side==='left'?r[2]-2:r[1]+2,r[0]+1,Math.max(0,r[3]-.6)]);rib('shell-contour-light',pts,2,2,'led',0,false);}}
+  }
+  // Deep header and sill form one closed box visually. A shaped header fascia changes silhouette without tilting the ceiling/floor.
+  let h0=head+8,h1=head+Math.min(14,8+extra*.09),hx=x+Math.max(tL,16),HX=x+w-Math.max(tR,16);
+  if(HX>hx+20){let pts=mode===0?[[hx,h0,frontY],[hx+(HX-hx)*.44,h0,frontY],[HX,h1,frontY]]:mode===1?[[hx,h0,frontY],[HX,h1,frontY]]:[[hx,h1,frontY],[hx+(HX-hx)*.54,h0,frontY],[HX,h0,frontY]];rib('shell-shaped-header',pts,17,Math.min(35,d+12),mat,mode===0?42:0,true);}
+  box('shell-ceiling-timber-lining',x+tL,y+4,head-3,w-tL-tR,d-4,3,'wood',f.index,id);
+  // Inner side wall material and ribs follow the envelope; no free-standing railing on the side.
+  let inset=side==='left'?x+tL:x+w-tR-3;
+  for(let yy=y+16;yy<wallY-12;yy+=18)box('shell-side-rib',inset,yy,z+12,3,5,head-z-24,'wood',f.index,id);
+  if(style==='refclassic'||style==='neo'){let arcX=x+tL+12,arcR=x+w-tR-12,az=head-12;if(arcR-arcX>70){let r=Math.min(32,(arcR-arcX)/4);rib('shell-classic-shallow-arch',[[arcX,az-24,frontY],[arcX+r,az,frontY],[arcR-r,az,frontY],[arcR,az-24,frontY]],12,Math.min(d,28),'foam',r,false);}for(let k=0;k<3;k++){box('shell-classic-stepped-cap',x,y,head+5+k*5,w,Math.min(d,16+k*5),5,k===2?'terracotta':'foam',f.index,id);}}
+  if(style==='refcurve'||style==='vertical'||style==='refnight'){for(let yy=y+10;yy<wallY-10;yy+=14)box('shell-sculpted-side-rib',side==='left'?x:x+w-5,yy,z+6,5,6,head-z-12,mat,f.index,id);}
+ }
+ // Join adjacent shells at the real slab edges and transfer depth; do not fill the opening zone with a decorative panel.
+ for(let {f,b:bs} of pairs){let a=shells.find(s=>s.b===bs[0]),b=shells.find(s=>s.b===bs.at(-1));if(!a||!b)continue;let x=a.x+a.w-a.tR/2,X=b.x+b.tL/2,yy=Math.min(a.y,b.y),zz=f.z-12;if(X>x){let pts=[[x,zz,a.y],[x+(X-x)*.43,zz,a.y+(b.y-a.y)*.43],[X,zz,b.y]];let mat=hybrid?'white':a.mat;for(let tt of [28,20,12])if(rib('shell-interlocking-slab-bridge',pts,tt,Math.min(55,Math.max(15,Math.min(a.d,b.d))),mat,key==='S'?35:0,true))break;}}
+ // Continuous multi-storey central edge connected to each real shell. Curved/diagonal path follows available slab/cheek space.
+ if(shells.length){let columns=[false,true].map(right=>shells.filter(s=>(s.x+s.w/2>W/2)===right).sort((a,b)=>a.z-b.z));
+ for(let [i,col] of columns.entries()){if(!col.length)continue;let side=i===0?'right':'left',pts=[];for(let sh of col){let x=side==='right'?sh.x+sh.w-sh.tR/2:sh.x+sh.tL/2;pts.push([x,sh.z-8,sh.y],[x,sh.head+12,sh.y]);}let sh=col.at(-1),xx=pts.at(-1)[0];pts.push([xx,roof+m.roofParapet+18,sh.y]);let ok=false;
+  for(let t of [Math.min(28,side==='right'?sh.tR:sh.tL),12,8])if(rib('shell-continuous-'+(i?'right':'left')+'-spine',pts,t,Math.min(40,sh.d),sh.mat,key==='S'?35:key==='STEP'?10:0,true)){ok=true;break;}
+  if(i===0)main=ok;else outer=ok;
+ }
+ // Enclosure itself is the principal element; one-bay designs require no artificial second portal.
+ main=main||shells.length>0;outer=outer||shells.length>0;
+ }else if(!all.length){main=outer=true;}
+ // Each balcony is detailed according to its role in the composition: alternating solid bands, glazing and shade.
+ for(let {f,b} of all){let {x,y,w,wallY,parapet:h,id}=b,d=wallY-y,z=f.z,rt=4,right=x+w/2>W/2,dominant=key==='S'?right:key==='BOX'?right!==Boolean(f.index%2):right===Boolean(f.index%2),mat=key==='BOX'&&right?'dark':'white',base=dominant?43:17,head=z+H-28;
+  let sh=shells.find(s=>s.b===b);if(!sh)continue;mat=sh.mat; if(d<20)continue;box('designed-balcony-fascia',x,Math.max(0,y-5),z-b.slab,w,13,b.slab+base,mat,f.index,id,false);box('shadow-reveal',x+5,Math.max(0,y-7),z-b.slab+3,w-10,3,5,'dark',f.index,id,false);box('linear-fascia-light',x+8,Math.max(0,y-8),z-b.slab+9,w-16,2,2,'led',f.index,id,false);
+  for(let [xx,yy,ww,dd] of [[x+sh.tL,y,w-sh.tL-sh.tR,rt]]){box('guard-base',xx,yy,z,ww,dd,base,mat,f.index,id,false);box('transparent-guard',xx,yy,z+base,ww,dd,h-base-4,'glass',f.index,id,false);box('slim-guard-cap',xx,yy,z+h-4,ww,dd,4,'dark',f.index,id,false);}if(dominant&&w>170&&f.index%2===1){let ww=Math.min(w*.32,100),xx=right?x+w-ww:x;box('sculpted-solid-guard-end',xx,y-2,z+base,ww,9,h-base,mat,f.index,id,false);box('guard-end-shadow-reveal',xx+6,y-3,z+base+9,ww-12,2,3,'dark',f.index,id,false);}for(let xx=x+Math.min(95,w/2);xx<x+w-10;xx+=100)box('guard-joint',xx,y-1,z+base,1.5,2,h-base-4,'dark',f.index,id,false);
+  // Solid ceiling was generated by the shared enclosure shell above.
+  box('canopy-light-reveal',x+12,y+4,head-3,w-24,3,3,'led',f.index,id);
+  // Deliberate secondary wall planes in the available solid jamb zones; no covered openings.
+  let gaps=[[x+8,x+w-8]];for(let o of f.openings.filter(o=>o.y===wallY)){gaps=gaps.flatMap(([a,b])=>o.x-9<b&&o.x+o.w+9>a?[[a,Math.min(b,o.x-9)],[Math.max(a,o.x+o.w+9),b]].filter(t=>t[1]>t[0]):[[a,b]]);}gaps.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]));let gap=gaps[0];if(gap&&gap[1]-gap[0]>=24){let w0=Math.min(key==='STEP'?125:88,gap[1]-gap[0]),xx=dominant?gap[1]-w0:gap[0];box('recessed-timber-panel',xx,wallY-6,z+8,w0,6,H-40,'wood',f.index,id);for(let a=xx+3;a<xx+w0-3;a+=10)box('deep-timber-fin',a,wallY-20,z+12,4,14,H-48,'wood',f.index,id);}
+  // Planters in physically available corners, reserving the door's projected access strip.
+  let pw=Math.min(135,Math.floor((w-sh.tL-sh.tR)*.40)),pd=Math.min(30,Math.floor(d*.28));if(d>=105&&pw>=30&&pd>=24){let xx=[x+w-sh.tR-pw-8,x+sh.tL+8].find(xx=>!f.openings.some(o=>o.kind==='door'&&o.x<xx+pw+15&&o.x+o.w>xx-15));if(xx!==undefined)box('integrated-planter',xx,y+10,z,pw,pd,Math.min(50,base+22),'granite',f.index,id);}
+ }
+ // Non-balcony front rooms participate in the same composition rather than remaining bare walls.
+ for(let f of m.levels.slice(1))for(let r of f.strips.filter(r=>r.kind!=='guest'&&r.w>=100&&!f.balconies.some(b=>b.room===r.room&&b.wallY===r.y))){let os=f.openings.filter(o=>o.y===r.y&&o.room===r.room);if(!os.length||r.y<30)continue;let a=Math.min(...os.map(o=>o.x)),b=Math.max(...os.map(o=>o.x+o.w)),z=Math.min(...os.map(o=>o.z)),Z=Math.max(...os.map(o=>o.z+o.height)),x=Math.max(r.x+2,a-32),X=Math.min(r.x+r.w-2,b+32),y=r.y-35,t=20;box('window-deep-lintel',x,y,Z+8,X-x,35,t,key==='STEP'?'dark':'white',f.index);if(z-f.z>t+8)box('window-projecting-sill',x,y,z-t-5,X-x,35,t,'white',f.index);if(a-x>=t+5)box('window-vertical-return',x,y,z-5,t,35,Z-z+13,'white',f.index);if(X-b>=t+5)box('window-vertical-return',X-t,y,z-5,t,35,Z-z+13,'white',f.index);
+ let gaps=[[r.x+5,r.x+r.w-5]];for(let o of os)gaps=gaps.flatMap(([a,b])=>o.x-10<b&&o.x+o.w+10>a?[[a,Math.min(b,o.x-10)],[Math.max(a,o.x+o.w+10),b]].filter(t=>t[1]>t[0]):[[a,b]]);gaps.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]));if(gaps[0]&&gaps[0][1]-gaps[0][0]>40){let [a,b]=gaps[0];box('sculpted-vertical-solid',a,r.y-18,f.z+4,b-a,18,H-8,key==='STEP'?'gray':'wood',f.index);for(let x=a+5;x<b-5;x+=14)box('sculpted-vertical-fin',x,r.y-30,f.z+12,5,12,H-24,'wood',f.index);}}
+ // Positive architectural volume in remaining solid bay, never across an opening or a balcony.
+ for(let f of m.levels.slice(1))for(let r of f.strips.filter(s=>s.kind!=='guest'&&s.w>=140&&s.y>=65)){
+   let gaps=[[r.x+6,r.x+r.w-6]];for(let o of f.openings.filter(o=>o.y===r.y)){gaps=gaps.flatMap(([a,b])=>o.x-16<b&&o.x+o.w+16>a?[[a,Math.min(b,o.x-16)],[Math.max(a,o.x+o.w+16),b]].filter(t=>t[1]>t[0]):[[a,b]]);}
+   for(let b of f.balconies.filter(b=>b.room===r.room&&b.wallY===r.y))gaps=gaps.flatMap(([a,z])=>b.x-6<z&&b.x+b.w+6>a?[[a,Math.min(z,b.x-6)],[Math.max(a,b.x+b.w+6),z]].filter(t=>t[1]>t[0]):[[a,z]]);
+   gaps.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]));let gap=gaps[0];if(!gap||gap[1]-gap[0]<48)continue;
+   let [x,X]=gap,ww=X-x,dep=Math.min(r.y-7,key==='BOX'?58:key==='STEP'?45:35),y=r.y-dep,z=f.z+5,h=H-10,mat=key==='S'?'travertine':key==='BOX'?'dark':'white';
+   box('solid-bay-projecting-volume',x,y,z,ww,dep,h,mat,f.index);
+   let t=Math.min(14,ww*.15);box('solid-bay-shadow-inlay',x+t,y-2,z+18,ww-2*t,2,h-36,key==='BOX'?'wood':'dark',f.index);
+   for(let k=x+t+5;k<X-t-3;k+=key==='STEP'?13:20)box('solid-bay-sculpted-rib',k,y-5,z+22,5,5,h-44,key==='BOX'?'wood':'white',f.index);
+ }
+ // Roof architecture rises from the top shell and existing safety parapet. No detached crown.
+ let folded=false;
+ for(let r of m.roofEdges)box('roof-safety-wall',r.x,r.y,roof,r.w,r.d,m.roofParapet,'travertine',top.index);
+ for(let r of top.strips.filter(r=>r.kind!=='guest'&&r.w>=90&&r.y>=40)){
+   let sh=shells.find(s=>s.f===top&&s.b.room===r.room&&s.b.wallY===r.y),x=sh?sh.left.xx:r.x+4,X=sh?sh.rightSide.xx+sh.rightSide.t:r.x+r.w-4,y=sh?sh.y:Math.max(0,r.y-36),dep=r.y+r.thickness-y,w=X-x,right=(x+X)/2>W/2,mat=sh?.mat||(key==='BOX'&&right?'dark':'white');
+   if(w<72||dep<20)continue;let t=Math.min(28,Math.max(12,w*.08)),z=roof,lo=roof+m.roofParapet+18,hi=roof+m.roofParapet+[86,100,64,92,75][v%5],mode=hybrid?(right?1:0):key==='S'?0:key==='BOX'?1:2;
+   let A=x+t/2,B=X-t/2,za=mode===1?lo:mode===2?hi-18:lo+20,zb=mode===1?hi:mode===2?lo:hi-8;
+   // Upper edge is a real deep canopy, anchored to both full-depth returns. The old parapet remains the roof guard.
+   let path=mode===0?[[A,za,y],[A+(B-A)*.38,za,y],[B-(B-A)*.22,zb,y],[B,zb,y]]:mode===1?[[A,za,y],[A+(B-A)*.58,za+18,y],[B,zb,y]]:[[A,za,y],[A+(B-A)*.48,za,y],[A+(B-A)*.56,zb,y],[B,zb,y]];
+   let L=box('roof-crown-left-return',x,y,z,t,dep,za-z,mat,top.index),R=box('roof-crown-right-return',X-t,y,z,t,dep,zb-z,mat,top.index);
+   if(L&&R){let ok=rib('roof-integrated-folded-canopy',path,22,dep,mat,mode===0?45:0,true);folded=folded||ok;}
+   // Front solid lower band, with fins above it that touch the inclined canopy. No independent screen floating above the wall.
+   let base=Math.min(m.roofParapet,65);box('roof-crown-base-band',x,y,z,w,15,base,mat,top.index);box('roof-crown-shadow-line',x+t,y,z+base-5,w-2*t,3,3,'dark',top.index);
+   for(let xx=x+t+14;xx<X-t-6;xx+=22){let zz=path.at(-1)[1];for(let j=1;j<path.length;j++)if(xx<=path[j][0]){let a=path[j-1],b=path[j];zz=a[1]+(b[1]-a[1])*(xx-a[0])/(b[0]-a[0]);break;}let height=zz-8-(z+base);if(height>8)box('roof-crown-connected-fin',xx,y+8,z+base,6,16,height,'wood',top.index);}
+   if(w>160)box('roof-integrated-planter',r.x+12,r.y+r.thickness+8,roof,Math.min(r.w-24,120),35,32,'granite',top.index);
+ }
+ // Full-height ground-entry design follows the same geometry and palette. Only clear solid zones are used.
+ for(let r of m.levels[0].strips.filter(r=>r.kind!=='guest'&&r.w>=115&&r.y>=65)){
+   let os=m.levels[0].openings.filter(o=>o.y===r.y&&o.room===r.room);if(!os.length)continue;
+   let a=Math.min(...os.map(o=>o.x)),b=Math.max(...os.map(o=>o.x+o.w)),Z=Math.max(...os.map(o=>o.z+o.height)),x=Math.max(r.x+3,a-25),X=Math.min(r.x+r.w-3,b+25),y=r.y-40;
+   if(Z+28<H)box('entry-architectural-canopy',x,y,Z+8,X-x,40,20,key==='BOX'?'dark':'white',0);
+   if(Z+28<H)box('entry-canopy-light',x+4,y+2,Z+6,X-x-8,2,2,'led',0);
+   let gaps=[[r.x+5,r.x+r.w-5]];for(let o of os)gaps=gaps.flatMap(([a,b])=>o.x-12<b&&o.x+o.w+12>a?[[a,Math.min(b,o.x-12)],[Math.max(a,o.x+o.w+12),b]].filter(t=>t[1]>t[0]):[[a,b]]);
+   gaps.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]));if(gaps[0]&&gaps[0][1]-gaps[0][0]>40){let [a,b]=gaps[0],w=Math.min(95,b-a);box('entry-sculpted-pier',a,r.y-24,3,w,24,H-6,key==='BOX'?'gray':'travertine');for(let xx=a+5;xx<a+w-4;xx+=12)box('entry-pier-fin',xx,r.y-32,8,5,8,H-16,'wood');}
+ }
+ // Ground-level family uses the same color, groove and lighting language as upper storeys.
+ for(let w of m.fence.walls){box('boundary-cap',w.x,0,w.height-6,w.w,w.h,6,'white');if(w.w>=85){box('boundary-design-panel',w.x+8,0,12,w.w-16,4,w.height-34,key==='BOX'?'gray':key==='STEP'?'porcelain':'marble');for(let zz=32;zz<w.height-38;zz+=32)box('boundary-rib',w.x+12,0,zz,w.w-24,2,3,key==='BOX'?'wood':'white');box('boundary-recess',w.x+12,0,Math.min(w.height-20,142),w.w-24,3,13,'dark');box('boundary-led',w.x+14,0,Math.min(w.height-18,148),w.w-28,2,2,'led');for(let r of m.levels[0].strips.filter(r=>r.y>w.h+75)){let x=Math.max(w.x+10,r.x+8),X=Math.min(w.x+w.w-10,r.x+r.w-8);if(X-x>=65)box('ground-integrated-planter',x,w.h+5,0,X-x,35,38,'travertine');}}if(w.w>=24)box('wall-sconce',w.x+w.w/2-5,0,Math.min(120,w.height-25),10,3,18,'dark');}
+ for(let gt of m.fence.gates){let x=gt.x,w=gt.w,h=gt.height;for(let z=18;z<h-18;z+=17)box('gate-horizontal-reveal',x+4,0,z,w-8,2,1.7,key==='BOX'?'wood':'blackgranite',0,'BUILDING',false);box('gate-handle',x+w*.47,0,h*.35,4,3,h*.30,'wood',0,'BUILDING',false);}
+
+ let bold=parts.some(e=>e.shape==='loft');
+ // Model-based fit: requires principal elements and finite geometry; no architectural score claimed.
+ const finishes=style?{main:opt.main||'travertine',accent:opt.accent||'gray',gate:opt.gate||'dark',slat:opt.slat||'wood'}:{main:family==='BOX'?'marble':family==='STEP'?'porcelain':'travertine',accent:family==='BOX'?'gray':family==='STEP'?'dark':'gray',gate:'dark',slat:'wood'};
+ // Apply old-style material identity to the actual integrated composition. Keep the glazing, light and shadows unchanged.
+ if(style){const U=typeof module==='object'?require('./facade-upgrade'):root.HouseFacadeUpgrade,sp=U.styles[style],frame=sp?.frame||(style==='neo'?'foam':style==='brick'?'travertine':style==='box'?'blackgranite':'white');for(let e of parts){if(e.material==='white'&&/shell-|roof-|facade|boundary-cap/.test(e.kind))e.material=frame;if(e.material==='wood'&&sp?.slat)e.material=sp.slat;if(e.material==='gray'&&sp?.accent)e.material=sp.accent;}}
+ return {g:{...m,composition:style||'template-'+family,designVariant:v,finishes,balconyParts:parts,decorativeProjections:[],lighting:{points:P().defaultLights(m),temperature:3000},prototype149:true,prototype150:true,prototype151:true,bold,folded,enclosureFit:enclosureOK&&shells.length===all.length,enclosureCount:shells.length,balconyCount:all.length},main,outer,accepted:enclosureOK&&shells.length===all.length&&main&&outer,variant:v,rejected};}
+
+
+const api={build,buildModel,proposePlan,names};if(typeof module==='object')module.exports=api;else root.HouseFacadeTemplates=api;})(globalThis);
