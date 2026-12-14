@@ -1,6 +1,9 @@
 /* v1.4.3 — reference-specific architectural geometry and transactional plan proposals. cm. */
 (function(root){'use strict';
 const styles={
+ refneo152:{name:'نيو كلاسيك — أقواس وأكتاف محززة',base:'neo',main:'marble',accent:'granite',slat:'wood',frame:'marble',rail:'glass',description:'حجر عاجي موحد، أقواس وأكتاف محززة وكورنيش متصل',target:160},
+ refstone152:{name:'مودرن عراقي — ترافرتين وكرانيت وخشب',base:'box',main:'travertine',accent:'granite',slat:'wood',frame:'travertine',rail:'glass',description:'ترافرتين موحد، أحزمة كرانيت رصاصي وإكساء HPL ثانوي',target:180},
+ refmono152:{name:'مودرن أبيض — كتل متداخلة وشرائح رأسية',base:'fold',main:'white',accent:'gray',slat:'dark',frame:'white',rail:'glass',description:'أبيض موحد للكتل، شرائح رأسية وظلال رصاصية',target:175},
  refinterlock:{name:'تداخل البلكونات — الخيار الأول',base:'box',main:'travertine',accent:'gray',slat:'wood',frame:'white',rail:'glass',description:'إطارات مترابطة، شرائح رأسية، منحنيات أو خطوط متدرجة، أحواض نباتية وستارة سطح متكاملة',target:190},
  refwhite:{name:'أبيض ورمادي — إطار مضاء',base:'box',main:'white',accent:'lightgray',slat:'wood',frame:'lightgray',rail:'glass',file:'1000107274.webp',description:'إطار عميق فاتح، خطوط أفقية دقيقة، محور رأسي مضاء',target:160},
  refwood:{name:'خشب وإطار فحمي',base:'box',main:'white',accent:'wood',slat:'wood',frame:'blackgranite',rail:'pergola',file:'1000107271.webp',description:'إطارات متداخلة، خشب أفقي، برجولا، زجاج',target:180},
