@@ -1,2 +1,2 @@
-دار العراق 1.4.4
-راجع README_AR.md. ارفع dar-iraq-v144-source.zip دون فك الضغط، ثم أنشئ .github/workflows/upgrade-v144.yml وشغّله على main. في الواجهة اضغط إنشاء الواجهة، واختر أمامية أو مائلة، ثم احفظ الصورة وانسخ الطلب إلى Gemini.
+دار العراق 1.4.5
+راجع README_AR.md. ارفع dar-iraq-v145-source.zip دون فك الضغط، ثم أنشئ .github/workflows/upgrade-v145.yml وشغّله على main. في الواجهة اضغط إنشاء الواجهة، واختر أمامية أو مائلة، ثم احفظ الصورة وانسخ الطلب إلى Gemini.

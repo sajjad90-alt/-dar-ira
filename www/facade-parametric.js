@@ -52,8 +52,13 @@ const band=style==='brick'?'brick':['glass','solid'].includes(style)?'travertine
 add('slab-edge',X,Y,Z-T,W,Math.min(5,D),T,band);if(railZ>Z)add('rail-base',X,Y,Z,W,rt,railZ-Z,band);
 const rail=(x,y,w,d)=>add('handrail',x,y,Z+H-cap,w,d,cap,metal);rail(X,Y,W,rt);rail(X,Y,rt,D);rail(X+W-rt,Y,rt,D);
 const bar=(x,y,w,d)=>add('baluster',x,y,railZ,w,d,railH-cap,metal);
-if(['glass','frame','solid'].includes(style)){add('glass-panel',X+bw,Y+1,railZ,W-2*bw,Math.max(1,rt-1),railH-cap,'glass');for(let x=X;x<=X+W-bw;x+=Math.max(40,Math.floor(W/3)))bar(x,Y,bw,rt);bar(X+W-bw,Y,bw,rt);for(let x of [X,X+W-rt])add('glass-panel',x,Y+rt,railZ,rt,D-rt,railH-cap,'glass');}
-else{let spacing=style==='classic'?12:style==='pergola'?9:11,count=Math.max(2,Math.ceil((W-bw)/spacing));for(let i=0;i<=count;i++)bar(X+(W-bw)*i/count,Y,bw,rt);for(let x of [X,X+W-rt])for(let y=Y+rt;y<=b.wallY-rt;y+=spacing)bar(x,y,rt,rt);if(['classic','pergola'].includes(style)){for(let z of [railZ+railH*.25,railZ+railH*.7])add('rail-pattern',X,Y,z,W,rt,Math.min(3,cap),metal);for(let i=0;i<count;i++){let x=X+(W-bw)*i/count+bw,span=(W-bw)/count-bw;if(span>1)for(let z of [railZ+railH*.38,railZ+railH*.52])if(i%2===0)add('rail-pattern',x,Y,z,span,rt,2,metal);}}}
+// All balcony styles use continuous glass or stone + glass rather than repeated metal bars.
+const infill=style==='classic'||style==='brick'?Math.max(0,Math.min(55,H*.52)-(railZ-Z)):0;
+for(const [x,y,w,d] of [[X,Y,W,rt],[X,Y+rt,rt,D-rt],[X+W-rt,Y+rt,rt,D-rt]]){
+ if(infill>0)add('rail-base',x,y,railZ,w,d,infill,band);
+ if(railZ>Z&&x!==X||railZ>Z&&y>Y)add('rail-base',x,y,Z,w,d,railZ-Z,band);
+ add('glass-panel',x,y,railZ+infill,w,d,railH-cap-infill,'glass');
+}
 const head=Math.max(Z+220,...f.openings.filter(o=>o.x<X+W&&o.x+o.w>X&&o.y===b.wallY).map(o=>o.z+o.height)),top=Z+m.floorHeight-24,th=['frame','solid'].includes(style)?36:style==='classic'?24:style==='rounded'?26:18,low=top-th;if(low<head+8)continue;
 // Vertical side fins: place toward the street, outside the clear doorway plane.
 if(['glass','brick','pergola','rounded'].includes(style)&&W>=120&&D>=45){let edge=Math.min(34,W/6),fw=4,fd=Math.min(12,D/4);for(let i=0;i<3;i++){let x=X+3+i*(fw+5);if(x+fw<X+edge)add('side-fin',x,Y+rt, Z+H,fw,fd,low-Z-H,style==='glass'||style==='rounded'?'wood':'dark');}}

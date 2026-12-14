@@ -5,7 +5,7 @@ const styles={
  refwood:{name:'خشب وإطار فحمي',base:'box',main:'white',accent:'wood',slat:'wood',frame:'blackgranite',rail:'pergola',file:'1000107271.webp',description:'إطارات متداخلة، خشب أفقي، برجولا، زجاج',target:180},
  refterrace:{name:'شرفات متدرجة وإطارات متقابلة',base:'fold',main:'white',accent:'granite',slat:'wood',frame:'dark',rail:'pergola',file:'1000107269.webp',description:'إطار أبيض وإطار داكن، حجر رمادي وخشب، شرفات متدرجة',target:175},
  refnight:{name:'مودرن داكن وبرجولا',base:'vertical',main:'white',accent:'gray',slat:'wood',frame:'dark',rail:'pergola',file:'1000107266.webp',description:'شرائح عمودية داكنة وإطارات بيضاء متداخلة وظلال عميقة',target:175},
- refclassic:{name:'كلاسيك دافئ وقرميد',base:'neo',main:'marble',accent:'travertine',slat:'wood',frame:'foam',rail:'classic',file:'1000107265.webp',description:'أقواس وكورنيش حجري متعدد الطبقات ولمسات قرميدية؛ سقف مائل كامل غير منفذ',target:150},
+ refclassic:{name:'كلاسيك دافئ وقرميد',base:'neo',main:'marble',accent:'travertine',slat:'wood',frame:'foam',rail:'solid-glass',file:'1000107265.webp',description:'أقواس وكورنيش حجري متعدد الطبقات ولمسات قرميدية مع درابزين حديث بدلاً من الحديد التقليدي',target:150},
  refblue:{name:'أزرق هندسي وخشب',base:'box',main:'white',accent:'blue',slat:'wood',frame:'white',rail:'pergola',file:'1000107264.webp',description:'كتلة زرقاء رأسية، إطار أبيض، بلاطات متعددة الألوان وخشب',target:150},
  reftwin:{name:'إطاران رأسيان وخشب',base:'box',main:'white',accent:'gray',slat:'wood',frame:'white',rail:'glass',file:'1000107262.webp',description:'إطار أبيض عميق وإطار رأسي بلون الخشب، شرائح داخلية',target:180},
  refcurve:{name:'خطوط حجرية رأسية منحنية',base:'soft',main:'marble',accent:'travertine',slat:'dark',frame:'marble',rail:'rounded',file:'1000107260.jpg',description:'حجر عاجي محزز طولياً، أكتاف متدرجة ومنحنية، فتحات ضيقة',target:0}
@@ -32,12 +32,14 @@ function geometry(m,opt,parts){let s=styles[opt.composition];if(!s)return parts;
 // Each reference has a separate, dimensioned balcony and bay grammar; not a recolour of box.
 function referenceParts(m,opt,old){const key=opt.composition,s=styles[key];if(!s)return old;let out=old.filter(e=>e.balcony==='BUILDING'&&['roof-parapet','roof-foam-crown','fence-foam-crown'].includes(e.kind)),n=0;
 const add=(kind,x,y,z,w,d,h,material,level,balcony='BUILDING')=>{if(![x,y,z,w,d,h].every(Number.isFinite)||Math.min(w,d,h)<1||x<0||x+w>m.width+.01||y<0||y+d>m.length+.01||z<0||z+h>m.levels.length*m.floorHeight+m.roofParapet+50+.01)return;out.push({id:'R144-'+(++n),kind,type:kind,x,y,z,w,d,h,material,level,balcony});};
+const roofMat=key==='refblue'?'white':key==='refcurve'?'marble':key==='refnight'?'dark':s.frame||'white';
 for(const f of m.levels.slice(1))for(const b of f.balconies){const X=b.x,Y=b.y,Z=f.z,W=b.w,D=b.wallY-Y,H=b.parapet,T=b.slab,right=X+W/2>=m.width/2,v=opt.designVariant||0;
 const A=(k,x,y,z,w,d,h,mat)=>add(k,x,y,z,w,d,h,mat,f.index,b.id);if(W<50||D<20)continue;
 let mat=key==='refwhite'?'lightgray':key==='refwood'?'blackgranite':key==='refnight'&&!right?'dark':key==='refterrace'&&right?'dark':key==='reftwin'&&right?'wood':key==='refcurve'?'marble':'white';
-const glass=!['refclassic','refcurve'].includes(key),rt=5,base=key==='refblue'?Math.min(32,H*.28):key==='refclassic'?Math.min(25,H*.25):12;
-A('reference-balcony-fascia',X,Y,Z-T,W,Math.min(8,D),T+base,mat);let railZ=Z+base,railH=H-base;
-for(let [x,y,w,d] of [[X,Y,W,rt],[X,Y,rt,D],[X+W-rt,Y,rt,D]]){A('reference-handrail',x,y,Z+H-4,w,d,4,'dark');A('reference-rail-base',x,y,Z,w,d,base,mat);if(glass)A('reference-glass-panel',x,y,railZ,w,d,railH-4,'glass');else{let count=Math.ceil(Math.max(w,d)/11);for(let j=0;j<=count;j++)A('reference-baluster',x+(w-rt)*j/count,y+(d-rt)*j/count,railZ,rt,rt,railH-4,'dark');}}
+// Modern continuous guards, never dense iron pickets. Keep the slab and access.
+const rt=Math.min(5,D/3),solid=key==='refcurve',mixed=key==='refclassic'||key==='refblue'||key==='reftwin'&&right,base=solid?H:mixed?Math.min(60,H*.58):Math.min(18,H*.2),cap=Math.min(4,H*.1);
+A('reference-balcony-fascia',X,Y,Z-T,W,Math.min(8,D),T+Math.min(24,base),mat);
+for(let [x,y,w,d] of [[X,Y,W,rt],[X,Y+rt,rt,D-rt],[X+W-rt,Y+rt,rt,D-rt]]){A('reference-rail-base',x,y,Z,w,d,base,mat);if(!solid){A('reference-glass-panel',x,y,Z+base,w,d,H-base-cap,'glass');A('reference-handrail',x,y,Z+H-cap,w,d,cap,'dark');}}
 let head=Math.max(Z+220,...f.openings.filter(o=>o.y===b.wallY&&o.x<X+W&&o.x+o.w>X).map(o=>o.z+o.height));let top=Z+m.floorHeight-12,band=Math.min(45,Math.max(22,W*[.12,.14,.1,.16,.13][v])),low=top-band;if(low<head+6)continue;
 let free=(x,w)=>!f.openings.some(o=>o.y===b.wallY&&o.x<x+w+3&&o.x+o.w>x-3);
 let post=Math.min(band,Math.max(5,W*.10));let beam=key==='refnight'&&!right||key==='refwood'&&right||key==='refterrace'&&right||key==='refblue'&&!right||key==='refcurve';
@@ -51,6 +53,45 @@ let sides=key==='refblue'?[]:key==='refwhite'?[1]:key==='refwood'?[0]:key==='ref
 for(let side of sides){let pw=[post,Math.min(18,post),Math.min(8,post),Math.min(3,post)].find(w=>free(side?X+W-w:X,w));if(pw){let x=side?X+W-pw:X;A('reference-box-jamb',x,Y,Z-T,pw,Math.min(D, key==='refblue'?28:D),low-Z+T,mat);}}
 if(key==='refclassic')for(let j=0;j<3;j++)A('reference-classic-cornice',X,Y,low-4*(j+1),W,Math.min(14,D),4,'foam');
 if(key==='refnight'||key==='reftwin')for(let j=0;j<5;j++){let x=X+5+j*8;if(x+4<X+W&&free(x,4))A('reference-vertical-screen',x,Y+6,Z+H,4,Math.min(12,D-6),low-Z-H,'dark');}
+}
+
+// Full elevation composition: continuous cladding and deep frames on actual clear wall zones.
+// Every panel is attached to the actual facade plane, never across a window or access.
+for(const f of m.levels)for(const r of f.strips){
+ if(r.kind==='guest'||r.w<100)continue;const X=r.x,W=r.w,Z=f.z,H=r.height,Y=r.y,right=X+W/2>=m.width/2,v=opt.designVariant||0;
+ const depth=Math.min(Y-(f.index?0:m.fence.thickness),[42,55,35,65,48][v]);if(depth<5)continue;
+ const os=f.openings.filter(o=>o.y===Y&&o.x<X+W&&o.x+o.w>X);
+ const safe=(x,z,w,h,d)=>w>=3&&h>=3&&x>=X&&x+w<=X+W+.01&&z>=Z&&z+h<=Z+H+.01&&!os.some(o=>overlap({x,z,w,h},{x:o.x-4,z:o.z-4,w:o.w+8,h:o.height+8}))&&!f.balconies.some(b=>x<b.x+b.w&&x+w>b.x&&Y-d<b.wallY&&Y>b.y&&z<f.z+b.parapet+6&&z+h>f.z-b.slab);
+ const A=(k,x,z,w,h,mat,d=depth)=>{if(safe(x,z,w,h,d))add(k,x,Y-d,z,w,d,h,mat,f.index);};
+ let gaps=[[X+3,X+W-3]];for(const o of os)gaps=gaps.flatMap(([l,u])=>o.x-6>=u||o.x+o.w+6<=l?[[l,u]]:[[l,Math.min(u,o.x-6)],[Math.max(l,o.x+o.w+6),u]].filter(([a,b])=>b-a>=10));
+ const gap=gaps.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0];
+ const mat=key==='refblue'?(right?'white':'blue'):key==='refnight'?(right?'dark':'wood'):key==='refwood'?'wood':key==='reftwin'?(right?'wood':'white'):key==='refclassic'?'travertine':key==='refcurve'?'marble':key==='refterrace'?(right?'wood':'granite'):'lightgray';
+ if(gap){let w=Math.min(gap[1]-gap[0],Math.max(20,Math.round(W*(key==='refcurve'?.42:.24)))),x=right?gap[1]-w:gap[0];A('reference-continuous-bay',x,Z,w,H,mat,Math.min(depth,key==='refcurve'?18:30));
+ if(['refnight','refwood','reftwin','refcurve'].includes(key))for(let i=4;i<w-3;i+=10)A('reference-bay-fins',x+i,Z+6,3,H-12,key==='refcurve'?'travertine':mat,depth);}
+ // Build window-scale frame pieces only where the aperture remains fully unobstructed.
+ if(!f.balconies.some(b=>b.room===r.room&&b.wallY===Y)&&key!=='refcurve')for(const o of os.filter(o=>o.kind==='window')){
+ const t=Math.min(25,Math.floor(W*.09)),l=o.x-t-5,rr=o.x+o.w+5,top=o.z+o.height+5,bot=o.z-t-5,mat2=key==='refblue'||key==='refwhite'?'white':key==='refclassic'?'foam':key==='refwood'?'dark':s.frame;
+ A('reference-opening-jamb',l,o.z-4,t,o.height+8,mat2);A('reference-opening-jamb',rr,o.z-4,t,o.height+8,mat2);A('reference-opening-head',l,top,rr-l+t,t,mat2);A('reference-opening-sill',l,bot,rr-l+t,t,mat2);
+ }
+ if(f.index===0){for(const o of os.filter(o=>o.kind==='door')){let x=Math.max(X,o.x-30),w=Math.min(X+W,o.x+o.w+30)-x;A('reference-entry-canopy',x,o.z+o.height+6,w,Math.min(22,H-(o.z+o.height+6-Z)),key==='refclassic'?'foam':s.frame,depth);}}
+}
+// The roof is designed with the street elevation, not a detached classical crown.
+const topLevel=m.levels.at(-1),roofZ=topLevel.z+m.floorHeight;
+// Keep safety parapets and rear/side crowns; replace the street-facing crown with an integrated cap.
+out=out.filter(e=>e.kind!=='roof-foam-crown'||!topLevel.strips.some(r=>r.kind!=='guest'&&e.x>=r.x-1&&e.x+e.w<=r.x+r.w+1&&Math.abs(e.y+e.d-(r.y+r.thickness))<3));
+for(const r of topLevel.strips.filter(r=>r.kind!=='guest'&&r.w>=30)){
+ const right=r.x+r.w/2>=m.width/2, d=Math.min(r.y, key==='refwhite'?24: key==='refcurve'?12:32);if(d<3)continue;
+ const extra=key==='refblue'?(right?18:50):key==='refnight'||key==='reftwin'||key==='refterrace'?(right?50:22):key==='refcurve'?(right?25:50):key==='refwood'?(right?20:50):50;
+ const h=m.roofParapet+extra,face=key==='refblue'&&!right?'blue':key==='refnight'&&right?'dark':key==='reftwin'&&right?'wood':key==='refcurve'?'marble':roofMat;
+ add('reference-roof-band',r.x,r.y-d,roofZ,r.w,d,h,face,topLevel.index);
+ const rim=Math.min(35,Math.floor(r.w*.18)),side=right?r.x+r.w-rim:r.x;
+ if(['refblue','refwood','refnight','reftwin','refterrace'].includes(key)){
+ add('reference-roof-screen',side,Math.max(0,r.y-d-8),roofZ,rim,d+8,h,right?'white':face,topLevel.index);
+ add('reference-roof-top-return',r.x,r.y-d,roofZ+h-15,r.w,Math.min(m.length-r.y+d,d+35),15,face,topLevel.index);
+ if(key==='refnight'||key==='reftwin')for(let x=r.x+8;x+5<r.x+r.w;x+=15)add('reference-roof-louvre',x,Math.max(0,r.y-d-5),roofZ,5,5,h-15,'wood',topLevel.index);
+ }else if(key==='refcurve')for(let x=r.x+4;x+4<r.x+r.w;x+=12)add('reference-roof-rib',x,Math.max(0,r.y-d-4),roofZ,4,4,h,'marble',topLevel.index);
+ else if(key==='refwhite')add('reference-roof-light-reveal',r.x+3,Math.max(0,r.y-d-3),roofZ+h-22,r.w-6,3,5,'foam',topLevel.index);
+ else if(key==='refclassic')for(let i=0;i<3;i++)add('reference-roof-stepped-crown',r.x,Math.max(0,r.y-d-3-i*3),roofZ+h-18+i*6,r.w,3+i*3,6,i===0?'terracotta':'foam',topLevel.index);
 }
 if(key==='refblue'){
 for(let f of m.levels)for(let r of f.strips){if(r.kind==='guest'||r.w<100||r.y<10)continue;let X=r.x,B=r.w,Z=f.z,H=r.height,Y=r.y,D=Math.min(20,Y-(f.index?0:m.fence.thickness));if(D<4)continue;const os=f.openings.filter(o=>o.room===r.room&&o.y===Y&&o.x>=X&&o.x+o.w<=X+B),safe=(x,z,w,h)=>!os.some(o=>overlap({x,z,w,h},{x:o.x-2,z:o.z-2,w:o.w+4,h:o.height+4}));const A=(k,x,z,w,h,mat,d=D)=>{if(x>=X&&x+w<=X+B&&z>=Z&&z+h<=Z+H&&safe(x,z,w,h))add(k,x,Y-d,z,w,d,h,mat,f.index);};
