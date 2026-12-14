@@ -1,0 +1,1 @@
+PASS: approval gate, reject keeps original, approve, actual PNG download, second direct download, no JS errors

@@ -1,6 +1,6 @@
 {
   "name": "iraqi-house-designer",
-  "version": "1.5.4",
+  "version": "1.5.5",
   "private": true,
   "scripts": {
     "test": "node tests/facade-v154.test.cjs && node tests/facade-v153.test.cjs && node tests/facade-v148.test.cjs && node tests/engine.test.cjs && node tests/design.test.cjs && node tests/free.test.cjs && node tests/smart.test.cjs && node tests/floors-v09.test.cjs && node tests/vertical-v10.test.cjs",
