@@ -1,0 +1,4 @@
+width 600 cases 260
+width 750 cases 520
+width 750 cases 780
+{"count":780,"parts":135427,"centerCamera":[375,-1826.5499655076733,160],"distance":1826.5499655076733}

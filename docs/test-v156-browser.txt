@@ -1,0 +1,3 @@
+draft saved
+PASS attached approval, centered camera, sheets, board, draft PDF, image imports, complete PDF download
+PASS balcony tab: approved geometry, centered view, drawings and unified report

@@ -1,2 +1,2 @@
-دار العراق 1.5.5 — إصلاح حزمة Gemini
-ارفع dar-iraq-v155-source.zip ثم أنشئ .github/workflows/upgrade-v155.yml وشغّل Upgrade Dar Iraq v1.5.5.
+دار العراق 1.5.6 — إصلاح حزمة Gemini
+ارفع dar-iraq-v155-source.zip ثم أنشئ .github/workflows/upgrade-v155.yml وشغّل Upgrade Dar Iraq v1.5.6.
