@@ -1,0 +1,7 @@
+500 2 130 cases
+600 2 130 cases
+750 3 130 cases
+1000 3 130 cases
+1200 3 130 cases
+750 1 130 cases
+{"cases":780,"styles":26,"wallElements":17680,"roofPanels":12947,"issues":[]}

@@ -1,0 +1,1 @@
+PASS: new tab, 26 choices, reject keeps original, approve removes balcony, local 3D preview; no JS errors

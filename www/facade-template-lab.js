@@ -173,16 +173,23 @@ function buildModel(m,key,v=0,style=null,opt={}){const family=key,hybrid=key==='
  let folded=false;
  for(let r of m.roofEdges)box('roof-safety-wall',r.x,r.y,roof,r.w,r.d,m.roofParapet,'travertine',top.index);
  for(let r of top.strips.filter(r=>r.kind!=='guest'&&r.w>=90&&r.y>=40)){
-   let sh=shells.find(s=>s.f===top&&s.b.room===r.room&&s.b.wallY===r.y),x=sh?sh.left.xx:r.x+4,X=sh?sh.rightSide.xx+sh.rightSide.t:r.x+r.w-4,y=sh?sh.y:Math.max(0,r.y-36),dep=r.y+r.thickness-y,w=X-x,right=(x+X)/2>W/2,mat=sh?.mat||(key==='BOX'&&right?'dark':'white');
+   let sh=shells.find(s=>s.f===top&&s.b.room===r.room&&s.b.wallY===r.y),x=sh?sh.left.xx:r.x+4,X=sh?sh.rightSide.xx+sh.rightSide.t:r.x+r.w-4,y=sh?sh.y:Math.max(0,r.y-24),dep=r.y+r.thickness-y,w=X-x,right=(x+X)/2>W/2,mat=sh?.mat||(key==='BOX'&&right?'dark':'white');
    if(w<72||dep<20)continue;let t=Math.min(28,Math.max(12,w*.08)),z=roof,lo=roof+m.roofParapet+18,hi=roof+m.roofParapet+[86,100,64,92,75][v%5],mode=classic?3:style==='refmono152'?3:hybrid?(right?1:0):key==='S'?0:key==='BOX'?1:2;
-   let A=x+t/2,B=X-t/2,za=mode===3?lo+30:mode===1?lo:mode===2?hi-18:lo+20,zb=mode===3?lo+30:mode===1?hi:mode===2?lo:hi-8;
-   // Upper edge is a real deep canopy, anchored to both full-depth returns. The old parapet remains the roof guard.
-   let path=mode===3?[[A,za,y],[B,za,y]]:mode===0?[[A,za,y],[A+(B-A)*.38,za,y],[B-(B-A)*.22,zb,y],[B,zb,y]]:mode===1?[[A,za,y],[A+(B-A)*.58,za+18,y],[B,zb,y]]:[[A,za,y],[A+(B-A)*.48,za,y],[A+(B-A)*.56,zb,y],[B,zb,y]];
+   // 154: multiple roof silhouettes, integrated into the end returns, not a repeated sloping fence.
+   let A=x+t/2,B=X-t/2,span=B-A,mid=(A+B)/2,base=Math.min(m.roofParapet,65);
+   let form=classic||style==='neo'||style==='refclassic'?3:(mode+v+(right?2:0))%5;
+   let paths=[[[A,lo+12,y],[A+span*.25,lo+12,y],[mid,hi-7,y],[B-span*.18,hi-7,y],[B,lo+24,y]],[[A,hi-8,y],[A+span*.30,hi-8,y],[B-span*.22,lo+5,y],[B,lo+5,y]],[[A,lo+5,y],[A+span*.34,lo+5,y],[A+span*.34+3,hi-8,y],[B-span*.13,hi-8,y],[B,hi-25,y]],[[A,lo+35,y],[B,lo+35,y]],[[A,lo+8,y],[A+span*.22,hi-10,y],[A+span*.64,hi-10,y],[B,lo+8,y]]];
+   let path=paths[form],za=path[0][1],zb=path.at(-1)[1];
    let L=box('roof-crown-left-return',x,y,z,t,dep,za-z,mat,top.index),R=box('roof-crown-right-return',X-t,y,z,t,dep,zb-z,mat,top.index);
-   if(L&&R){let ok=rib('roof-integrated-folded-canopy',path,22,dep,mat,mode===0?45:0,true);folded=folded||ok;}
-   // Front solid lower band, with fins above it that touch the inclined canopy. No independent screen floating above the wall.
-   let base=Math.min(m.roofParapet,65);box('roof-crown-base-band',x,y,z,w,15,base,mat,top.index);box('roof-crown-shadow-line',x+t,y,z+base-5,w-2*t,3,3,'dark',top.index);
-   for(let xx=x+t+14;xx<X-t-6;xx+=22){let zz=path.at(-1)[1];for(let j=1;j<path.length;j++)if(xx<=path[j][0]){let a=path[j-1],b=path[j];zz=a[1]+(b[1]-a[1])*(xx-a[0])/(b[0]-a[0]);break;}let height=zz-8-(z+base);if(height>8)box('roof-crown-connected-fin',xx,y+8,z+base,6,16,height,'wood',top.index);}
+   if(L&&R){let ok=rib('roof-integrated-folded-canopy',path,22,dep,mat,form===0?38:0,true);folded=folded||ok;}
+   box('roof-crown-base-band',x,y,z,w,15,base,mat,top.index);box('roof-crown-shadow-line',x+t,y,z+base-5,w-2*t,3,3,'dark',top.index);
+   // Solid sculptural panels grow from the existing lower band; selective slots rather than uniform rail-like fins.
+   const topAt=xx=>{for(let j=1;j<path.length;j++)if(xx<=path[j][0]){let a=path[j-1],b=path[j];return a[1]+(b[1]-a[1])*(xx-a[0])/Math.max(.01,b[0]-a[0]);}return path.at(-1)[1];};
+   for(let xx=x+t;xx<X-t-3;){let u=(xx-x)/w,solid=form===3||form===2?u<.42||u>.73:form===1?u>.52:form===4?u<.27||u>.70:u<.36;
+    let pw=Math.min(X-t-xx,solid?Math.max(9,w*.055):6),height=Math.min(topAt(xx),topAt(xx+pw))-11-(z+base);
+    if(height>8&&pw>2)box(solid?'roof-154-solid-crown-panel':'roof-crown-connected-fin',xx,y+7,z+base,pw,solid?Math.min(19,dep-7):Math.min(12,dep-7),height,solid?mat:'wood',top.index);
+    xx+=pw+(solid?0.05:Math.min(20,Math.max(8,w*.045)));
+   }
    if(w>160)box('roof-integrated-planter',r.x+12,r.y+r.thickness+8,roof,Math.min(r.w-24,120),35,32,'granite',top.index);
  }
  // Connect the two roof crowns at their bases using the actual top shells.
