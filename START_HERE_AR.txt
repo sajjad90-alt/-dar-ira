@@ -1,2 +1,2 @@
-دار العراق 1.5.7 — تبسيط الملف المعماري وإصلاح استيراد الصور
-ارفع dar-iraq-v157-source.zip ثم أنشئ .github/workflows/upgrade-v157.yml وشغّل Upgrade Dar Iraq v1.5.7.
+دار العراق 1.5.8 — تبسيط الملف المعماري وإصلاح استيراد الصور
+ارفع dar-iraq-v158-source.zip ثم أنشئ .github/workflows/upgrade-v157.yml وشغّل Upgrade Dar Iraq v1.5.8.
