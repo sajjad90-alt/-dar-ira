@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#fff">
+
+<script src="orthogonal.js"></script><script src="floors.js"></script><script src="engine.js"></script><script src="free-edit.js"></script><script src="smart-edit.js"></script><script src="facade-geometry.js"></script><script src="facade-details.js"></script><script src="facade-studio.js"></script><script src="facade-upgrade.js"></script><script src="facade-template-lab.js"></script><script src="facade-parametric.js"></script><script src="balcony-layout.js"></script><script src="plan-render.js"></script><script src="vertical.js"></script><script src="wall-edit.js"></script><script src="space-edit.js"></script><script src="cad-edit.js"></script><script src="facade-dims.js"></script><script src="facade-iso.js"></script><script src="project156.js"></script><script src="facade-wall154.js"></script><script src="facade-modern159.js"></script><script src="facade-grammar-v3.js"></script><script src="facade-reference-v4.js"></script><script src="facade-glb-v4.js"></script><script src="facade-massing-v5.js"></script><script src="facade-master-v6.js"></script><script src="facade-integrated-v7.js"></script><script src="facade-hybrid-v47.js"></script>
+<script src="facade-composer-v8.js" onerror="0"></script>
+<script type="module">
+import {render} from './facade-render-v8.mjs';
+window.renderJob=async(job)=>{const r=await render(job.plan,job.g,{view:job.view,width:job.w||1600,height:job.h||1200,quality:job.quality||'high',context:!!job.context});const url=r.canvas.toDataURL('image/jpeg',.92);r.dispose();return {url,tris:r.triangles};};
+window.ready=true;
+</script></body></html>

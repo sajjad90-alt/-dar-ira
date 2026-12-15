@@ -1,0 +1,21 @@
+== V8 constraint test (all 20 styles) ==
+{"plans":30,"builds":10000,"styles":20,"skips":[],"similarityMeasured":false}
+exit 0
+
+== npm test (v163 suite) ==
+exit 0
+10×20: slab=20, bath clear=284, recess=20 cm
+12×25: slab=20, bath clear=284, recess=20 cm
+Revised sanitary checks passed
+
+== test:hybrid-all (V4.7) ==
+exit 0
+
+== browser smoke test (phone viewport) ==
+gallery cards: 45; first: مرجع 7452 • V8 تركيبي: كتلة مكسوة بارزة + كاسرات
+status: معاينة فعلية من المحرك المحلي. V8: كتلة مكسوة بارزة + كاسرات — مستخلص من المرجع 7452، معاد حله على البلان الفعلي. البروزات والإطارات والكسوة مقترحات معمارية تحتاج تدقيقاً إنشائياً (بلاطات ناتئة، إطارات، تثبيت الكسوة). لم يُقَس تشابه 95% مع الصورة.
+alternatives: 5
+review visible (plan change proposed): False
+V8 preview: معاينة واقعية محلية (ظلال شمسية وانسداد محيطي وخامات) من الهندسة نفسها دون أي تعديل؛ حزمة Gemini تستخدم الخرائط الأصلية المتطابقة.
+GLB enabled: True packet enabled: True
+page errors: []
