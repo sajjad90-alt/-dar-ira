@@ -1,0 +1,15 @@
+PASS {"width":350,"length":1600,"floors":1,"garage":false}
+PASS {"width":350,"length":1600,"floors":2,"garage":false}
+PASS {"width":350,"length":1600,"floors":3,"garage":false}
+PASS {"width":400,"length":1500,"floors":1,"garage":false}
+PASS {"width":400,"length":1500,"floors":2,"garage":false}
+PASS {"width":400,"length":1500,"floors":3,"garage":false}
+PASS {"width":500,"length":1500,"floors":1,"garage":false}
+PASS {"width":500,"length":1500,"floors":2,"garage":false}
+PASS {"width":500,"length":1500,"floors":3,"garage":false}
+PASS {"width":600,"length":2000,"floors":1,"garage":false}
+PASS {"width":600,"length":2000,"floors":2,"garage":false}
+PASS {"width":600,"length":2000,"floors":3,"garage":false}
+PASS {"width":750,"length":2000,"floors":1,"garage":true}
+PASS {"width":750,"length":2000,"floors":2,"garage":true}
+PASS {"width":750,"length":2000,"floors":3,"garage":true}

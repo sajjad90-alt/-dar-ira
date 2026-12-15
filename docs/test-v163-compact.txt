@@ -1,0 +1,3 @@
+PASS {"width":350,"length":1050,"floors":2,"garage":false}
+PASS {"width":500,"length":1000,"floors":2,"garage":false}
+{"plans":2,"cases":16,"variants":80,"sheets":73,"adapters":0,"wallCount":8,"noGarage":2,"skips":[],"coverage":[{"width":350,"length":1050,"floors":2,"garage":false},{"width":500,"length":1000,"floors":2,"garage":false}],"similarityMeasured":false,"androidTested":false}

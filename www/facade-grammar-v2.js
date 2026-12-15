@@ -1,0 +1,66 @@
+/* Dar Iraq Architectural Engine V2 prototype. Deterministic whole-elevation grammar.
+   cm; actual plan openings and balconies are immutable during search. Scores are geometric heuristics, NOT visual similarity. */
+(function(root){'use strict';const node=typeof module==='object',F=node?require('./facade-details'):root.HouseFacadeDetails,G=node?require('./facade-geometry'):root.HouseFacadeGeometry,M=node?require('./facade-modern159'):root.HouseFacadeModern159;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),round=x=>Math.round(x*10)/10;
+const styles=M.styles,get=M.get,prepare=M.prepare;
+const families={portal:{band:.58,jamb:1,roof:1},frame:{band:.45,jamb:1,roof:0},solid:{band:.70,jamb:0,roof:1},band:{band:.88,jamb:0,roof:0},terrace:{band:.67,jamb:1,roof:1}};
+function design(p,id,want){const s=get(id),m=F.model(p),W=m.width,H=m.floorHeight,N=m.levels.length,R=N*H,wall=want==='none',ops=m.levels.flatMap(f=>f.openings),bal=m.levels.flatMap(f=>f.balconies.map(b=>({...b,z:f.z,level:f.index}))),style=families[s.form];if(wall&&bal.length)throw Error('اعتمد إزالة البلكونات أولاً');
+const faces=f=>f.strips.filter(r=>r.kind!=='guest'&&r.w>=40),over=(a,b,c,d)=>a<d&&b>c;
+function clear(x,X,y,z,Z,pad=4){return !ops.some(o=>y<o.y+1&&over(x,X,o.x-pad,o.x+o.w+pad)&&over(z,Z,o.z-pad,o.z+o.height+pad));}
+function clearBal(x,X,y,Y,z,Z){return !bal.some(b=>over(x,X,b.x+5,b.x+b.w-5)&&over(y,Y,b.y,b.wallY)&&over(z,Z,b.z+12,b.z+H-45));}
+function free(x,X,z,Z,y){let v=[[x,X]];for(let o of ops.filter(o=>y<o.y+1&&over(z,Z,o.z-5,o.z+o.height+5)))v=v.flatMap(([a,b])=>!over(a,b,o.x-5,o.x+o.w+5)?[[a,b]]:[[a,Math.min(b,o.x-5)],[Math.max(a,o.x+o.w+5),b]].filter(([a,b])=>b-a>=2));return v;}
+function candidate(t){let parts=[],n=0,features={},hosts=[],joins=0,bandLength=0,spineLevels=0;const add=(kind,x,y,z,w,d,h,material,level=0,balcony='BUILDING',exempt=false)=>{let e={id:'V2-'+(++n),kind,type:kind,x:round(x),y:round(y),z:round(z),w:round(w),d:round(d),h:round(h),material,level,balcony};if(e.x<0||e.y<0||e.z<0||e.x+e.w>W+.02||e.y+e.d>m.length+.02||Math.min(e.w,e.d,e.h)<1||!G.valid(e))return false;if(!exempt&&!clear(e.x,e.x+e.w,e.y,e.z,e.z+e.h))return false;parts.push(e);features[kind]=(features[kind]||0)+1;return true;};
+const proj=(r,d)=>Math.max(0,r.y-Math.min(r.y,d));
+function skin(kind,f,r,l,X,z,Z,d,mat){l=Math.max(l,r.x);X=Math.min(X,r.x+r.w);z=Math.max(z,f.z);Z=Math.min(Z,f.z+r.height);let y=proj(r,d);if(r.y-y<1||X-l<1||Z-z<1)return;let cuts=[...new Set([z,Z,...ops.filter(o=>r.y<=o.y+1&&over(l,X,o.x-5,o.x+o.w+5)&&over(z,Z,o.z-5,o.z+o.height+5)).flatMap(o=>[clamp(o.z-5,z,Z),clamp(o.z+o.height+5,z,Z)])])].sort((a,b)=>a-b);for(let i=1;i<cuts.length;i++)for(let [a,b] of free(l,X,cuts[i-1],cuts[i],y))add(kind,a,y,cuts[i-1],b-a,r.y-y,cuts[i]-cuts[i-1],mat,f.index);}
+// Global vertical axis is selected once, not independently at every floor.
+let spine=[];for(let f of m.levels){let r=faces(f).find(r=>t.x>=r.x&&t.x+t.sw<=r.x+r.w&&r.y>=8);if(!r)continue;let onBal=f.balconies.some(b=>over(t.x,t.x+t.sw,b.x,b.x+b.w)&&b.wallY===r.y);let d=Math.min(r.y,wall?20:onBal?8:Math.min(t.depth,85)),y=r.y-d;if(clear(t.x,t.x+t.sw,y,f.z,f.z+r.height)&&(onBal||clearBal(t.x,t.x+t.sw,y,r.y,f.z,f.z+r.height))){spine.push({f,r,y,d});}}
+for(let k of spine){let {f,r,y,d}=k;if(add('v2-stone-spine',t.x,y,f.z,t.sw,d,r.height,s.stone,f.index)){spineLevels++;hosts.push([f.index,y]);if(f.index===N-1)add('v2-spine-roof-continuation',t.x,y,R,t.sw,d+r.thickness,110+(s.form==='portal'?t.crownH*.65:0),s.stone,f.index);}}
+// Tie a continuous axis across slab levels and real depth changes, only in clear solid zones.
+for(let i=1;i<spine.length;i++){let a=spine[i-1],b=spine[i];if(b.f.index!==a.f.index+1||Math.abs(b.y-a.y)>140)continue;let y=Math.min(a.y,b.y),Y=Math.max(a.r.y,b.r.y);if(add('v2-spine-return',t.x,y,b.f.z-16,t.sw,Y-y,32,s.stone,b.f.index))joins++;}
+for(let f of m.levels){let top=f.z+H,rs=faces(f);if(!rs.length)continue;let active=rs.filter(r=>over(r.x,r.x+r.w,t.l,t.r));let depth=wall?Math.round(t.depth/4):t.depth;
+ // A dominant header aligns all participating walls. Consecutive segments turn in depth at the real corner.
+ let prev=null;for(let r of active){let l=Math.max(r.x,t.l),X=Math.min(r.x+r.w,t.r),y=proj(r,depth);let z=top-t.hh,hh=t.hh+(f.index<N-1?12:0);if(r.y-y<1||X-l<10||!clear(l,X,y,z,z+hh))continue;if(add(f.index===0?'v2-entry-beam':'v2-main-band',l,y,z,X-l,r.y-y,hh,f.index===0&&s.form==='band'?'wood':s.frame,f.index)){if(f.index>0||N===1)bandLength+=X-l;if(prev&&l-prev.X<=35&&Math.abs(y-prev.y)<=300){let a=Math.max(0,prev.X-8),b=Math.min(W,l+8),Y=Math.max(r.y,prev.back),yy=Math.min(y,prev.y);if(b>a&&Y>yy&&add('v2-depth-turn',a,yy,z,b-a,Y-yy,hh,s.frame,f.index))joins++;}prev={X,y,back:r.y};}}
+ // One connected deep beam spanning the entire selected upper composition, where the true setbacks allow it.
+ // This is a canopy/fascia, not a walkable extension. Long spans require engineering review.
+ if(!wall&&(f.index>0||N===1)&&active.length>1){let l=Math.max(t.l,active[0].x),X=Math.min(t.r,active.at(-1).x+active.at(-1).w),near=Math.min(...active.map(r=>r.y)),far=Math.max(...active.map(r=>r.y));let y=Math.max(0,near-t.depth),z=top-t.hh;let d=far-y;if(d<=310&&d>=20&&X-l>=W*.45&&clear(l,X,y,z,top)){if(add('v2-unified-canopy',l,y,z,X-l,d,t.hh,s.form==='band'&&s.screen==='wood'?'wood':s.frame,f.index)){joins+=2;bandLength+=Math.max(0,X-l)*.1;}}}
+ // Ground entrance is a subordinate stone portal, tied to upper axis. Do not fill driveway.
+ if(f.index===0){for(let r of rs){let os=f.openings.filter(o=>o.room===r.room&&o.y===r.y);if(os.some(o=>o.kind==='door'))skin('v2-entry-cladding',f,r,r.x,r.x+r.w,f.z,Math.min(top-5,f.z+275),8,s.stone);}
+ if(N===1){for(let r of active){let l=Math.max(t.l,r.x),X=Math.min(t.r,r.x+r.w);skin('v2-ground-spandrel',f,r,l,X,top-110,top-45,12,'wood');}}}
+ else{
+ // Non-balcony dominant window becomes a deep solid window mass; no fictitious terrace.
+ for(let r of rs){let ob=f.openings.filter(o=>o.y===r.y&&o.room===r.room),b=f.balconies.find(b=>b.room===r.room&&b.wallY===r.y);if(b||!ob.length)continue;let dominant=over(r.x,r.x+r.w,t.l,t.r);let l=r.x,X=r.x+r.w,head=Math.max(...ob.map(o=>o.z+o.height))+7,sill=Math.min(...ob.map(o=>o.z))-7;
+ if(dominant){let d=wall?24:Math.min(t.depth,58),y=proj(r,d),mat=s.form==='solid'?s.stone:'white';if(head<top-8)add('v2-window-cap',l,y,head,X-l,r.y-y,top-head,mat,f.index);if(sill>f.z+20)add('v2-window-base',l,y,f.z+2,X-l,r.y-y,sill-f.z-2,mat,f.index);if(s.form==='solid'||s.form==='frame')skin('v2-window-mass',f,r,l,X,f.z,top,wall?18:26,s.stone);else {let gaps=free(l,X,f.z,top,y).filter(([a,b])=>b-a>=16);let q=gaps.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0];if(q){let w=Math.min(q[1]-q[0],t.jamb);add('v2-window-return',q[0],y,f.z,w,r.y-y,H,s.frame,f.index);}}}
+ else if(s.form==='solid'||s.form==='terrace')skin('v2-recessed-skin',f,r,l,X,f.z,top,8,s.stone);
+ }
+ // Privacy screen along one solid zone only; bounded width, deliberate asymmetry.
+ let zones=[];for(let r of rs){if(r.y<12)continue;for(let [a,b] of free(r.x+5,r.x+r.w-5,f.z+10,top-15,proj(r,28))){let left=Math.max(a,t.x+t.sw+5),right=Math.min(b,t.x-5);for(let [l,X] of [[a,right],[left,b]])if(X-l>=42&&clearBal(l,X,proj(r,28),r.y,f.z+10,top-15))zones.push({l,X,r});}}
+ zones.sort((a,b)=>Math.abs((a.l+a.X)/2-t.screenX)-Math.abs((b.l+b.X)/2-t.screenX));let q=zones[0];if(q){let w=Math.min(q.X-q.l,t.screenW),x=q.l,y=proj(q.r,wall?18:32);for(let i=0;i+4<w;i+=10)add('v2-privacy-fin',x+i,y,f.z+10,4,q.r.y-y,H-25,s.screen,f.index);}
+ }
+ // Full-height side pilaster/return, tied into the parapet instead of an isolated decorative strip.
+ if(s.form==='portal'||s.form==='terrace'||s.form==='frame'){
+   let side=t.x<W/2?'right':'left',r=side==='left'?rs[0]:rs.at(-1),w=Math.min(28,r.w*.14),x=side==='left'?r.x:r.x+r.w-w,y=proj(r,wall?18:Math.min(65,t.depth));
+   if(r.y-y>=2&&clear(x,x+w,y,f.z,top)&&clearBal(x,x+w,y,r.y,f.z,top)){
+     if(add('v2-edge-blade',x,y,f.z,w,r.y-y,H,'white',f.index)&&f.index===N-1)add('v2-edge-parapet-return',x,y,R,w,r.y-y+r.thickness,110+t.crownH*.6,'white',f.index);
+   }
+ }
+ // Balcony geometry remains exactly as the approved plan: no extra walking deck.
+ for(let b of f.balconies){let {x,y,w}=b,z=f.z,d=b.h,tj=Math.min(t.jamb,w*.12),Z=top-Math.min(t.hh,54),mat=s.form==='band'&&s.screen==='wood'?'wood':s.frame;add('v2-balcony-fascia',x,y,z-20,w,Math.min(10,d),20,mat,f.index,b.id);add('transparent-guard',x+2,y+2,z+2,w-4,3,100,'glass',f.index,b.id,true);add('v2-guard-top',x,y,z+102,w,5,4,'dark',f.index,b.id,true);for(let xx of [x,x+w-5]){add('transparent-guard',xx,y+5,z+2,3,Math.max(1,d-10),100,'glass',f.index,b.id,true);add('v2-guard-top',xx,y+5,z+102,5,Math.max(1,d-10),4,'dark',f.index,b.id,true);}add('v2-balcony-canopy',x,y,Z,w,d,top-Z,s.frame,f.index,b.id);
+ // Outer returns form an L/C portal when clear; one side rather than repeating four-sided frames.
+ for(let xx of (s.form==='band'?[t.x<x?x:x+w-tj]:[x,x+w-tj]))if(clear(xx,xx+tj,y,z,Z))add('v2-balcony-jamb',xx,y,z,tj,d,Z-z,s.frame,f.index,b.id);
+ }
+}
+// Roof parapet follows roof edges; raised screen extends an actual solid wall, no fake room.
+for(let r of m.roofEdges)add('v2-roof-parapet',r.x,r.y,R,r.w,r.d,110,'white',N-1);
+let rf=m.levels.at(-1);let rr=faces(rf).filter(r=>r.y>=2).sort((a,b)=>Math.abs(a.x+a.w/2-t.crownX)-Math.abs(b.x+b.w/2-t.crownX))[0];if(rr){let a=Math.max(rr.x,t.crownX-t.crownW/2),b=Math.min(rr.x+rr.w,t.crownX+t.crownW/2);if(b-a<40){a=rr.x;b=rr.x+rr.w;}let y=proj(rr,wall?12:32),d=rr.y-y+rr.thickness;add('v2-roof-raised-volume',a,y,R,b-a,d,110+t.crownH,s.form==='solid'?s.stone:'white',N-1);add('v2-roof-coping',a,y,R+110+t.crownH,b-a,d,4,'white',N-1);}
+// Gate details tied to actual gate widths, not a substitute texture.
+for(let g of m.fence.gates){let {x,w,height:h}=g;for(let [X,z,ww,hh] of [[x,0,w,5],[x,h-5,w,5],[x,0,5,h],[x+w-5,0,5,h],...(g.kind==='garage'?[[x+w/2-2,0,4,h]]:[])])add('v2-gate-frame',X,0,z,ww,5,hh,'dark',0,'BUILDING',true);if(t.gate===0){for(let z=10;z<h-6;z+=15)add('v2-gate-slat',x+5,0,z,w-10,4,9,'dark',0,'BUILDING',true);}else for(let i=10;i<w-6;i+=12)add('v2-gate-slat',x+i,0,5,4,5,h-10,'dark',0,'BUILDING',true);}
+for(let w of m.fence.walls){if(w.w>=95){add('v2-fence-inset',w.x+12,0,25,w.w-24,3,w.height-45,s.stone);add('v2-fence-cap',w.x,0,w.height-5,w.w,w.h+2,5,'white');add('ground-integrated-planter',w.x+8,w.h+4,0,w.w-16,34,32,'travertine');}}
+let target=style.band,bandRatio=bandLength/(W*Math.max(1,N-1));let featureCount=Object.keys(features).length;let score=32*spineLevels/N+25*(1-Math.min(1,Math.abs(bandRatio-target)))+12*Math.min(1,joins/Math.max(1,N-1))+9*(features['v2-roof-raised-volume']?1:0)+8*(features['v2-privacy-fin']||N===1?1:0)+8*Math.min(1,featureCount/15)+6*(1-Math.min(1,Math.abs(t.x+t.sw/2-s.pier*W)/W));return {parts,score:score+2*(t.gate===(s.screen==='wood'||s.form==='band'?0:1)?1:0)+3*(features['v2-unified-canopy']?1:0)+1*(features['v2-edge-blade']?1:0),features,bandRatio,spineLevels,joins,params:t};}
+// Search 288 candidate combinations; keep highest geometric score, not a fabricated aesthetic percentage.
+let candidates=[];let preferred=s.pier*W,axes=[];
+// Enumerate clear actual wall axes first, then optimize composition. Widths and locations are not preset room fractions.
+for(let sw of [Math.max(55,W*.10),W*.13,W*.19])for(let x=25;x+sw<=W-25;x+=5){let coverage=0;for(let f of m.levels){let r=faces(f).find(r=>x>=r.x&&x+sw<=r.x+r.w&&r.y>=8);if(r&&clear(x,x+sw,r.y-8,f.z,f.z+r.height))coverage++;}let rank=coverage*100+15*sw/W-12*Math.abs(x+sw/2-preferred)/W;axes.push({x,sw,rank,coverage});}
+axes.sort((a,b)=>b.rank-a.rank);let selected=[];for(let a of axes){if(selected.every(b=>Math.abs((a.x+a.sw/2)-(b.x+b.sw/2))>=24||Math.abs(a.sw-b.sw)>=35)){selected.push(a);if(selected.length===12)break;}}for(let a of axes){if(selected.length===12)break;if(!selected.includes(a))selected.push(a);}if(!selected.length)throw Error('No solid axis available');
+for(let {x,sw} of selected)for(let shift of [-.08,.08])for(let dep of [55,75,95])for(let hh of [42,60])for(let gate of [0,1]){let span=clamp((s.bay[1]-s.bay[0])*.75+style.band*.25,.42,.91),mid=clamp((s.bay[0]+s.bay[1])/2+shift,span/2,1-span/2);candidates.push(candidate({x,sw,l:W*(mid-span/2),r:W*(mid+span/2),depth:dep,hh,jamb:clamp(W*.05,22,42),screenX:W*(s.screen==='wood'?.26:.76),screenW:clamp(W*.13,45,120),crownX:W*(s.roof[0]+s.roof[1])/2,crownW:W*(s.roof[1]-s.roof[0]),crownH:Math.round(H*s.crown),gate}));}
+candidates.sort((a,b)=>b.score-a.score);let b=candidates[0];return {...m,composition:'architectural-v2-'+s.id,finishes:{main:'white',accent:'white',slat:s.screen,gate:'dark'},unifiedMaterial:true,prototype149:true,modern159:true,wallAttached:wall,roofParapet:110,balconyParts:b.parts,decorativeProjections:[],lighting:{points:[],temperature:3000},referenceId:s.id,referenceNotes:['محرك V2: تم ترتيب '+candidates.length+' تكويناً وفق مؤشرات هندسية؛ الدرجة لا تمثل نسبة تشابه بصري.'],referenceSimilarity:null,balconyCount:bal.length,optimization:{count:candidates.length,score:b.score,spineLevels:b.spineLevels,joins:b.joins,bandRatio:b.bandRatio,params:b.params}};}
+const api={styles,get,prepare,build:design};if(node)module.exports=api;else root.HouseFacadeGrammarV2=api;})(globalThis);

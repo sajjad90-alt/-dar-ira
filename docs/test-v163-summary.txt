@@ -1,0 +1,55 @@
+Dar Iraq 1.6.3 — V4.7 generalized geometry
+Coverage: 35 generated valid plans; 280 style/mode cases, 1400 variants. Separate original prototype test: 40 cases, 200 variants.
+Initial combined run timed out after first 15 PASS lines; remaining widths tested separately.
+PASS {"width":350,"length":1600,"floors":1,"garage":false}
+PASS {"width":350,"length":1600,"floors":2,"garage":false}
+PASS {"width":350,"length":1600,"floors":3,"garage":false}
+PASS {"width":400,"length":1500,"floors":1,"garage":false}
+PASS {"width":400,"length":1500,"floors":2,"garage":false}
+PASS {"width":400,"length":1500,"floors":3,"garage":false}
+PASS {"width":500,"length":1500,"floors":1,"garage":false}
+PASS {"width":500,"length":1500,"floors":2,"garage":false}
+PASS {"width":500,"length":1500,"floors":3,"garage":false}
+PASS {"width":600,"length":2000,"floors":1,"garage":false}
+PASS {"width":600,"length":2000,"floors":2,"garage":false}
+PASS {"width":600,"length":2000,"floors":3,"garage":false}
+PASS {"width":750,"length":2000,"floors":1,"garage":true}
+PASS {"width":750,"length":2000,"floors":2,"garage":true}
+PASS {"width":750,"length":2000,"floors":3,"garage":true}
+PASS {"width":1000,"length":2000,"floors":1,"garage":false}
+PASS {"width":1000,"length":2000,"floors":2,"garage":false}
+PASS {"width":1000,"length":2000,"floors":3,"garage":false}
+{"plans":3,"cases":24,"variants":120,"sheets":134,"adapters":0,"wallCount":12,"noGarage":3,"skips":[],"coverage":[{"width":1000,"length":2000,"floors":1,"garage":false},{"width":1000,"length":2000,"floors":2,"garage":false},{"width":1000,"length":2000,"floors":3,"garage":false}],"similarityMeasured":false,"androidTested":false}
+PASS {"width":1200,"length":2500,"floors":1,"garage":false}
+PASS {"width":1200,"length":2500,"floors":2,"garage":false}
+PASS {"width":1200,"length":2500,"floors":3,"garage":false}
+{"plans":3,"cases":24,"variants":120,"sheets":125,"adapters":0,"wallCount":12,"noGarage":3,"skips":[],"coverage":[{"width":1200,"length":2500,"floors":1,"garage":false},{"width":1200,"length":2500,"floors":2,"garage":false},{"width":1200,"length":2500,"floors":3,"garage":false}],"similarityMeasured":false,"androidTested":false}
+PASS {"width":1500,"length":3000,"floors":1,"garage":false}
+PASS {"width":1500,"length":3000,"floors":2,"garage":false}
+PASS {"width":1500,"length":3000,"floors":3,"garage":false}
+{"plans":3,"cases":24,"variants":120,"sheets":134,"adapters":0,"wallCount":12,"noGarage":3,"skips":[],"coverage":[{"width":1500,"length":3000,"floors":1,"garage":false},{"width":1500,"length":3000,"floors":2,"garage":false},{"width":1500,"length":3000,"floors":3,"garage":false}],"similarityMeasured":false,"androidTested":false}
+PASS {"width":2000,"length":4000,"floors":1,"garage":false}
+PASS {"width":2000,"length":4000,"floors":2,"garage":false}
+PASS {"width":2000,"length":4000,"floors":3,"garage":false}
+{"plans":3,"cases":24,"variants":120,"sheets":135,"adapters":0,"wallCount":12,"noGarage":3,"skips":[],"coverage":[{"width":2000,"length":4000,"floors":1,"garage":false},{"width":2000,"length":4000,"floors":2,"garage":false},{"width":2000,"length":4000,"floors":3,"garage":false}],"similarityMeasured":false,"androidTested":false}
+PASS {"width":3000,"length":5000,"floors":1,"garage":false}
+PASS {"width":3000,"length":5000,"floors":2,"garage":false}
+PASS {"width":3000,"length":5000,"floors":3,"garage":false}
+{"plans":3,"cases":24,"variants":120,"sheets":164,"adapters":0,"wallCount":12,"noGarage":3,"skips":[],"coverage":[{"width":3000,"length":5000,"floors":1,"garage":false},{"width":3000,"length":5000,"floors":2,"garage":false},{"width":3000,"length":5000,"floors":3,"garage":false}],"similarityMeasured":false,"androidTested":false}
+PASS {"width":1000,"length":2000,"floors":1,"garage":true}
+PASS {"width":1000,"length":2000,"floors":2,"garage":true}
+PASS {"width":1000,"length":2000,"floors":3,"garage":true}
+{"plans":3,"cases":24,"variants":120,"sheets":154,"adapters":4,"wallCount":12,"noGarage":0,"skips":[],"coverage":[{"width":1000,"length":2000,"floors":1,"garage":true},{"width":1000,"length":2000,"floors":2,"garage":true},{"width":1000,"length":2000,"floors":3,"garage":true}],"similarityMeasured":false,"androidTested":false}
+PASS {"width":350,"length":1050,"floors":2,"garage":false}
+PASS {"width":500,"length":1000,"floors":2,"garage":false}
+{"plans":2,"cases":16,"variants":80,"sheets":73,"adapters":0,"wallCount":8,"noGarage":2,"skips":[],"coverage":[{"width":350,"length":1050,"floors":2,"garage":false},{"width":500,"length":1000,"floors":2,"garage":false}],"similarityMeasured":false,"androidTested":false}
+{"cases":40,"variants":200,"locked":40,"parts":28525,"sheets":1000,"similarityMeasured":false,"browserTested":false}
+Full regression suite status at packaging (not complete):
+
+> iraqi-house-designer@1.6.3 test
+> node tests/facade-v47.test.cjs && node tests/facade-modern159.test.cjs && node tests/project-v156.test.cjs && node tests/facade-v154.test.cjs && node tests/facade-v153.test.cjs && node tests/facade-v148.test.cjs && node tests/engine.test.cjs && node tests/design.test.cjs && node tests/free.test.cjs && node tests/smart.test.cjs && node tests/floors-v09.test.cjs && node tests/vertical-v10.test.cjs
+
+{"cases":40,"variants":200,"locked":40,"parts":28525,"sheets":1000,"similarityMeasured":false,"browserTested":false}
+{"cases":360,"parts":48598,"unavailable":0,"referenceWarnings":280,"similarityMeasured":false}
+width 600 cases 260
+No browser/Android build or aesthetic similarity measurement.

@@ -1,0 +1,50 @@
+/* Master templates V6: authored full-elevation compositions, not a per-window frame generator.
+   cm, street y=0. Uses V5's exact orthogonal boolean kernel and transactional plan proposal.
+   All editable building openings remain part of the plan. */
+(function(root){'use strict';const node=typeof module==='object',F=node?require('./facade-details'):root.HouseFacadeDetails,V=node?require('./facade-massing-v5'):root.HouseFacadeMassingV5,U=node?require('./facade-upgrade'):root.HouseFacadeUpgrade;
+const profiles={
+ '7452':{name:'محور حجري وكتلة معلقة',kind:'spine',stone:'travertine',width:.22,head:66,base:52,return:40,depth:104,crown:128,guard:'glass'},
+ '7453':{name:'بوابة صندوقية عميقة',kind:'portal',stone:'brick',width:.19,head:56,base:49,return:47,depth:115,crown:112,guard:'solid'},
+ '7456':{name:'مظلة أفقية وكتل متدرجة',kind:'horizontal',stone:'travertine',width:.18,head:61,base:44,return:32,depth:108,crown:108,guard:'glass'},
+ '7459':{name:'كتل متداخلة غير متناظرة',kind:'offset',stone:'travertine',width:.23,head:53,base:52,return:43,depth:118,crown:137,guard:'glass'}
+};const styles=V.styles.map(s=>({...s,...profiles[s.id]})),get=id=>styles.find(s=>s.id===String(id));const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),ov=(a,b,c,d)=>a<d&&b>c,copy=p=>JSON.parse(JSON.stringify(p)),lv=p=>[p,...p.levels||[]];
+function prepare(p,id,mode='reference',allow=false){let q=V.prepare(p,id,mode,allow);if(!allow)return q;let plan=q.plan;
+ // Deliberately enlarge only the actual exterior aperture within the same wall segment.
+ // Retain its original room associations, kind, and other apertures. Reject invalid candidates.
+ for(let f of F.model(plan).levels){for(let o of f.openings){if(o.kind!=='window')continue;let fp=lv(plan)[f.index],a=fp.openings.find(a=>a.axis==='h'&&a.at===o.y&&a.start===o.x&&a.size===o.w);let r=f.strips.find(r=>r.room===o.room&&r.y===o.y);if(!a||!r||['guest','bath','stair'].includes(r.kind))continue;
+ let low=Math.max(a.lo+18,r.x+18),high=Math.min(a.hi-18,r.x+r.w-18);for(let b of fp.openings.filter(b=>b!==a&&b.axis==='h'&&b.at===a.at)){if(b.start+b.size<=a.start)low=Math.max(low,b.start+b.size+28);else if(b.start>=a.start+a.size)high=Math.min(high,b.start-28);}let size=Math.floor(Math.min(high-low,r.w*.72,r.kind==='kit'?180:235));if(size<a.size+15)continue;let start=Math.round(clamp(a.start+a.size/2-size/2,low,high-size));let old={start:a.start,size:a.size};Object.assign(a,{start,size});if(!U.valid(plan)||F.model(plan).levels[f.index].openings.length!==f.openings.length){Object.assign(a,old);continue;}q.notes.push(`الطابق ${f.index}: توسيع شباك ${r.name} من ${old.size} إلى ${size} سم ضمن الجدار نفسه.`);}}
+ return {...q,plan,source:JSON.stringify(p),changed:JSON.stringify(plan)!==JSON.stringify(p)};}
+function alternatives(plan,id,want){const s=get(id);if(!s)throw Error('Unknown V6 template');let m=F.model(plan),W=m.width,H=m.floorHeight,N=m.levels.length,R=N*H,wall=want==='none',B=V.build(plan,id,want),allOpen=m.levels.flatMap(f=>f.openings),allBal=m.levels.flatMap(f=>f.balconies.map(b=>({...b,z:f.z}))),rs=f=>f.strips.filter(b=>b.kind!=='guest'&&b.w>=80),top=m.levels.at(-1);let choices=[];
+ // One stable axis for the whole composition, from actual gaps in all opening projections.
+ let gaps=[[25,W-25]];for(let o of allOpen)gaps=gaps.flatMap(([a,b])=>ov(a,b,o.x-8,o.x+o.w+8)?[[a,Math.min(b,o.x-8)],[Math.max(a,o.x+o.w+8),b]].filter(x=>x[1]-x[0]>24):[[a,b]]);let goal=W*.49;let axis=gaps.sort((a,b)=>((b[1]-b[0])-.45*Math.abs((b[0]+b[1])/2-goal))-((a[1]-a[0])-.45*Math.abs((a[0]+a[1])/2-goal)))[0];
+ for(let variant=0;variant<5;variant++){let parts=[],seq=0,metrics={links:0,masterParts:0,openingCount:allOpen.length};let aw=axis?Math.min(axis[1]-axis[0],Math.max(45,W*s.width)):0,ax=axis?clamp(goal-aw/2,axis[0],axis[1]-aw):0;const accent=s.kind==='spine'||s.kind==='portal'?s.stone:'travertine';
+ function solid(k,x,y,z,w,d,h,mat,level=0,opt={}){let e={id:'V6-'+(++seq),kind:'v6-'+k,type:'v6-'+k,x,y,z,w,d,h,material:mat,level,balcony:'BUILDING'};if(![x,y,z,w,d,h].every(Number.isFinite)||Math.min(x,y,z)<0||x+w>W+.001||y+d>m.length+.001||Math.min(w,d,h)<1)return;let a=[e];for(let o of allOpen)a=a.flatMap(t=>V.subtract(t,{x:o.x-4,y:0,z:o.z-4,w:o.w+8,d:o.y+1,h:o.height+8}));for(let b of allBal){let margin=opt.return?12:3;a=a.flatMap(t=>V.subtract(t,{x:b.x+margin,y:b.y+4,z:b.z,w:b.w-2*margin,d:b.h-4,h:230}));}parts.push(...a.filter(t=>Math.min(t.w,t.d,t.h)>=1));}
+ function field(k,f,b,l,r,z,Z,depth,mat,opt){let x=Math.max(l,b.x),X=Math.min(r,b.x+b.w),y=Math.max(0,b.y-depth);if(X>x&&Z>z&&b.y>y)solid(k,x,y,z,X-x,b.y-y,Z-z,mat,f.index,opt);}
+ function spans(f,l,r,z,Z,depth,mat,k){let a=rs(f).filter(b=>ov(l,r,b.x,b.x+b.w));if(!a.length||Z-z<1)return;let near=Math.min(...a.map(b=>b.y)),far=Math.max(...a.map(b=>b.y));let y=Math.max(0,near-depth);if(wall){for(let b of a)field(k,f,b,l,r,z,Z,Math.min(24,depth),mat);return;} // main connected front band: continuous across gaps, with returns reaching each actual wall
+ if(far-near<=260){solid(k+'-bridge',l,y,z,r-l,near-y+1,Z-z,mat,f.index);metrics.links++;for(let b of a){let x=Math.max(l,b.x),X=Math.min(r,b.x+b.w);if(b.y>near)solid(k+'-return',x,near,z,X-x,b.y-near,Z-z,mat,f.index);}}else for(let b of a)field(k,f,b,l,r,z,Z,depth,mat);}
+ for(let f of m.levels){let a=rs(f);if(!a.length)continue;let z=f.z,Z=z+H,upper=f.index>0||N===1,bal=f.balconies.slice().sort((a,b)=>b.w-a.w)[0],near=Math.min(...a.map(b=>b.y));let primary=bal?a.find(b=>b.room===bal.room):a.slice().sort((a,b)=>b.w-a.w)[0];if(!primary)primary=a[0];let left=primary.x+primary.w/2<W/2;let broad=s.kind==='horizontal',offset=s.kind==='offset',portal=s.kind==='portal';let l=Math.max(0,primary.x-20),r=Math.min(W,primary.x+primary.w+20);
+ if(broad){l=a[0].x;r=a.at(-1).x+a.at(-1).w;}
+ if(portal&&bal){l=Math.max(0,bal.x-18);r=Math.min(W,bal.x+bal.w+18);}
+ if(offset&&f.index%2===0&&a.length>1&&!bal){let b=left?a.at(-1):a[0];l=Math.max(0,b.x-16);r=Math.min(W,b.x+b.w+16);}
+ let depth=wall?24:s.depth+variant*7,header=s.head+variant*4,head=Math.max(Z-header,...f.openings.filter(o=>ov(l,r,o.x,o.x+o.w)).map(o=>o.z+o.height+8));
+ // Four authored arrangements: full band, deep portal, continuous spine, or alternated offset mass.
+ if(upper){spans(f,l,r,head,Z,depth,'white','major-canopy');let sill=Math.min(z+s.base,...f.openings.filter(o=>ov(l,r,o.x,o.x+o.w)).map(o=>o.z-5));if(!bal&&sill>z+4)spans(f,l,r,z,sill,wall?20:Math.min(68,depth),'white','major-spandrel');
+ if(portal||offset){let side=portal?(left?l:r-s.return):(left?r-s.return:l);for(let b of a)field('deep-side-return',f,b,side,side+s.return,z,head,depth,'white',{return:true});}
+ // A substantial secondary panel, on the actual wall, no cut across a window.
+ for(let b of a){if(b===primary&&s.kind!=='spine')continue;let bx=b.x,bX=b.x+b.w;if(s.kind==='horizontal'){field('wide-cladding',f,b,bx,bX,z,head,wall?9:18,accent);}else if(s.kind==='offset'){field('offset-cladding',f,b,bx,bX,z,Z,wall?14:32,accent);}else field('recess-cladding',f,b,bx,bX,z,Z,wall?9:16,accent);}
+ if(bal&&!wall){let by=Math.max(0,bal.y-2);solid('balcony-fascia',bal.x,by,z-bal.slab,bal.w,Math.min(18,bal.h),Math.max(10,bal.slab),s.kind==='horizontal'?'wood':'white',f.index);}
+ }else{let head0=Math.max(Z-53,...f.openings.map(o=>o.z+o.height+12));if(head0<Z){let lo=a[0].x,hi=a.at(-1).x+a.at(-1).w;spans(f,lo,hi,head0,Z,wall?24:100,'white','entry-carport-canopy');}for(let b of a){for(let o of f.openings.filter(o=>o.kind==='door'&&o.room===b.room)){field('entry-stone-field',f,b,o.x-45,o.x+o.w+45,0,Z,wall?10:18,accent);}}}
+ // Continuous solid stone spine aligns across floors. Where actual setback exceeds the
+ // allowed projection, only a wall-attached field is emitted, not an invented structural column.
+ if(aw>0)for(let b of a){field('vertical-stone-spine',f,b,ax,ax+aw,z,Z,wall?20:s.kind==='spine'?75:42,accent);}
+ // Tall privacy fins occupy one intentionally selected blank bay, not repeated around each window.
+ if(upper){let free=[];for(let b of a){let gs=[[b.x+8,b.x+b.w-8]];for(let o of f.openings)gs=gs.flatMap(([u,v])=>ov(u,v,o.x-8,o.x+o.w+8)?[[u,Math.min(v,o.x-8)],[Math.max(u,o.x+o.w+8),v]].filter(q=>q[1]-q[0]>=42):[[u,v]]);for(let [u,v] of gs)if(!ov(u,v,ax,ax+aw))free.push({u,v,b});}free.sort((a,b)=>(b.v-b.u)-(a.v-a.u));let t=free[0];if(t){let ww=Math.min(t.v-t.u,W*.13),d=Math.min(t.b.y,wall?18:30);for(let x=t.u;x+4<t.u+ww;x+=10)solid('screen-fin',x,t.b.y-d,z+14,4,d,Math.max(1,head-z-20),s.kind==='offset'?'wood':'dark',f.index);}}
+ if(f===top){let crown=s.crown+(variant-2)*7;for(let b of a){let x=Math.max(l,b.x),X=Math.min(r,b.x+b.w),d=Math.min(b.y,wall?24:52);if(X>x&&d>0)solid('roof-crown',x,b.y-d,R,X-x,d+b.thickness,crown,'white',f.index);if(aw>0){x=Math.max(ax,b.x);X=Math.min(ax+aw,b.x+b.w);if(X>x&&d>0)solid('spine-crown',x,b.y-d,R,X-x,d+b.thickness,crown+22,accent,f.index);}}}
+ }
+ // Retain the V5 real balcony guard/gate/fence/roof edge geometry, not its decorative masses.
+ let detail=B.balconyParts.filter(e=>!/^(v5-)/.test(e.kind)&&/guard|gate|fence|planter|safety-parapet|balcony-fascia/.test(e.kind));
+ let solids=V.union(parts.filter(e=>!e.kind.endsWith('screen-fin')).sort((a,b)=>Number(b.material!=='white')-Number(a.material!=='white')));metrics.masterParts=solids.length;
+ let fin=parts.filter(e=>e.kind.endsWith('screen-fin')).flatMap(e=>solids.reduce((a,b)=>a.flatMap(x=>V.subtract(x,b)),[e]));let all=[...solids,...fin,...detail].map((e,i)=>({...e,id:'V6-'+(i+1)}));let score=metrics.links*8+Math.min(10,solids.length*.1)-variant*.4;
+ choices.push({...B,modernV6:true,composition:'master-v6-'+s.kind,balconyParts:all,referenceSimilarity:null,optimization:{score,metrics,count:5,variant},referenceNotes:['V6: '+s.name+'؛ نموذج كتلي مؤلف يدوياً، بدون درجة تشابه معتمدة.']});}
+ return choices.sort((a,b)=>b.optimization.score-a.optimization.score);}
+const build=(p,id,want,v=0)=>alternatives(p,id,want)[clamp(v,0,4)];const api={styles,get,prepare,alternatives,build};if(node)module.exports=api;else root.HouseFacadeMasterV6=api;})(globalThis);
