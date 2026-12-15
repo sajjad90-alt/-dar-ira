@@ -1,0 +1,1 @@
+Use the five maps and the generated opening schedule supplied with this project. Preserve camera, openings, doors, parapets, depth, curved ribbons, balconies and the exact plot. Render only the existing geometry in daylight. Use the photo for finishes only. Return one image without text. Do not claim geometric accuracy unless verified.
