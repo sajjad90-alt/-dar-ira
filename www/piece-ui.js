@@ -1,0 +1,31 @@
+'use strict';
+window.DarPieces=(()=>{
+ const D=DarProject156,cache=new Map();
+ function set(key,g){
+  const host=document.getElementById(key+'Pieces');if(!host)return;
+  if(!g){cache.delete(key);host.textContent='اعتمد الواجهة أولاً لعرض أبعادها.';return}
+  if(cache.get(key)===g)return;
+  cache.set(key,g);
+  host.innerHTML='<p>اختر حرفاً من الواجهة أو اضغط على القطعة. الأبعاد بالسم. البرتقالي يبيّن مسافة البداية من يسار الأرض، ومنسوب الأرضي في الأمامي أو حد الشارع في العلوي. خطوط البداية توضيحية.</p><div class="pcPick"><select aria-label="الطابق"></select><select dir="ltr" aria-label="حرف القطعة"></select></div><div class="pcMap"></div><div class="pcPick"><button>السابق</button><button>التالي</button></div><div class="pcPair"></div><div class="pcPick"><button>تكبير الرسم</button><button>حفظ SVG</button><button>PDF القطع</button></div><p role="status"></p>';
+  const [floor,item]=host.querySelectorAll('select'),[prev,next,zoom,save,pdf]=host.querySelectorAll('button'),map=host.querySelector('.pcMap'),pair=host.querySelector('.pcPair'),msg=host.lastChild;
+  host.querySelectorAll('button').forEach(b=>b.type='button');
+  const c=D.catalog(g);let a=c.list[0],list=c.list,diagram='';
+  floor.replaceChildren(new Option('كل الطوابق','*'),...g.levels.map((f,i)=>new Option(['الأرضي','الأول','الثاني'][i]||i,i)));
+  function select(i){
+    a=list[i];if(!a)return;item.value=a.code;
+    prev.disabled=i===0;next.disabled=i===list.length-1;
+    const j=Math.floor(i/8)*8;
+    map.innerHTML=D.overview(c,list.slice(j,j+8),a);
+    diagram=D.pair(c,a);pair.innerHTML=diagram;msg.textContent='';
+  }
+  function filter(code){list=c.list.filter(t=>floor.value==='*'||t.l===+floor.value);item.replaceChildren(...list.map(t=>new Option(t.code+' · '+t.name,t.code)));select(Math.max(0,list.findIndex(t=>t.code===code)))}
+  floor.onchange=()=>filter();item.onchange=()=>select(item.selectedIndex);
+  prev.onclick=()=>select(item.selectedIndex-1);next.onclick=()=>select(item.selectedIndex+1);
+  map.onclick=e=>{let code=e.target.closest('[data-letter]')?.dataset.letter;if(!code)return;let i=list.findIndex(t=>t.code===code);if(i<0){floor.value='*';filter(code)}else select(i)};
+  zoom.onclick=()=>{pair.classList.toggle('zoomed');zoom.textContent=pair.classList.contains('zoomed')?'تصغير الرسم':'تكبير الرسم'};
+  save.onclick=()=>exportFile(new Blob([diagram],{type:'image/svg+xml'}),'Dar-Iraq-'+a.code+'.svg');
+  pdf.onclick=async()=>{pdf.disabled=true;msg.textContent='يجري رسم القطع…';try{await window.exportPieces166(g);msg.textContent='تم إعداد ملف الأبعاد.'}catch(e){msg.textContent=e.message}finally{pdf.disabled=false}};
+  filter()
+ }
+ return {set,clear:()=>['modern159','attached','old','project'].forEach(k=>set(k,null))};
+})();

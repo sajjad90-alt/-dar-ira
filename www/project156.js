@@ -1,17 +1,105 @@
-/* Dar Iraq 156: architectural sheets from approved geometry, never from AI images. cm. */
-(function(root){'use strict';const G=typeof module==='object'?require('./facade-geometry'):root.HouseFacadeGeometry;
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));const num=n=>Number(n).toFixed(1);const txt=(x,y,t,size=20,anchor='start',color='#243b47')=>`<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" fill="${color}">${esc(t)}</text>`;const line=(x,y,X,Y,c='#405863')=>`<path d="M${x} ${y}L${X} ${Y}" stroke="${c}" fill="none" stroke-width="1.3"/>`;const rect=(x,y,w,h,fill='none',stroke='#789099')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}"/>`;const svg=(title,body,foot='الأبعاد بالسنتيمتر • مخطط هندسي معماري، وليس تفصيل تسليح أو تثبيت معتمد')=>`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" font-family="Arial, sans-serif">${rect(0,0,1600,1120,'#fff','#fff')}${txt(1540,50,title,30,'end')}${line(45,70,1555,70)}${body}${line(45,1060,1555,1060)}${txt(1540,1095,foot,19,'end')}</svg>`;
+// V166 • centimetres. Single scene catalog shared by screen, SVG and PDF.
+(function(root){
+'use strict';
+const G=typeof module==='object'?require('./facade-geometry'):root.HouseFacadeGeometry;
 const parts=g=>[...(g.decorativeProjections||[]),...(g.balconyParts||[])];
-function bounds(e){let a=G.triangles(e);if(!a.length)throw Error('Empty solid: '+e.id);return [0,1,2].map(i=>[Math.min(...a.map(p=>p[i])),Math.max(...a.map(p=>p[i]))]);}
-function mesh(e,axes,x,y,w,h){let p=G.triangles(e),b=bounds(e),a=axes[0],c=axes[1],s=Math.min(w/Math.max(1,b[a][1]-b[a][0]),h/Math.max(1,b[c][1]-b[c][0])),X=n=>x+w/2+(n-(b[a][0]+b[a][1])/2)*s,Y=n=>y+h/2-(n-(b[c][0]+b[c][1])/2)*s;let d='';for(let i=0;i<p.length;i+=3)d+='M'+p.slice(i,i+3).map(t=>`${X(t[a]).toFixed(2)} ${Y(t[c]).toFixed(2)}`).join('L')+'Z';return `<path d="${d}" fill="#dbe4e3" fill-opacity=".32" stroke="#46626d" stroke-width=".6"/>`;}
-function sheets(g){let result=[],all=parts(g);for(let f of g.levels){let z=f.z,H=g.floorHeight,top=f.index===g.levels.length-1?Math.max(z+H,...all.map(e=>e.z+e.h)):z+H,items=all.filter(e=>{let b=bounds(e);return b[2][0]<top+.01&&b[2][1]>z+.01;});let sx=Math.min(1160/g.width,680/Math.max(1,top-z)),X=x=>170+x*sx,Y=v=>875-(v-z)*sx;let body=txt(1540,95,'واجهة أمامية هندسية — الفتحات الأصلية والعناصر المسجلة (قد تظهر حواف مخفية)',20,'end');body+=`<defs><clipPath id="floor"><rect x="${X(0)-2}" y="${Y(top)-2}" width="${g.width*sx+4}" height="${(top-z)*sx+4}"/></clipPath></defs><g clip-path="url(#floor)">`;for(let r of f.strips)body+=rect(X(r.x),Y(z+r.height),r.w*sx,r.height*sx,'#f2eee6');for(let o of f.openings)body+=rect(X(o.x),Y(o.z+o.height),o.w*sx,o.height*sx,'#b4d8e8','#19384a');for(let b of f.balconies)body+=rect(X(b.x),Y(f.z),b.w*sx,b.slab*sx,'#c3d3d8');if(f.index===0){for(let a of g.fence.walls)body+=rect(X(a.x),Y(a.height),a.w*sx,a.height*sx,'#ddd7c9');for(let a of g.fence.gates)body+=rect(X(a.x),Y(a.height),a.w*sx,a.height*sx,'#bac4ca','#405863');}for(let e of items){let a=G.outlines(e);let d=a.map(p=>'M'+p.map(t=>`${X(t[0]).toFixed(2)} ${Y(t[1]).toFixed(2)}`).join('L')+'Z').join(' ');body+=`<path d="${d}" fill="#c1aa87" fill-opacity=".14" fill-rule="evenodd" stroke="#79634e" stroke-width=".8"/>`;}body+='</g>';body+=line(X(0),935,X(g.width),935)+line(X(0),921,X(0),949)+line(X(g.width),921,X(g.width),949)+txt((X(0)+X(g.width))/2,924,num(g.width)+' cm',24,'middle')+txt(95,Y(z),'+ '+num(z),18)+txt(95,Y(top),'+ '+num(top),18)+txt(1540,1000,'الأبعاد التفصيلية وإحداثيات العناصر في الجداول التالية — الأصل X=0 عند يسار الأرض، Y=0 عند الشارع، Z=0 عند الأرض',20,'end');result.push({title:'واجهة الطابق '+f.index,svg:svg('E-'+f.index+' | الواجهة الأمامية للطابق '+f.index,body)});
- // Top projection: actual solids intersecting this floor, not a fabricated balcony plan.
- let maxY=Math.min(g.length,Math.max(150,...f.strips.map(r=>r.y+r.thickness),...items.map(e=>e.y+e.d),...f.balconies.map(b=>b.y+b.h)));let k=Math.min(1120/g.width,740/maxY),px=x=>170+x*k,py=y=>160+y*k;body=txt(1540,103,'مسقط أفقي إسقاطي للعناصر في نطاق الطابق (ليس مقطعاً على ارتفاع واحد)',20,'end')+line(px(0),130,px(g.width),130)+txt((px(0)+px(g.width))/2,122,num(g.width)+' cm',20,'middle');for(let r of f.strips){body+=rect(px(r.x),py(r.y),r.w*k,r.thickness*k,'#c6cdce');body+=txt(px(r.x)+4,py(r.y)-4,'Y='+num(r.y),13);}for(let b of f.balconies)body+=rect(px(b.x),py(b.y),b.w*k,b.h*k,'#c5dce5');if(f.index===0){for(let a of [...g.fence.walls,...(g.fence.sides||[])])body+=rect(px(a.x),py(a.y),a.w*k,a.h*k,'#d0cec1');for(let a of g.fence.gates)body+=rect(px(a.x),py(0),a.w*k,5*k,'#536873');}for(let e of items){let a=G.triangles(e),d='';for(let i=0;i<a.length;i+=3)d+='M'+a.slice(i,i+3).map(p=>`${px(p[0]).toFixed(2)} ${py(p[1]).toFixed(2)}`).join('L')+'Z';body+=`<path d="${d}" fill="#beab89" fill-opacity=".13" stroke="#786754" stroke-width=".5"/>`;}body+=txt(1540,1000,'جهة الشارع Y=0 • الجدار رمادي • العناصر المعمارية بني • الشرفة أزرق إن وجدت',20,'end');result.push({title:'مسقط الواجهة '+f.index,svg:svg('P-'+f.index+' | البروزات ومواقعها',body)});
- // Opening schedule and floor datum.
- body=txt(90,120,'ID / TYPE',20)+txt(400,120,'X / Y / Z',20)+txt(880,120,'WIDTH × HEIGHT',20)+txt(1320,120,'ROOM',20);f.openings.forEach((o,i)=>{let y=165+i*42;body+=line(70,y+12,1530,y+12,'#b7c4c6')+txt(90,y,`O${f.index}-${i+1} / ${o.kind}`,20)+txt(400,y,[o.x,o.y,o.z].map(num).join(' / '),20)+txt(880,y,num(o.w)+' × '+num(o.height),20)+txt(1320,y,o.room,20);});result.push({title:'جدول الفتحات '+f.index,svg:svg('O-'+f.index+' | جدول الأبواب والشبابيك',body)});}
- // Wall, balcony and gate coordinates. This includes base geometry, not just decorative parts.
- let base=[];for(let f of g.levels){for(let r of f.strips)base.push([`L${f.index} WALL ${r.room}`,r.x,r.y,f.z,r.w,r.thickness,r.height]);for(let b of f.balconies)base.push([`L${f.index} BALCONY ${b.id}`,b.x,b.y,f.z-b.slab,b.w,b.h,b.slab]);}for(let a of [...g.fence.walls,...(g.fence.sides||[])])base.push(['FENCE',a.x,a.y,0,a.w,a.h,a.height]);for(let a of g.fence.gates)base.push(['GATE '+a.kind,a.x,0,0,a.w,5,a.height]);for(let i=0;i<base.length;i+=20){let body=txt(85,120,'ELEMENT',21)+txt(610,120,'X / Y / Z (cm)',21)+txt(1120,120,'W / D / H (cm)',21);base.slice(i,i+20).forEach((a,j)=>{let y=165+j*42;body+=line(65,y+10,1530,y+10,'#c1cdcf')+txt(85,y,a[0],18)+txt(610,y,a.slice(1,4).map(num).join(' / '),19)+txt(1120,y,a.slice(4).map(num).join(' / '),19);});result.push({title:'جدول الجدران والشرفات والسور '+(i/20+1),svg:svg('B-'+(i/20+1)+' | جدول عناصر البلان والواجهة',body)});}
- // Complete element catalog: exact projected profiles from same mesh, global coordinate bounds. 8 per sheet.
- for(let i=0;i<all.length;i+=8){let body='';all.slice(i,i+8).forEach((e,j)=>{let x=50+(j%2)*760,y=90+Math.floor(j/2)*240,b=bounds(e);body+=rect(x,y,745,228,'#fafcfc')+txt(x+12,y+25,`${i+j+1} | ${e.id} | ${e.kind||e.type}`,16)+txt(x+12,y+47,`X/Y/Z = ${b.map(v=>num(v[0])).join(' / ')} cm`,15)+txt(x+12,y+67,`W/D/H = ${b.map(v=>num(v[1]-v[0])).join(' / ')} cm | ${e.material}`,15)+txt(x+165,y+89,'FRONT',13,'middle')+txt(x+390,y+89,'TOP',13,'middle')+txt(x+600,y+89,'SIDE',13,'middle')+mesh(e,[0,2],x+10,y+96,310,120)+mesh(e,[0,1],x+325,y+96,150,120)+mesh(e,[1,2],x+490,y+96,240,120);});result.push({title:'تفاصيل العناصر '+(i+1)+'–'+Math.min(i+8,all.length),svg:svg('D-'+(i/8+1)+' | تفاصيل العناصر الهندسية — الإسقاطات الثلاثة',body)});}// Numerical profile stations: loft rectangular sections and ribbon centerline + thickness/depth.
- let rows=[];for(let e of all){if(e.shape==='loft')e.rows.forEach((r,j)=>rows.push([e.id,'L'+(j+1),r.map(num).join(' / ')]));if(e.shape==='ribbon')e.points.forEach((r,j)=>rows.push([e.id,'R'+(j+1),[...r,e.band,e.ribbonDepth].map(num).join(' / ')]));}for(let i=0;i<rows.length;i+=40){let body=txt(90,108,'LOFT: Z / Xmin / Xmax / Ymin / Ymax     |     RIBBON: X / Z / Y / band / depth',19);rows.slice(i,i+40).forEach((r,j)=>{let col=Math.floor(j/20),y=155+j%20*43,x=65+col*780;body+=line(x,y+10,x+740,y+10,'#c1cdcf')+txt(x,y,r[0]+' '+r[1],15)+txt(x+230,y,r[2],15);});result.push({title:'إحداثيات المقاطع المنحنية '+(i/40+1),svg:svg('C-'+(i/40+1)+' | محطات تشكيل العناصر الخاصة',body)});}return result;}
-const api={sheets,parts,bounds};if(typeof module==='object')module.exports=api;else root.DarProject156=api;})(globalThis);
+const esc=x=>String(x).replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';'),n=x=>String(Math.round(x*100)/100);
+const blue='#124861',green='#007868',orange='#ae4a15',ink='#183642';
+function bounds(e){const v=G.triangles(e);if(!v.length)throw Error('تعذر قياس '+e.id);return [0,1,2].map(i=>[Math.min(...v.map(p=>p[i])),Math.max(...v.map(p=>p[i]))])}
+function code(i){let a='';for(i++;i;i=Math.floor((i-1)/26))a=String.fromCharCode(65+(i-1)%26)+a;return a}
+function catalog(g){
+ const list=[],H=g.floorHeight||324;
+ function add(e,name,l,base=false){
+   const b=base?[[e.x,e.x+e.w],[e.y,e.y+e.d],[e.z,e.z+e.h]]:bounds(e);
+   if(!b.flat().every(Number.isFinite))throw Error('أبعاد غير صالحة '+(e.id||name));
+   const [x,y,z]=b.map(k=>k[0]),[w,d,h]=b.map(k=>k[1]-k[0]);
+   list.push({e,name,l:Math.min(g.levels.length-1,Math.max(0,l??Math.floor((z+.01)/H))),base,x,y,z,w,d,h,code:code(list.length)})
+ }
+ for(const f of g.levels){
+   for(const r of f.strips||[])add({x:r.x,y:r.y,z:f.z,w:r.w,d:r.thickness||g.fence?.thickness||0,h:r.height||H},'جدار',f.index,true);
+   for(const o of f.openings||[]){const wall=f.strips.find(r=>r.y===o.y&&o.x>=r.x&&o.x<r.x+r.w);add({...o,h:o.height,d:wall?.thickness||0},o.kind==='door'?'فتحة باب':'فتحة شباك',f.index,true)}
+   for(const b of f.balconies||[])add({...b,z:f.z-b.slab,d:b.h,h:b.slab},'بلاطة شرفة',f.index,true)
+ }
+ for(const a of g.fence?.walls||[])add({...a,y:a.y||0,z:0,h:a.height||g.fence.height,d:a.h||g.fence.thickness},'سور',0,true);
+ for(const a of g.fence?.gates||[])add({...a,y:a.y||0,z:0,h:a.height||g.fence.height,d:g.fence.thickness},'فتحة بوابة',0,true);
+ for(const e of parts(g)){
+   if(/plant$|foliage|tree$/.test(e.kind||''))continue;
+   const k=e.kind||e.type||'',name=/guard|rail/.test(k)?'درابزين':/gate/.test(k)?'بوابة':/led|lamp|light/.test(k)?'إنارة':/fin|batten|slat|flute/.test(k)?'شريحة':/frame|ribbon|curve/.test(k)?'إطار':/planter/.test(k)?'حوض':/clad|panel|lining/.test(k)?'كسوة':'قطعة';
+   add(e,name,e.level)
+ }
+ return {g,list,top:Math.max(H*g.levels.length,...list.map(a=>a.z+a.h)),W:g.width};
+}
+const text=(x,y,t,size=21,col=ink,anchor='middle')=>'<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+size+'" text-anchor="'+anchor+'">'+esc(t)+'</text>';
+const line=(x,y,X,Y,col=blue,w=1.6,dash='')=>'<path d="M'+x+' '+y+'L'+X+' '+Y+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'"/>';
+const rect=(x,y,w,h,c,s='none',sw=1)=>'<rect x="'+x+'" y="'+y+'" width="'+Math.max(0,w)+'" height="'+Math.max(0,h)+'" fill="'+c+'" stroke="'+s+'" stroke-width="'+sw+'"/>';
+const svg=(w,h,b)=>'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" direction="ltr" font-family="Arial,DejaVu Sans,sans-serif">'+rect(0,0,w,h,'#fff')+b+'</svg>';
+function dim(x,y,X,Y,t,col){
+ const vertical=x===X,len=vertical?Math.abs(Y-y):Math.abs(X-x);
+ return '<g transform="translate('+x+' '+y+') rotate('+(vertical?-90:0)+')">'+line(0,0,len,0,col,1.8)+[0,len].map(a=>line(a-5,6,a+5,-6,col,2.3)).join('')+text(len/2,-9,t,22,col)+'</g>'
+}
+// Orthographic silhouettes. Union of consistent-winding projected triangles preserves voids and real curves.
+function shape(a,top,x,y,w,h,color,stroke){
+ const {e}=a;
+ if(a.base||!e.shape||e.shape==='box')return rect(x,y,w,h,color,stroke,1.6);
+ const verts=G.triangles(e),pt=p=>[x+w*(p[0]-a.x)/(a.w||1),y+h*(1-(top?(p[1]-a.y)/(a.d||1):(p[2]-a.z)/(a.h||1)))];
+ let path='';
+ for(let i=0;i<verts.length;i+=3){let [A,B,C]=verts.slice(i,i+3).map(pt),s=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]);if(Math.abs(s)<.00001)continue;if(s<0)[B,C]=[C,B];path+='M'+[A,B,C].map(q=>q.map(n).join(' ')).join('L')+'Z'}
+ return '<path d="'+path+'" fill="'+color+'"/>'
+}
+function view(a,top){
+ const h=top?a.d:a.h,k=Math.min(312/Math.max(.1,a.w),152/Math.max(.1,h)),W=Math.max(2,a.w*k),H=Math.max(2,h*k);
+ const x=285-W/2,y=172-H/2,X=x+W,Y=y+H,c=top?green:blue;
+ // Orange offset dimensions have a break mark. The component is drawn to its own scale.
+ let out=text(280,30,a.code+'   '+(top?'مسقط علوي':'واجهة أمامية'),23,c);
+ out+=shape(a,top,x,y,W,H,top?'#5bb7a9':'#83b3d0',c);
+ out+=line(x,y,x,64,c,1)+line(X,y,X,64,c,1)+dim(x,70,X,70,n(a.w),c);
+ out+=line(X,y,496,y,c,1)+line(X,Y,496,Y,c,1)+dim(489,Y,489,y,n(h),c);
+ out+=line(77,275,77,315,orange,2)+line(x,Y,x,310,orange,1,'4 3')+dim(77,301,x,301,n(a.x),orange)+text(80,332,'يسار',17,orange,'start');
+ out+=line(17,319,83,319,orange,1.5)+line(54,Y,x,Y,orange,1,'4 3')+dim(54,319,54,Y,n(top?a.y:a.z),orange);
+ out+=text(315,329,top?'حد الشارع':'منسوب الأرضي',18,orange);
+ return out
+}
+function locator(c,a,x,y,w,h,click=false){
+ const k=Math.min(w/c.W,h/c.top),X=x+(w-c.W*k)/2,Y=y+(h+c.top*k)/2;
+ const box=(t,hi)=>{let px=X+t.x*k,py=Y-(t.z+t.h)*k,pw=Math.max(1,t.w*k),ph=Math.max(1,t.h*k);
+ return '<g data-letter="'+t.code+'">'+rect(px,py,pw,ph,hi?'#f49346':t.name.startsWith('فتحة')?'#91a9b9':t.base?'#ecf1f4':'#c7d6db',hi?'#a13b09':'#879ca3',hi?2:.55)+'</g>'};
+ const key=[x,y,w,h].join(',');
+ const locators=c.locators||(c.locators=new Map());
+ let body=locators.get(key);
+ if(!body){
+ body=c.list.filter(t=>t.base).map(t=>box(t,false)).join('');
+ body+=c.list.filter(t=>!t.base).sort((a,b)=>b.y-a.y).map(t=>box(t,false)).join('');
+ locators.set(key,body);
+ }
+ if(a){let cx=X+(a.x+a.w/2)*k,cy=Y-(a.z+a.h/2)*k;body+=box(a,true)+line(cx,cy,x+w+17,cy,orange,2)+text(x+w+23,cy+7,a.code,20,orange,'start')}
+ return body+line(X,Y,X+c.W*k,Y,ink,2);
+}
+function strip(c,a){
+ return '<g data-code="'+a.code+'"><title>'+esc(a.e.id||a.name)+' | '+a.code+'</title>'+text(143,30,a.name+'   '+a.code,23,ink)+locator(c,a,20,55,232,230)+text(143,324,'الموقع',19)+
+ '<g transform="translate(321 0)">'+view(a,false)+'</g><g transform="translate(900 0)">'+view(a,true)+'</g></g>'
+}
+const pair=(c,a)=>svg(600,960,'<g transform="translate(150 0) scale(.82)">'+text(145,32,a.name+'   '+a.code+'   •   سم',26)+locator(c,a,0,48,270,220)+'</g><g transform="translate(20 242)">'+view(a,false)+'</g><g transform="translate(20 595)">'+view(a,true)+'</g>');
+function overview(c,items,active){
+ let k=Math.min(860/c.W,670/c.top),X=570-c.W*k/2,Y=390+c.top*k/2;
+ let out=locator(c,null,140,55,860,670,true)+dim(X,42,X+c.W*k,42,n(c.W),blue)+dim(137,Y,137,Y-c.top*k,n(c.top),blue);
+ const sides=[[],[]];
+ for(const a of items)sides[a.x+a.w/2<c.W/2?0:1].push(a);
+ for(let [side,arr] of sides.entries())arr.sort((a,b)=>b.z+b.h/2-a.z-a.h/2).forEach((a,i)=>{
+   let x=X+(a.x+a.w/2)*k,y=Y-(a.z+a.h/2)*k,tx=side?1070:50,ty=76+(i+.5)*622/arr.length,col=a===active?orange:blue;
+   out+='<g data-letter="'+a.code+'">'+line(x,y,tx,ty,col,2)+'<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+col+'"/>'+rect(tx-40,ty-19,80,38,col)+text(tx,ty+8,a.code,24,'#fff')+'</g>';
+ });
+ return svg(1140,780,out)
+}
+function sheets(g){
+ const c=catalog(g),result=[];
+ for(let i=0;i<c.list.length;i+=3){
+   const arr=c.list.slice(i,i+3);
+   let b=text(1450,37,'دار العراق   /   أبعاد الواجهة بالسنتمتر',25,ink,'end')+text(36,36,'من اليسار ومنسوب الأرضي وحد الشارع',21,orange,'start');
+   for(let [j,a] of arr.entries())b+=line(24,54+346*j,1476,54+346*j,'#ccdade')+'<g transform="translate(0 '+(58+346*j)+')">'+strip(c,a)+'</g>';
+   result.push({id:'pieces-'+i,title:arr.map(t=>t.code).join(' · '),level:arr[0].l,svg:svg(1500,1100,b)})
+ }
+ return result
+}
+const api={sheets,parts,bounds,code,catalog,pair,overview};
+if(typeof module==='object')module.exports=api;else root.DarProject156=root.HouseFacadeDims=api;
+})(globalThis);

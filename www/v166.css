@@ -1,0 +1,7 @@
+.pieceFold,.iraqBrief{margin:12px 0;background:#f1f7f6;border:1px solid #adcac5;border-radius:14px;padding:12px;color:#163942}
+.pieceFold summary,.iraqBrief summary{color:#095b54;font-weight:700;cursor:pointer;padding:6px}
+.pcPick{display:flex;gap:5px;margin:8px 0;flex-wrap:wrap}.pcPick>*{flex:1 1 80px;min-width:0;font-size:14px;padding:8px}
+.pcMap,.pcPair{overflow:auto;max-width:100%;background:white;border-radius:8px;direction:ltr}
+.pcMap svg,.pcPair svg{display:block;width:100%;height:auto;margin:auto;max-width:650px}.pcMap [data-letter]{cursor:pointer}
+.pcPair.zoomed svg{min-width:650px}.iraqBrief a{color:#075753;text-decoration:underline}.iraqBrief p{line-height:1.65}.iraqBrief[hidden]{display:none}
+#iqSources{max-height:265px;overflow:auto}.iraqBrief ul{padding-inline-start:20px}.iraqBrief li{margin:10px 0;font-size:14px;line-height:1.7}
