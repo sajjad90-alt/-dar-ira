@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),D=require('../www/project156'),E=require('../www/engine'),L=require('../www/layers169');
+const p=E.generate({width:750,length:2000,floors:2,beds:1,garage:true}).plans[0];
+const g=L.alternatives(p,'v9-7457','both',{},169)[0],before=JSON.stringify(g);
+const photo={aspect:.83,bounds:[.05,.27,.95,.85],pieces:{},src:'data:image/jpeg;base64,AAAA',small:'data:image/jpeg;base64,BBBB'};
+const c=D.catalog(g,photo),a=c.list[0],first=D.pair(c,a);
+assert(first.includes(photo.small));
+assert(D.overview(c,c.list.slice(0,8),a).includes(photo.src));
+photo.pieces.A=[.2,.3,.4,.6];
+assert.notEqual(first,D.pair(c,a));
+assert(D.sheets(g,photo).every(s=>s.svg.includes(photo.small)));
+assert(!D.pair(D.catalog(g),a).includes('<image'));
+assert.equal(JSON.stringify(g),before);
+console.log('Photo overlays, per-piece position, sheet and geometry checks passed');

@@ -7,7 +7,7 @@ const esc=x=>String(x).replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';'),n=x=>Stri
 const blue='#124861',green='#007868',orange='#ae4a15',ink='#183642';
 function bounds(e){const v=G.triangles(e);if(!v.length)throw Error('تعذر قياس '+e.id);return [0,1,2].map(i=>[Math.min(...v.map(p=>p[i])),Math.max(...v.map(p=>p[i]))])}
 function code(i){let a='';for(i++;i;i=Math.floor((i-1)/26))a=String.fromCharCode(65+(i-1)%26)+a;return a}
-function catalog(g){
+function catalog(g,photo=null){
  const list=[],H=g.floorHeight||324;
  function add(e,name,l,base=false){
    const b=base?[[e.x,e.x+e.w],[e.y,e.y+e.d],[e.z,e.z+e.h]]:bounds(e);
@@ -27,7 +27,7 @@ function catalog(g){
    const k=e.kind||e.type||'',name=/guard|rail/.test(k)?'درابزين':/gate/.test(k)?'بوابة':/led|lamp|light/.test(k)?'إنارة':/fin|batten|slat|flute/.test(k)?'شريحة':/frame|ribbon|curve/.test(k)?'إطار':/planter/.test(k)?'حوض':/clad|panel|lining/.test(k)?'كسوة':'قطعة';
    add(e,name,e.level)
  }
- return {g,list,top:Math.max(H*g.levels.length,...list.map(a=>a.z+a.h)),W:g.width};
+ return {g,photo,list,top:Math.max(H*g.levels.length,...list.map(a=>a.z+a.h)),W:g.width};
 }
 const text=(x,y,t,size=21,col=ink,anchor='middle')=>'<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+size+'" text-anchor="'+anchor+'">'+esc(t)+'</text>';
 const line=(x,y,X,Y,col=blue,w=1.6,dash='')=>'<path d="M'+x+' '+y+'L'+X+' '+Y+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'"/>';
@@ -50,6 +50,49 @@ function label167(cx,cy,w,h,label,color,size=21){
  const rot=h>w*1.35&&h>label.length*size*.58;
  const fs=Math.min(size,Math.max(size>30?32:15,Math.max(w,rot?h:0)/(label.length*.6)));
  return '<g pointer-events="none" transform="translate('+cx+' '+cy+') rotate('+(rot?-90:0)+')" font-weight="700" stroke="#fff" stroke-width="4.5" stroke-linejoin="round" paint-order="stroke">'+text(0,fs*.34,label,fs,color)+'</g>'
+}
+// The render supplies pixels only. Coordinates below are fractions of the original image.
+function photoFrame(c,x,y,w,h,full=false){
+ const p=c.photo,b=p.bounds,ar=p.aspect;
+ const margin=.035,L=full?0:Math.max(0,b[0]-margin),T=full?0:Math.max(0,b[1]-margin);
+ const R=full?1:Math.min(1,b[2]+margin),B=full?1:Math.min(1,b[3]+margin);
+ const H=Math.min(w/((R-L)*ar),h/(B-T)),W=H*ar;
+ const X=x+(w-W*(R-L))/2-L*W,Y=y+(h-H*(B-T))/2-T*H;
+ const pt=(u,v)=>[X+W*u,Y+H*v];
+ const pos=a=>{
+  const r=p.pieces[a.code]||[b[0]+a.x/c.W*(b[2]-b[0]),b[3]-(a.z+a.h)/c.top*(b[3]-b[1]),b[0]+(a.x+a.w)/c.W*(b[2]-b[0]),b[3]-a.z/c.top*(b[3]-b[1])];
+  return [...pt(r[0],r[1]),Math.max(1,W*(r[2]-r[0])),Math.max(1,H*(r[3]-r[1]))]
+ };
+ const image='<svg x="'+(X+L*W)+'" y="'+(Y+T*H)+'" width="'+(R-L)*W+'" height="'+(B-T)*H+'" overflow="hidden"><image href="'+(full?p.src:p.small)+'" x="'+(-L*W)+'" y="'+(-T*H)+'" width="'+W+'" height="'+H+'"/></svg>';
+ return {image,pos,pt,X,Y,W,H}
+}
+function photoLabel(c,a,f,size){
+ const [x,y,w,h]=f.pos(a),label=n(a.w)+' × '+n(a.h);
+ const cx=Math.max(f.X+size*2,Math.min(f.X+f.W-size*2,x+w/2));
+ return '<g data-letter="'+a.code+'" data-in-place="'+a.code+'">'+shape(a,false,x,y,w,h,'#ffae4e55','#ffad35')+rect(x,y,w,h,'none','#ffad35',2.5)+label167(cx,y+h/2,w,h,label,'#502200',size)+'</g>'
+}
+function photoOverview(c,items,active){
+ const f=photoFrame(c,96,55,948,670,true),b=c.photo.bounds,[l,t]=f.pt(b[0],b[1]),[r,d]=f.pt(b[2],b[3]);
+ const left=f.X-72,width=f.W+144;
+ let out=f.image+'<g stroke="#fff" stroke-width="4" paint-order="stroke">'+dim(l,39,r,39,n(c.W),blue)+dim(f.X-18,d,f.X-18,t,n(c.top),blue)+'</g>';
+ for(const a of [...c.list].sort((a,b)=>b.w*b.h-a.w*a.h)){
+  out+='<g data-letter="'+a.code+'">'+rect(...f.pos(a),'transparent')+'</g>'
+ }
+ const occupied=[];
+ for(const a of [active,...items.filter(a=>a!==active)]){
+   if(!a)continue;
+   const [x,y,w,h]=f.pos(a);
+   if(a!==active&&(w<145||h<38||occupied.some(b=>x<b.x+b.w&&x+w>b.x&&y<b.y+b.h&&y+h>b.y)))continue;
+   occupied.push({x,y,w,h});
+   if(a!==active)out+=label167(x+w/2,y+h/2,w,h,n(a.w)+' × '+n(a.h),blue,23);
+ }
+ if(active)out+='<g pointer-events="none">'+photoLabel(c,active,f,34)+'</g>'+text(570,769,active.code+'    '+n(active.w)+' × '+n(active.h)+' × '+n(active.d)+' cm',29,orange);
+ return svg(width,792,'<g transform="translate('+(-left)+' 0)">'+out+'</g>')
+}
+function location(c,a,x,y,w,h,size){
+ if(!c.photo)return locator(c,null,x,y,w,h)+insitu(c,a,x,y,w,h,size);
+ const f=photoFrame(c,x,y,w,h);
+ return f.image+photoLabel(c,a,f,size)
 }
 function insitu(c,a,x,y,w,h,size){
  let k=Math.min(w/c.W,h/c.top),px=x+(w-c.W*k)/2+a.x*k,py=y+(h+c.top*k)/2-(a.z+a.h)*k,pw=Math.max(2,a.w*k),ph=Math.max(2,a.h*k);
@@ -112,11 +155,12 @@ function iso167(a){
  label167(152,153,245,45,n(a.w)+' × '+n(a.h)+' × '+n(a.d),blue,21)+text(152,280,title+'  '+n(a.d)+' سم',21,green)+text(152,322,'عرض × ارتفاع × عمق',18,ink)
 }
 function strip(c,a){
- return '<g data-code="'+a.code+'"><title>'+esc(a.e.id||a.name)+' | '+a.code+'</title>'+text(210,29,a.name+'   '+a.code,23,ink)+locator(c,null,33,54,354,238)+insitu(c,a,33,54,354,238,20)+text(210,326,'العرض × الارتفاع',19,orange)+
+ return '<g data-code="'+a.code+'"><title>'+esc(a.e.id||a.name)+' | '+a.code+'</title>'+text(210,29,a.name+'   '+a.code,23,ink)+location(c,a,33,54,354,238,20)+text(210,326,'العرض × الارتفاع',19,orange)+
  '<g transform="translate(407 0)">'+iso167(a)+'</g><g transform="translate(720 0)">'+view(a,false)+'</g><g transform="translate(1256 0)">'+view(a,true)+'</g></g>'
 }
-const pair=(c,a)=>svg(1110,768,text(555,32,a.name+'   '+a.code+'   •   سم',26)+locator(c,null,55,67,434,277)+insitu(c,a,55,67,434,277,25)+text(272,379,'العرض × الارتفاع',23,orange)+'<g transform="translate(108 400) scale(1.08)">'+iso167(a)+'</g>'+line(535,48,535,741,'#d9e2e4')+'<g transform="translate(551 48)">'+view(a,false)+'</g><g transform="translate(551 415)">'+view(a,true)+'</g>');
+const pair=(c,a)=>svg(1110,768,text(555,32,a.name+'   '+a.code+'   •   سم',26)+location(c,a,55,67,434,277,25)+text(272,379,'العرض × الارتفاع',23,orange)+'<g transform="translate(108 400) scale(1.08)">'+iso167(a)+'</g>'+line(535,48,535,741,'#d9e2e4')+'<g transform="translate(551 48)">'+view(a,false)+'</g><g transform="translate(551 415)">'+view(a,true)+'</g>');
 function overview(c,items,active){
+ if(c.photo)return photoOverview(c,items,active);
  const k=Math.min(860/c.W,670/c.top),X=570-c.W*k/2,Y=390+c.top*k/2;
  let out=locator(c,null,140,55,860,670,true)+dim(X,42,X+c.W*k,42,n(c.W),blue)+dim(129,Y,129,Y-c.top*k,n(c.top),blue);
  const occupied=[];
@@ -130,13 +174,14 @@ function overview(c,items,active){
  if(active)out+=insitu(c,active,140,55,860,670,43)+text(570,768,active.code+'    '+n(active.w)+' × '+n(active.h)+' × '+n(active.d)+' cm',29,orange);
  return svg(1140,792,out)
 }
-function sheets(g){
- const c=catalog(g),result=[];
+function sheets(g,photo=null){
+ const c=catalog(g,photo),result=[];
  for(let i=0;i<c.list.length;i+=3){
    const arr=c.list.slice(i,i+3);
-   let b=text(1750,37,'دار العراق   /   أبعاد الواجهة بالسنتمتر',25,ink,'end')+text(36,36,'البداية من اليسار ومنسوب الأرضي وحد الشارع',21,orange,'start');
+   function draw(){let b=text(1750,37,'دار العراق   /   أبعاد الواجهة بالسنتمتر',25,ink,'end')+text(36,36,'البداية من اليسار ومنسوب الأرضي وحد الشارع',21,orange,'start');
    for(let [j,a] of arr.entries())b+=line(24,54+346*j,1776,54+346*j,'#ccdade')+'<g transform="translate(0 '+(58+346*j)+')">'+strip(c,a)+'</g>';
-   result.push({id:'pieces-'+i,title:arr.map(t=>t.code).join(' · '),level:arr[0].l,svg:svg(1800,1100,b)})
+   return svg(1800,1100,b)}
+   result.push({id:'pieces-'+i,title:arr.map(t=>t.code).join(' · '),level:arr[0].l,get svg(){return draw()}})
  }
  return result
 }

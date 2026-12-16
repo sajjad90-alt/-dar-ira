@@ -3,7 +3,7 @@
 const U=typeof module==='object'?require('./facade-upgrade'):root.HouseFacadeUpgrade;
 const G=typeof module!=='undefined'&&module.exports?require('./facade-geometry'):root.HouseFacadeGeometry;
 const names=['نمط عراقي معاصر: حجر + خشب + جرانيت + إطارات بارزة','كتل غير متناظرة','إطارات مدورة','مشربيات وشرائح','خطوط أفقية'];
-const palette={leaf:'#41613a',leaflight:'#83944b',led:'#ffd998',travertine:'#d9c6aa',white:'#ece9e2',gray:'#555a5d',wood:'#9b6b43',dark:'#34393b',porcelain:'#b9ada0',granite:'#50565a',concrete:'#b4b2a9',glass:'#85a8bb',foam:'#f5efe3',marble:'#f2f0ec',blackgranite:'#25292c',brick:'#c8ad82'};
+const palette={beige:'#d9c8ad',lightgray:'#dcd8d0',stone:'#b9a384',leaf:'#41613a',leaflight:'#83944b',led:'#ffd998',travertine:'#d9c6aa',white:'#ece9e2',gray:'#555a5d',wood:'#9b6b43',dark:'#34393b',porcelain:'#b9ada0',granite:'#50565a',concrete:'#b4b2a9',glass:'#85a8bb',foam:'#f5efe3',marble:'#f2f0ec',blackgranite:'#25292c',brick:'#c8ad82'};
 
 /* Reference style (client photos): stone-clad volumes, granite slab-edge bands, vertical HPL wood panel with fins, glass balcony, white render.
    Materials follow the frontage: S (<=6 m) white render + travertine + wood; M (<=8.5 m) travertine + grey granite + wood; L white marble + black granite + wood. */

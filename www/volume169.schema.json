@@ -232,6 +232,15 @@
         ],
         "additionalProperties": false
       }
+    },
+    "wallMaterial": {
+      "type": "string"
+    },
+    "fenceMaterials": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
   },
   "required": [
