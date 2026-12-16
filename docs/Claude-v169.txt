@@ -1,0 +1,1 @@
+Read README-169.txt, www/layers169.js and www/volume169.schema.json. Keep all 20 profiles and V9 fallback. Preserve plan geometry and approval checks, and run npm test after changes.

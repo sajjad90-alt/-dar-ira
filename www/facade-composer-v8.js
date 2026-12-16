@@ -415,12 +415,12 @@
     return {plan, notes};
   }
 
-  function prepare(p, id, mode = 'reference', allow = false) {
+  function prepare(p, id, mode = 'reference', allow = false, preserveDepth = false) {
     const s = get(id);
     let q;
     try { q = H47.prepare(p, 'v47-7453', mode, allow); } catch (e) { q = {plan: clone(p), source: JSON.stringify(p), changed: false, notes: [], want: mode === 'wall' ? 'none' : 'both'}; }
     q = {...q, notes: [...(q.notes || [])]};
-    if (allow && mode !== 'wall') { const u = unifyFront(p, q); if (u.notes.length) { q.plan = u.plan; q.notes.push(...u.notes); } }
+    if (!preserveDepth && allow && mode !== 'wall') { const u = unifyFront(p, q); if (u.notes.length) { q.plan = u.plan; q.notes.push(...u.notes); } }
     q.changed = JSON.stringify(q.plan) !== JSON.stringify(p);
     if (!allow && q.changed) { q.plan = clone(p); q.changed = false; q.notes = []; }
     return {...q, style: s.id, v8: true};

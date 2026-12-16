@@ -1,0 +1,258 @@
+{
+  "type": "object",
+  "properties": {
+    "unit": {
+      "const": "cm"
+    },
+    "reference": {
+      "enum": [
+        "7452",
+        "7453",
+        "7454",
+        "7455",
+        "7456",
+        "7457",
+        "7458",
+        "7459",
+        "7460",
+        "7461",
+        "7462",
+        "7463",
+        "7464",
+        "7465",
+        "7466",
+        "7467",
+        "7468",
+        "7469",
+        "7470",
+        "7471"
+      ]
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "variant": {
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "feature": {
+      "type": "string",
+      "minLength": 1
+    },
+    "floors": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "widthCm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "lengthCm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "floorHeightCm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "windowAreaRatio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "glazingRatio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Gross glazed opening area / rectangular street elevation excluding parapet, frames not deducted."
+    },
+    "balconies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "floor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "x": {
+            "type": "number",
+            "minimum": 0
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "projectionCm": {
+            "type": "number",
+            "minimum": 0
+          },
+          "recessCm": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "floor",
+          "x",
+          "width",
+          "projectionCm",
+          "recessCm"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "planes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "minLength": 1
+          },
+          "floor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "x": {
+            "type": "number",
+            "minimum": 0
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "face": {
+            "type": "number",
+            "minimum": 0
+          },
+          "wall": {
+            "type": "number",
+            "minimum": 0
+          },
+          "recessCm": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "role",
+          "floor",
+          "x",
+          "width",
+          "face",
+          "wall",
+          "recessCm"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "x": {
+            "type": "number",
+            "minimum": 0
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0
+          },
+          "z": {
+            "type": "number",
+            "minimum": 0
+          },
+          "w": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "d": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "h": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "material": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "x",
+          "y",
+          "z",
+          "w",
+          "d",
+          "h",
+          "material"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "levels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "floor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "floor",
+          "materials"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "unit",
+    "reference",
+    "seed",
+    "variant",
+    "feature",
+    "floors",
+    "widthCm",
+    "lengthCm",
+    "floorHeightCm",
+    "windowAreaRatio",
+    "glazingRatio",
+    "balconies",
+    "planes",
+    "blocks",
+    "levels"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dar Iraq V169 | street facade",
+  "description": "x right from left plot edge, y inward from street, z up from grade. w,d,h are extents along x,y,z. Zero-based floors. Blocks supplement the approved plan."
+}

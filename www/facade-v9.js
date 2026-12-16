@@ -12,8 +12,8 @@ const profiles={
 };
 const styles=C.styles.map(s=>({...s,id:'v9-'+s.ref,name:'V9 · '+({7453:'إطار وشرائح خشبية',7460:'بوابة ومحور حجري',7463:'صندوق الترافرتين'}[s.ref]||C.FAMILY[s.family])}));
 const get=id=>{let s=styles.find(x=>x.id===id);if(!s)throw Error('مرجع غير معروف');return s};
-function prepare(p,id,mode,allow,scope){
- const s=get(id),q=C.prepare(p,'v8-'+s.ref,mode,allow&&scope!=='openings');
+function prepare(p,id,mode,allow,scope,preserveDepth=false){
+ const s=get(id),q=C.prepare(p,'v8-'+s.ref,mode,allow&&scope!=='openings',preserveDepth);
  if(allow&&scope==='openings'){
    if(mode==='wall'&&C.context(p).walk.length)throw Error('إزالة الشرفات تحتاج صلاحية تعديل البلان.');
    const studio=node?require('./facade-studio'):root.HouseFacadeStudio;

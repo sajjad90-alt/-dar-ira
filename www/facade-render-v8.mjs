@@ -156,6 +156,11 @@ function sky(scene) {
 
 function frame(view, box, aspect) {
   const size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+  if(view==='ortho'){
+    const h=Math.max((size.x+1)/aspect,size.y+1)/2;
+    const ortho=new THREE.OrthographicCamera(-h*aspect,h*aspect,h,-h,.1,400);
+    ortho.position.set(ctr.x,ctr.y,box.max.z+30);ortho.lookAt(ctr);return ortho;
+  }
   const cam = new THREE.PerspectiveCamera(view === 'aerial' ? 30 : 26, aspect, .1, 400);
   const top = box.max.y + .6, bottom = -.6, Hf = top - bottom, Wf = size.x + 2.4;
   const fovV = THREE.MathUtils.degToRad(cam.fov), fovH = 2 * Math.atan(Math.tan(fovV / 2) * aspect);
@@ -192,9 +197,16 @@ export async function render(plan, g, {view = 'front', width = 1600, height = 12
   const scene = new THREE.Scene(); sky(scene);
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .3;
   const mats = materials(), ownPlants = (g.balconyParts || []).some(e => /^v8-plant/.test(e.kind));
+  if(g.spec169)mats.concrete.color.set(0x9b9b99);
   const bld = meshes(src, mats, {ownPlants}); scene.add(bld); if (ownPlants) scene.add(foliage(g, mats)); scene.add(site(g, mats, {context, view}));
   const box = new THREE.Box3().setFromObject(bld), ctr = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
   scene.add(new THREE.HemisphereLight(0xd6e6ff, 0xb59f80, .5));
+  if(g.spec169)for(const b of g.spec169.blocks.filter(e=>e.kind==='v8-downlight-led').slice(0,9)){
+    const spot=new THREE.SpotLight(0xffdda9,9,3.5,.65,.6);
+    spot.position.set((b.x+b.w/2)*.01,b.z*.01-.02,-(b.y+b.d/2)*.01);
+    spot.target.position.copy(spot.position);spot.target.position.y-=2;
+    scene.add(spot,spot.target);
+  }
   const sun = new THREE.DirectionalLight(0xfff1dc, 3.7); const sd = Math.max(size.x, size.y, 12);
   sun.position.set(ctr.x - sd * 1.05, ctr.y + sd * 1.1, ctr.z + sd * .78); sun.target.position.copy(ctr); scene.add(sun, sun.target);
   sun.castShadow = true; const sm = quality === 'high' ? 4096 : 2048; sun.shadow.mapSize.set(sm, sm);
@@ -213,7 +225,7 @@ let active = null;
 export async function preview(container, plan, g, view = 'front') {
   active?.dispose(); active = null; container.innerHTML = '';
   const w = Math.min(1600, Math.max(640, container.clientWidth * (globalThis.devicePixelRatio || 1))), h = Math.round(w * .75);
-  const r = await render(plan, g, {view: view === 'iso' ? 'aerial' : view === 'center' ? 'front' : view, width: w, height: h, quality: (globalThis.innerWidth || 1000) < 700 ? 'phone' : 'high'});
+  const r = await render(plan, g, {view: g.spec169 ? ({front:'ortho',center:'front',iso:'persp'}[view]||'front') : view === 'iso' ? 'aerial' : view === 'center' ? 'front' : view, width: w, height: h, quality: (globalThis.innerWidth || 1000) < 700 ? 'phone' : 'high'});
   r.canvas.style.width = '100%'; r.canvas.style.height = 'auto'; container.append(r.canvas); active = r; return r;
 }
 export function dispose() { active?.dispose(); active = null; }

@@ -1,0 +1,252 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> iraqi-house-designer@1.6.9 test
+> node tests/layers169.test.cjs && node tests/edit168.test.cjs && node tests/assistant167.test.cjs && node tests/project-v166.test.cjs && node tests/worker-v9.test.mjs && node tests/facade-v9.test.cjs && node tests/facade-v8.test.cjs && node tests/facade-v47.test.cjs && node tests/facade-modern159.test.cjs && node tests/project-v156.test.cjs && node tests/facade-v154.test.cjs && node tests/facade-v153.test.cjs && node tests/facade-v148.test.cjs && node tests/engine.test.cjs && node tests/design.test.cjs && node tests/free.test.cjs && node tests/smart.test.cjs && node tests/floors-v09.test.cjs && node tests/vertical-v10.test.cjs
+
+360 layered facade designs passed
+V168 wall, split, door, window, delete, rename, stair and drawing tests { tested: 28, moved: 462, blocked: 48 }
+V167 passed command, approval, floor, opening and dimension tests 121
+{ verifiedLibrary: 1864, variants: 160, panels: 303, pieces: 53191 }
+V9 gateway mock checks passed. No external requests.
+{ plans: 27, count: 8100, curves: 1620, fail: 0 }
+{"plans":30,"builds":4000,"styles":8,"skips":[],"similarityMeasured":false}
+{"cases":40,"variants":200,"locked":40,"parts":28525,"sheets":2160,"similarityMeasured":false,"browserTested":false}
+{"cases":360,"parts":48598,"unavailable":0,"referenceWarnings":280,"similarityMeasured":false}
+width 600 cases 260
+width 750 cases 520
+width 750 cases 780
+{"count":780,"parts":135427,"centerCamera":[375,-1826.5499655076733,160],"distance":1826.5499655076733}
+500 2 130 cases
+600 2 130 cases
+750 3 130 cases
+1000 3 130 cases
+1200 3 130 cases
+750 1 130 cases
+{"cases":780,"styles":26,"wallElements":17680,"roofPanels":12947,"issues":[]}
+500 2 template-HYBRID 5/5
+500 2 template-S 5/5
+500 2 template-BOX 5/5
+500 2 template-STEP 5/5
+500 2 mix 5/5
+500 2 approved 5/5
+500 2 soft 5/5
+500 2 ring 5/5
+500 2 box 5/5
+500 2 ribbon 5/5
+500 2 vertical 5/5
+500 2 neo 5/5
+500 2 brick 5/5
+500 2 fold 5/5
+500 2 refneo152 5/5
+500 2 refstone152 5/5
+500 2 refmono152 5/5
+500 2 refinterlock 5/5
+500 2 refwhite 5/5
+500 2 refwood 5/5
+500 2 refterrace 5/5
+500 2 refnight 5/5
+500 2 refclassic 5/5
+500 2 refblue 5/5
+500 2 reftwin 5/5
+500 2 refcurve 5/5
+600 2 template-HYBRID 5/5
+600 2 template-S 5/5
+600 2 template-BOX 5/5
+600 2 template-STEP 5/5
+600 2 mix 5/5
+600 2 approved 5/5
+600 2 soft 5/5
+600 2 ring 5/5
+600 2 box 5/5
+600 2 ribbon 5/5
+600 2 vertical 5/5
+600 2 neo 5/5
+600 2 brick 5/5
+600 2 fold 5/5
+600 2 refneo152 5/5
+600 2 refstone152 5/5
+600 2 refmono152 5/5
+600 2 refinterlock 5/5
+600 2 refwhite 5/5
+600 2 refwood 5/5
+600 2 refterrace 5/5
+600 2 refnight 5/5
+600 2 refclassic 5/5
+600 2 refblue 5/5
+600 2 reftwin 5/5
+600 2 refcurve 5/5
+750 3 template-HYBRID 5/5
+750 3 template-S 5/5
+750 3 template-BOX 5/5
+750 3 template-STEP 5/5
+750 3 mix 5/5
+750 3 approved 5/5
+750 3 soft 5/5
+750 3 ring 5/5
+750 3 box 5/5
+750 3 ribbon 5/5
+750 3 vertical 5/5
+750 3 neo 5/5
+750 3 brick 5/5
+750 3 fold 5/5
+750 3 refneo152 5/5
+750 3 refstone152 5/5
+750 3 refmono152 5/5
+750 3 refinterlock 5/5
+750 3 refwhite 5/5
+750 3 refwood 5/5
+750 3 refterrace 5/5
+750 3 refnight 5/5
+750 3 refclassic 5/5
+750 3 refblue 5/5
+750 3 reftwin 5/5
+750 3 refcurve 5/5
+1000 3 template-HYBRID 5/5
+1000 3 template-S 5/5
+1000 3 template-BOX 5/5
+1000 3 template-STEP 5/5
+1000 3 mix 5/5
+1000 3 approved 5/5
+1000 3 soft 5/5
+1000 3 ring 5/5
+1000 3 box 5/5
+1000 3 ribbon 5/5
+1000 3 vertical 5/5
+1000 3 neo 5/5
+1000 3 brick 5/5
+1000 3 fold 5/5
+1000 3 refneo152 5/5
+1000 3 refstone152 5/5
+1000 3 refmono152 5/5
+1000 3 refinterlock 5/5
+1000 3 refwhite 5/5
+1000 3 refwood 5/5
+1000 3 refterrace 5/5
+1000 3 refnight 5/5
+1000 3 refclassic 5/5
+1000 3 refblue 5/5
+1000 3 reftwin 5/5
+1000 3 refcurve 5/5
+1200 3 template-HYBRID 5/5
+1200 3 template-S 5/5
+1200 3 template-BOX 5/5
+1200 3 template-STEP 5/5
+1200 3 mix 5/5
+1200 3 approved 5/5
+1200 3 soft 5/5
+1200 3 ring 5/5
+1200 3 box 5/5
+1200 3 ribbon 5/5
+1200 3 vertical 5/5
+1200 3 neo 5/5
+1200 3 brick 5/5
+1200 3 fold 5/5
+1200 3 refneo152 5/5
+1200 3 refstone152 5/5
+1200 3 refmono152 5/5
+1200 3 refinterlock 5/5
+1200 3 refwhite 5/5
+1200 3 refwood 5/5
+1200 3 refterrace 5/5
+1200 3 refnight 5/5
+1200 3 refclassic 5/5
+1200 3 refblue 5/5
+1200 3 reftwin 5/5
+1200 3 refcurve 5/5
+750 1 template-HYBRID 5/5
+750 1 template-S 5/5
+750 1 template-BOX 5/5
+750 1 template-STEP 5/5
+750 1 mix 5/5
+750 1 approved 5/5
+750 1 soft 5/5
+750 1 ring 5/5
+750 1 box 5/5
+750 1 ribbon 5/5
+750 1 vertical 5/5
+750 1 neo 5/5
+750 1 brick 5/5
+750 1 fold 5/5
+750 1 refneo152 5/5
+750 1 refstone152 5/5
+750 1 refmono152 5/5
+750 1 refinterlock 5/5
+750 1 refwhite 5/5
+750 1 refwood 5/5
+750 1 refterrace 5/5
+750 1 refnight 5/5
+750 1 refclassic 5/5
+750 1 refblue 5/5
+750 1 reftwin 5/5
+750 1 refcurve 5/5
+{
+  "styles": 26,
+  "total": 780,
+  "fit": 780,
+  "bal": 1975,
+  "lofts": 6898,
+  "sculpted": 5693,
+  "shapedCases": 646,
+  "issues": []
+}
+PASS 500 template-HYBRID 5 of 5 fit
+PASS 500 template-S 5 of 5 fit
+PASS 500 template-BOX 5 of 5 fit
+PASS 500 template-STEP 5 of 5 fit
+PASS 600 template-HYBRID 5 of 5 fit
+PASS 600 template-S 5 of 5 fit
+PASS 600 template-BOX 5 of 5 fit
+PASS 600 template-STEP 5 of 5 fit
+PASS 750 template-HYBRID 5 of 5 fit
+PASS 750 template-S 5 of 5 fit
+PASS 750 template-BOX 5 of 5 fit
+PASS 750 template-STEP 5 of 5 fit
+PASS 1000 template-HYBRID 5 of 5 fit
+PASS 1000 template-S 5 of 5 fit
+PASS 1000 template-BOX 5 of 5 fit
+PASS 1000 template-STEP 5 of 5 fit
+PASS 1200 template-HYBRID 5 of 5 fit
+PASS 1200 template-S 5 of 5 fit
+PASS 1200 template-BOX 5 of 5 fit
+PASS 1200 template-STEP 5 of 5 fit
+PASS v148: 100 candidates; 100 fit; 8 five-map renders. No input plan mutation.
+5×20 | beds=1 garage=false | 5 alternatives
+6×25 | beds=1 garage=false | 5 alternatives
+7.5×20 | beds=1 garage=true | 5 alternatives
+10×20 | beds=2 garage=true | 5 alternatives
+12×25 | beds=3 garage=true | 5 alternatives
+5×20 | beds=2 garage=false | 0 alternatives
+6×25 | beds=2 garage=false | 2 alternatives
+7.5×20 | beds=2 garage=true | 5 alternatives
+5×20 | beds=1 garage=true | 0 alternatives
+6×25 | beds=1 garage=true | 0 alternatives
+7.5×20 | beds=1 garage=false | 5 alternatives
+Negative tests: pass
+Design geometry passed 500 2000 5
+Design geometry passed 600 2500 5
+Design geometry passed 750 2000 5
+Design geometry passed 1000 2000 5
+Design geometry passed 1200 2500 5
+Free geometry, advisory violations, hard geometry, openings and 3D tests passed
+Direct minimum 500 2000 400
+Direct minimum 600 2500 400
+Direct minimum 750 2000 400
+Direct minimum 1000 2000 400
+Direct minimum 1200 2500 495
+Direct reflow, alternative previews, immutability, impossible constraint passed
+5×20 — 2 levels: 5, stair 80/25/18 cm
+6×25 — 2 levels: 5, stair 90/25/18 cm
+7.5×20 — 2 levels: 5, stair 90/25/18 cm
+10×20 — 2 levels: 5, stair 100/30/18 cm
+12×25 — 2 levels: 5, stair 100/30/18 cm
+5×20 — 3 levels: 5, stair 80/25/18 cm
+6×25 — 3 levels: 5, stair 90/25/18 cm
+7.5×20 — 3 levels: 5, stair 90/25/18 cm
+10×20 — 3 levels: 5, stair 100/30/18 cm
+12×25 — 3 levels: 5, stair 100/30/18 cm
+5×20: slab=20, bath clear=284, recess=20 cm
+6×25: slab=20, bath clear=284, recess=20 cm
+7.5×20: slab=20, bath clear=284, recess=20 cm
+10×20: slab=20, bath clear=284, recess=20 cm
+12×25: slab=20, bath clear=284, recess=20 cm
+Revised sanitary checks passed

@@ -1,0 +1,1 @@
+Render the approved V10 geometry only. Preserve all mapped balconies, setbacks, perforations, glass, gates, planters and lights. Follow the five aligned maps. Keep the camera fixed. Use the photo for finish and lighting only. Do not move or invent windows, doors or rooms.
