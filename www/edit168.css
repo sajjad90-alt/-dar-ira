@@ -1,0 +1,12 @@
+#picker168,#tools168{color:#143b45;font-size:14px;line-height:1.65}
+.grid168{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:end;margin:6px 0}
+.grid168>*{min-width:0}
+#picker168 button,#tools168 button,#tools168 input,#tools168 select{background:white;color:#154c52;border:1px solid #a8c8c6;border-radius:10px;min-height:43px;padding:7px 5px;font:inherit;width:100%;max-width:100%;min-width:0}
+#tools168 .action168,#picker168 [aria-pressed=true]{background:#08675e;color:white}
+#tools168 [hidden],#picker168 [hidden]{display:none!important}
+#nameBox168,#wallBox168{padding:10px;background:#f1f8f7;border:1px solid #badad5;border-radius:13px;margin:8px 0}
+#wallInfo168{padding:5px;color:#a1420d;font-weight:700}
+#detail168{margin:5px 0;font-size:13px}
+#tools168 label{display:block}
+#hint168{padding:4px}
+@media screen and (max-width:760px){#mainTabs:has([data-tab=plan].active){position:static}#tools168 select{font-size:13px}#wallInfo168{font-size:13px}}

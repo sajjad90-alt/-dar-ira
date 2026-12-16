@@ -4,7 +4,7 @@ const clone=p=>JSON.parse(JSON.stringify(p)),out=r=>['front','access','garage','
 function rules(c){let a=c.width*c.length;return {width:a<1500000?80:a===1500000?90:100,tread:a<=1500000?25:30,rise:18,rises:18,height:324,flightRises:9,flightTreads:8,gap:10,clearance:90};}
 function openingZone(z,r){let d=z.kind==='door'?Math.max(90,z.size):20;return z.axis==='v'?{x:r.x<z.at?z.at-d:z.at+z.gap,y:z.start,w:d,h:z.size}:{x:z.start,y:r.y<z.at?z.at-d:z.at+z.gap,w:z.size,h:d};}
 // Fit against a real hall wall. Coordinates use the actual flights, not a floating box.
-function findStair(p){
+function findStair(p,filter168){
  const hall=p.rooms.find(r=>r.kind==='hall');if(!hall)return null;
  const q=rules(p.config),opts=[],doors=p.openings.filter(z=>z.kind==='door'&&[z.a,z.b].includes(hall.id)),windows=p.openings.filter(z=>z.kind==='window'&&[z.a,z.b].includes(hall.id));
  const pref=p.config.stair==='مقدمة'?'front':p.config.stair==='جانب أيسر'?'left':p.config.stair==='جانب أيمن'?'right':'rear';
@@ -68,13 +68,13 @@ function findStair(p){
      }
    }
  }
- return opts.sort((a,b)=>a.score-b.score)[0]||null;
+ return opts.filter(s=>typeof filter168!=="function"||filter168(s)).sort((a,b)=>a.score-b.score)[0]||null;
 }
 function edge(a,b,t){if(a.x+a.w+t===b.x||b.x+b.w+t===a.x){let lo=Math.max(a.y,b.y),hi=Math.min(a.y+a.h,b.y+b.h);return hi>lo?{axis:'v',at:Math.min(a.x+a.w,b.x+b.w),lo,hi,gap:t}:null;}if(a.y+a.h+t===b.y||b.y+b.h+t===a.y){let lo=Math.max(a.x,b.x),hi=Math.min(a.x+a.w,b.x+b.w);return hi>lo?{axis:'h',at:Math.min(a.y+a.h,b.y+b.h),lo,hi,gap:t}:null;}return null;}
 // Reprogram upper floors on ground support lines. Terrace is accessible roof, never an enclosed room.
 function upper(p,level,n,manual=false){
  const G=typeof module!=="undefined"&&module.exports?require("./orthogonal"):root.HouseOrthogonal;
- let u=clone(p);delete u.levels;u.level=level;let cfg=p.config;
+ let u=clone(p);delete u.levels;delete u.lastMove168;delete u.wall168;u.level=level;let cfg=p.config;
  u.config={...cfg,floors:1,garage:false,beds:cfg.beds+1};u.stair={...p.stair,top:level===n-1};
  u.notes=['توزيع الطابق مطابق للأرضي؛ الاستقبال يتحول إلى غرفة نوم دون تغيير أبعاده.','المساحات الأمامية المفتوحة تبقى مفتوحة؛ لا تفتح أبواباً على فراغ علوي غير مسقوف.','محاذاة الجدران ليست تحققاً إنشائياً.'];
  for(let r of u.rooms){if(r.kind==='rec'||cfg.compact&&cfg.beds===0&&r.kind==='kit'){r.kind='bed';r.name='غرفة نوم إضافية';}else if(cfg.compact&&r.kind==='hall'){r.name='هول الطابق';}else if(['garage','access','front','guest'].includes(r.kind)){r.kind='front';r.name='فراغ أمامي غير مبني';delete r.ceiling;delete r.floorDrop;}}
@@ -127,4 +127,4 @@ function svg(p){let s=p.stair;if(!s)return '';let ps=parts(s),z=`<g stroke="#526
  z+=`<path d="M${a.join(' ')} L${b.join(' ')} M${b[0]-ux*14-uy*7} ${b[1]-uy*14+ux*7} L${b.join(' ')} L${b[0]-ux*14+uy*7} ${b[1]-uy*14-ux*7}" fill="none" stroke="#12796c" stroke-width="3" stroke-linecap="round"/><circle cx="${a[0]}" cy="${a[1]}" r="5" fill="#12796c"/><text x="${a[0]+uy*20}" y="${a[1]-ux*20+5}" font-size="14" text-anchor="middle" fill="#17483e" stroke="white" stroke-width="2" paint-order="stroke">${p.level&&s.top?'درج — نزول':'درج — صعود'}</text>`;
  if(s.type==='spiral')z+=`<text x="${s.x+s.w/2}" y="${s.y+s.h/2}" font-size="14" text-anchor="middle" fill="#263a44" stroke="white" stroke-width="2" paint-order="stroke">درج دائري</text>`;
  return z+'</g>';}
-const api={rules,findStair,attach,parts,svg,over,upper,annotate};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.HouseFloors=api;})(globalThis);
+const api={rules,findStair,openingZone,attach,parts,svg,over,upper,annotate};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.HouseFloors=api;})(globalThis);
