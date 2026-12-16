@@ -46,16 +46,31 @@ function shape(a,top,x,y,w,h,color,stroke){
  for(let i=0;i<verts.length;i+=3){let [A,B,C]=verts.slice(i,i+3).map(pt),s=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]);if(Math.abs(s)<.00001)continue;if(s<0)[B,C]=[C,B];path+='M'+[A,B,C].map(q=>q.map(n).join(' ')).join('L')+'Z'}
  return '<path d="'+path+'" fill="'+color+'"/>'
 }
+function label167(cx,cy,w,h,label,color,size=21){
+ const rot=h>w*1.35&&h>label.length*size*.58;
+ const fs=Math.min(size,Math.max(size>30?32:15,Math.max(w,rot?h:0)/(label.length*.6)));
+ return '<g pointer-events="none" transform="translate('+cx+' '+cy+') rotate('+(rot?-90:0)+')" font-weight="700" stroke="#fff" stroke-width="4.5" stroke-linejoin="round" paint-order="stroke">'+text(0,fs*.34,label,fs,color)+'</g>'
+}
+function insitu(c,a,x,y,w,h,size){
+ let k=Math.min(w/c.W,h/c.top),px=x+(w-c.W*k)/2+a.x*k,py=y+(h+c.top*k)/2-(a.z+a.h)*k,pw=Math.max(2,a.w*k),ph=Math.max(2,a.h*k);
+ let label=n(a.w)+' × '+n(a.h),pad=size*label.length*.32;
+ let cx=px+pw/2,cy=py+ph/2;
+ const tiny=pw<pad*1.7&&ph<pad*1.7;
+ let tx=tiny?Math.max(x+pad,Math.min(x+w-pad,cx)):cx;
+ return '<g data-letter="'+a.code+'" data-in-place="'+a.code+'">'+shape(a,false,px,py,pw,ph,'#ffac58','#a44c15')+label167(tx,cy,pw,ph,label,'#572706',size)+'</g>'
+}
 function view(a,top){
  const h=top?a.d:a.h,k=Math.min(312/Math.max(.1,a.w),152/Math.max(.1,h)),W=Math.max(2,a.w*k),H=Math.max(2,h*k);
  const x=285-W/2,y=172-H/2,X=x+W,Y=y+H,c=top?green:blue;
  // Orange offset dimensions have a break mark. The component is drawn to its own scale.
  let out=text(280,30,a.code+'   '+(top?'مسقط علوي':'واجهة أمامية'),23,c);
  out+=shape(a,top,x,y,W,H,top?'#5bb7a9':'#83b3d0',c);
+ out+=label167(x+W/2,y+H/2,W,H,n(a.w)+' × '+n(h),c,21);
  out+=line(x,y,x,64,c,1)+line(X,y,X,64,c,1)+dim(x,70,X,70,n(a.w),c);
  out+=line(X,y,496,y,c,1)+line(X,Y,496,Y,c,1)+dim(489,Y,489,y,n(h),c);
  out+=line(77,275,77,315,orange,2)+line(x,Y,x,310,orange,1,'4 3')+dim(77,301,x,301,n(a.x),orange)+text(80,332,'يسار',17,orange,'start');
  out+=line(17,319,83,319,orange,1.5)+line(54,Y,x,Y,orange,1,'4 3')+dim(54,319,54,Y,n(top?a.y:a.z),orange);
+ if(top)out+=text(314,272,(a.name.startsWith('فتحة')?'عمق الفتحة  ':'السُمك / العمق  ')+n(a.d),18,green);
  out+=text(315,329,top?'حد الشارع':'منسوب الأرضي',18,orange);
  return out
 }
@@ -74,29 +89,54 @@ function locator(c,a,x,y,w,h,click=false){
  if(a){let cx=X+(a.x+a.w/2)*k,cy=Y-(a.z+a.h/2)*k;body+=box(a,true)+line(cx,cy,x+w+17,cy,orange,2)+text(x+w+23,cy+7,a.code,20,orange,'start')}
  return body+line(X,Y,X+c.W*k,Y,ink,2);
 }
-function strip(c,a){
- return '<g data-code="'+a.code+'"><title>'+esc(a.e.id||a.name)+' | '+a.code+'</title>'+text(143,30,a.name+'   '+a.code,23,ink)+locator(c,a,20,55,232,230)+text(143,324,'الموقع',19)+
- '<g transform="translate(321 0)">'+view(a,false)+'</g><g transform="translate(900 0)">'+view(a,true)+'</g></g>'
+function iso167(a){
+ const e=a.base?{x:a.x,y:a.y,z:a.z,w:a.w,d:a.d,h:a.h}:a.e;
+ const v=G.triangles(e),faces=[];
+ const k=Math.min(230/Math.max(1,a.w+.54*a.d),186/Math.max(1,a.h+.36*a.d));
+ const ox=152-(a.w+.54*a.d)*k/2,oy=153+(a.h+.36*a.d)*k/2;
+ const pt=([x,y,z])=>[ox+(x-a.x+.54*(y-a.y))*k,oy-(z-a.z+.36*(y-a.y))*k];
+ if(!e.shape||e.shape==='box'){
+  const poly=(color,points)=>faces.push({order:0,tag:'<polygon fill="'+color+'" points="'+points.map(([x,y,z])=>pt([a.x+x*a.w,a.y+y*a.d,a.z+z*a.h]).map(n).join(',')).join(' ')+'"/>'});
+  poly('#95bdcf',[[0,0,0],[1,0,0],[1,0,1],[0,0,1]]);
+  poly('#31596c',[[1,0,0],[1,1,0],[1,1,1],[1,0,1]]);
+  poly('#4ca899',[[0,0,1],[1,0,1],[1,1,1],[0,1,1]]);
+ }else for(let j=0;j<v.length;j+=3){
+   let tri=v.slice(j,j+3),[p,q,r]=tri.map(pt);
+   if(Math.abs((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]))<.0001)continue;
+   let color=tri.every(t=>t[1]===tri[0][1])?'#95bdcf':tri.every(t=>t[2]===tri[0][2])?'#4ca899':'#31596c';
+   let order=tri.reduce((s,t)=>s+t[1]-.54*t[0]-.36*t[2],0);
+   faces.push({order,tag:'<polygon points="'+[p,q,r].map(t=>t.map(n).join(',')).join(' ')+'" fill="'+color+'" stroke="'+color+'" stroke-width=".55"/>'})
+ }
+ let title=a.name.startsWith('فتحة')?'عمق الفتحة':'العمق';
+ return text(152,29,a.code+'   منظور القطعة',22,ink)+faces.sort((a,b)=>b.order-a.order).map(x=>x.tag).join('')+
+ label167(152,153,245,45,n(a.w)+' × '+n(a.h)+' × '+n(a.d),blue,21)+text(152,280,title+'  '+n(a.d)+' سم',21,green)+text(152,322,'عرض × ارتفاع × عمق',18,ink)
 }
-const pair=(c,a)=>svg(600,960,'<g transform="translate(150 0) scale(.82)">'+text(145,32,a.name+'   '+a.code+'   •   سم',26)+locator(c,a,0,48,270,220)+'</g><g transform="translate(20 242)">'+view(a,false)+'</g><g transform="translate(20 595)">'+view(a,true)+'</g>');
+function strip(c,a){
+ return '<g data-code="'+a.code+'"><title>'+esc(a.e.id||a.name)+' | '+a.code+'</title>'+text(210,29,a.name+'   '+a.code,23,ink)+locator(c,null,33,54,354,238)+insitu(c,a,33,54,354,238,20)+text(210,326,'العرض × الارتفاع',19,orange)+
+ '<g transform="translate(407 0)">'+iso167(a)+'</g><g transform="translate(720 0)">'+view(a,false)+'</g><g transform="translate(1256 0)">'+view(a,true)+'</g></g>'
+}
+const pair=(c,a)=>svg(1110,768,text(555,32,a.name+'   '+a.code+'   •   سم',26)+locator(c,null,55,67,434,277)+insitu(c,a,55,67,434,277,25)+text(272,379,'العرض × الارتفاع',23,orange)+'<g transform="translate(108 400) scale(1.08)">'+iso167(a)+'</g>'+line(535,48,535,741,'#d9e2e4')+'<g transform="translate(551 48)">'+view(a,false)+'</g><g transform="translate(551 415)">'+view(a,true)+'</g>');
 function overview(c,items,active){
- let k=Math.min(860/c.W,670/c.top),X=570-c.W*k/2,Y=390+c.top*k/2;
- let out=locator(c,null,140,55,860,670,true)+dim(X,42,X+c.W*k,42,n(c.W),blue)+dim(137,Y,137,Y-c.top*k,n(c.top),blue);
- const sides=[[],[]];
- for(const a of items)sides[a.x+a.w/2<c.W/2?0:1].push(a);
- for(let [side,arr] of sides.entries())arr.sort((a,b)=>b.z+b.h/2-a.z-a.h/2).forEach((a,i)=>{
-   let x=X+(a.x+a.w/2)*k,y=Y-(a.z+a.h/2)*k,tx=side?1070:50,ty=76+(i+.5)*622/arr.length,col=a===active?orange:blue;
-   out+='<g data-letter="'+a.code+'">'+line(x,y,tx,ty,col,2)+'<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+col+'"/>'+rect(tx-40,ty-19,80,38,col)+text(tx,ty+8,a.code,24,'#fff')+'</g>';
- });
- return svg(1140,780,out)
+ const k=Math.min(860/c.W,670/c.top),X=570-c.W*k/2,Y=390+c.top*k/2;
+ let out=locator(c,null,140,55,860,670,true)+dim(X,42,X+c.W*k,42,n(c.W),blue)+dim(129,Y,129,Y-c.top*k,n(c.top),blue);
+ const occupied=[];
+ for(let a of [active,...items.filter(a=>a!==active)]){
+  if(!a)continue;
+  let w=a.w*k,h=a.h*k,x=X+a.x*k,y=Y-(a.z+a.h)*k;
+  if(a!==active&&(Math.max(w,h)<140||Math.min(w,h)<38||occupied.some(b=>x<b.x+b.w&&x+w>b.x&&y<b.y+b.h&&y+h>b.y)))continue;
+  occupied.push({x,y,w,h});
+  if(a!==active)out+='<g data-letter="'+a.code+'">'+label167(x+w/2,y+h/2,w,h,n(a.w)+' × '+n(a.h),blue,24)+'</g>'
+ }
+ if(active)out+=insitu(c,active,140,55,860,670,43)+text(570,768,active.code+'    '+n(active.w)+' × '+n(active.h)+' × '+n(active.d)+' cm',29,orange);
+ return svg(1140,792,out)
 }
 function sheets(g){
  const c=catalog(g),result=[];
  for(let i=0;i<c.list.length;i+=3){
    const arr=c.list.slice(i,i+3);
-   let b=text(1450,37,'دار العراق   /   أبعاد الواجهة بالسنتمتر',25,ink,'end')+text(36,36,'من اليسار ومنسوب الأرضي وحد الشارع',21,orange,'start');
-   for(let [j,a] of arr.entries())b+=line(24,54+346*j,1476,54+346*j,'#ccdade')+'<g transform="translate(0 '+(58+346*j)+')">'+strip(c,a)+'</g>';
-   result.push({id:'pieces-'+i,title:arr.map(t=>t.code).join(' · '),level:arr[0].l,svg:svg(1500,1100,b)})
+   let b=text(1750,37,'دار العراق   /   أبعاد الواجهة بالسنتمتر',25,ink,'end')+text(36,36,'البداية من اليسار ومنسوب الأرضي وحد الشارع',21,orange,'start');
+   for(let [j,a] of arr.entries())b+=line(24,54+346*j,1776,54+346*j,'#ccdade')+'<g transform="translate(0 '+(58+346*j)+')">'+strip(c,a)+'</g>';
+   result.push({id:'pieces-'+i,title:arr.map(t=>t.code).join(' · '),level:arr[0].l,svg:svg(1800,1100,b)})
  }
  return result
 }

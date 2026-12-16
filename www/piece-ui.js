@@ -6,7 +6,7 @@ window.DarPieces=(()=>{
   if(!g){cache.delete(key);host.textContent='اعتمد الواجهة أولاً لعرض أبعادها.';return}
   if(cache.get(key)===g)return;
   cache.set(key,g);
-  host.innerHTML='<p>اختر حرفاً من الواجهة أو اضغط على القطعة. الأبعاد بالسم. البرتقالي يبيّن مسافة البداية من يسار الأرض، ومنسوب الأرضي في الأمامي أو حد الشارع في العلوي. خطوط البداية توضيحية.</p><div class="pcPick"><select aria-label="الطابق"></select><select dir="ltr" aria-label="حرف القطعة"></select></div><div class="pcMap"></div><div class="pcPick"><button>السابق</button><button>التالي</button></div><div class="pcPair"></div><div class="pcPick"><button>تكبير الرسم</button><button>حفظ SVG</button><button>PDF القطع</button></div><p role="status"></p>';
+  host.innerHTML='<p>اضغط على العنصر. المكتوب عليه عرض × ارتفاع، وفي المسقط العلوي عرض × عمق. الأبعاد بالسم. البرتقالي يبيّن مسافة البداية من يسار الأرض، ومنسوب الأرضي في الأمامي أو حد الشارع في العلوي. خطوط البداية توضيحية.</p><div class="pcPick"><select aria-label="الطابق"></select><select dir="ltr" aria-label="حرف القطعة"></select></div><div class="pcMap"></div><div class="pcPick"><button>السابق</button><button>التالي</button></div><div class="pcPair"></div><div class="pcPick"><button>تكبير الرسم</button><button>حفظ SVG</button><button>PDF القطع</button></div><p role="status"></p>';
   const [floor,item]=host.querySelectorAll('select'),[prev,next,zoom,save,pdf]=host.querySelectorAll('button'),map=host.querySelector('.pcMap'),pair=host.querySelector('.pcPair'),msg=host.lastChild;
   host.querySelectorAll('button').forEach(b=>b.type='button');
   const c=D.catalog(g);let a=c.list[0],list=c.list,diagram='';
