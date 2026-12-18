@@ -9,6 +9,8 @@ function valid(e){if(e.shape==='loft')return Array.isArray(e.rows)&&e.rows.lengt
 function outlines(e){if(e.shape==='loft')return [[...e.rows.map(r=>[r[1],r[0]]),...e.rows.slice().reverse().map(r=>[r[2],r[0]])]];if(e.shape==='ribbon'){let [a,b]=ribbonEdges(e);return [[...a,...b.reverse()].map(p=>p.slice(0,2))];}if(e.shape==='frame')return ring(e);if(e.shape==='screen'){let t=e.band,nx=e.cols||3,nz=e.rows||6,iw=(e.w-(nx+1)*t)/nx,ih=(e.h-(nz+1)*t)/nz,p=[rounded(e.x,e.z,e.w,e.h)];for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)p.push(rounded(e.x+t+i*(iw+t),e.z+t+j*(ih+t),iw,ih));return p;}return [rounded(e.x,e.z,e.w,e.h,e.shape==='round'?e.radius:0)];}
 const path=(e,base)=>outlines(e).map(p=>'M'+p.map(([x,z])=>`${x.toFixed(3)} ${ (base-z).toFixed(3)}`).join('L')+'Z').join(' ');
 function triangles(e){if(e.sections175)return e.sections175.flatMap(triangles);
+ if(e.angle177){const a=e.angle177*Math.PI/180,c=Math.cos(a),s=Math.sin(a),X=e.x+e.w/2,Z=e.z+e.h/2;
+ return triangles({...e,angle177:0}).map(([x,y,z])=>[X+(x-X)*c-(z-Z)*s,y,Z+(x-X)*s+(z-Z)*c])}
  if(e.shape==='cheek173'){
   const {edge,sign,w,y,d,h}=e,A=[edge,y,0],B=[edge,y+d,0],C=[edge+sign*w,y+d,0],a=[edge,y,h],b=[edge,y+d,h],c=[edge+sign*w,y+d,h];
   return [A,B,C,a,c,b,A,a,B,a,b,B,B,b,C,b,c,C,C,c,A,c,a,A]

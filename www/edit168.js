@@ -236,7 +236,8 @@ function opening(p,s,w){
  if(ix.length!==1)fail('حدّد مقطعاً فيه فتحة واحدة من هذا النوع، مثلاً حرك شباك W12 يمين ١٠ سم.');
  let q=clone(p),z=q.openings[ix[0].i];
  let dir=direction(s),v=z.axis==='v',n=A.quantity(s),lo=Math.max(z.lo,w?.lo??z.lo),hi=Math.min(z.hi,w?.hi??z.hi);
- if(/عرض|وسع|كبر|صغر|ضيق/.test(s)){
+ if(/منتصف|وسط|لنص|بالنص/.test(s)){z.start=Math.round((lo+hi-z.size)/2)}
+ else if(/عرض|وسع|كبر|صغر|ضيق/.test(s)){
   if(!n)fail('اكتب العرض والقياس بالسم أو المتر.');
   let size=/الى|خلي|اجعل/.test(s)?n:/صغر|ضيق/.test(s)?z.size-n:/وسع|كبر/.test(s)?z.size+n:n;
   if(size<20||size>hi-lo)fail('العرض خارج طول المقطع المتاح للفتحة.');
@@ -247,6 +248,7 @@ function opening(p,s,w){
    if(/نهايه|طرف/.test(s))z.start=sign===1?hi-z.size:lo;
    else {if(!n)fail('أدخل مسافة الحركة.');z.start+=n*sign}
  }else fail('اكتب تحريك الفتحة أو تغيير عرضها.');
+ if(q.openings.some(t=>t!==z&&t.axis===z.axis&&t.at===z.at&&t.start<z.start+z.size&&t.start+t.size>z.start))fail('هناك فتحة أخرى في الموضع المطلوب.');
  if(z.start<lo||z.start+z.size>hi)fail('تتجاوز الفتحة نهاية المقطع.');
  return finish(p,q,catalog(p),'عرض الفتحة '+z.size+' سم. بدايتها بعد '+(z.start-lo)+' سم من '+(v?'الأمام':'اليسار')+'.')
 }

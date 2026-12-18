@@ -1,0 +1,34 @@
+#mainTabs{grid-template-columns:repeat(6,minmax(0,1fr));background:#102f35;padding:5px;gap:3px;border-radius:15px}
+#mainTabs button{font-size:clamp(10px,2.7vw,15px);padding:4px 1px;background:transparent;color:#e8f5f0;border:0;min-height:45px;border-radius:11px}
+#mainTabs button.active{background:#f4dfb7;color:#12373a}
+#sub177{display:flex;flex-wrap:wrap;max-width:1000px;margin:6px auto;gap:4px;padding:0 7px}
+#sub177 button{width:auto;flex:auto;padding:6px;font-size:13px;min-height:37px}
+#sub177 .active,.bench177 .hot{background:#066f63;color:white}
+.bench177{color:#15383d;line-height:1.68;min-width:0}
+.bench177 h2,.bench177 h3{margin:4px 0 10px}
+.bench177 small,.bench177 p{display:block;color:#466164;font-size:14px;margin:6px 0}
+.bench177 details,.card177{border:1px solid #c8deda;padding:12px;border-radius:15px;background:#f5faf8;margin:10px 0}
+.bench177 summary{cursor:pointer;color:#006659;font-weight:bold}
+.bench177 .grid177{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:9px;margin:9px 0;align-items:end}
+.bench177 label{display:block;font-size:14px;font-weight:500;min-width:0}
+.bench177 input,.bench177 button,.bench177 select{min-width:0;max-width:100%;font-size:14px;min-height:42px;padding:7px;width:100%}
+.bench177 input[type=checkbox]{width:19px;min-height:19px;vertical-align:middle;accent-color:#00766a}
+.bench177 input[type=range]{accent-color:#087e74;padding:0}
+.bench177 svg{width:100%;max-height:72vh;display:block}
+.bench177 .warn177{background:#fff3da;color:#714913;padding:10px;border-radius:10px}
+.bench177 .big177{font-weight:bold;font-size:23px;color:#056958}
+#compare177{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#model177{height:min(65vh,640px);background:#eef3ef;touch-action:none;overflow:hidden;border-radius:14px}
+#model177 canvas{width:100%;height:100%;touch-action:none}
+#pick177{cursor:crosshair;touch-action:manipulation}
+#pick177 svg{direction:ltr}
+#sum177{position:sticky;bottom:6px;padding:10px;z-index:2;background:#103f40;color:white;border-radius:12px}
+#artist177{grid-column:1/-1}
+#artist177 output{color:#00796e;font-weight:bold}
+#modern159Image{cursor:crosshair}
+@media(max-width:499px){#mainTabs{grid-template-columns:repeat(3,minmax(0,1fr))}#mainTabs button{min-height:35px;font-size:12px}}
+#workspaceAlternatives,#workspaceFloors,#projectBar .actions{display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;margin:0}
+#workspaceAlternatives button,#workspaceFloors button,#projectBar .actions button{width:auto;min-width:0;flex:1 0 auto;padding:5px 7px;font-size:12px;min-height:33px}
+#workspaceAlternatives[hidden],#workspaceFloors[hidden],#sub177[hidden],#bench177[hidden]{display:none!important}
+#workspace #projectBar{padding:7px 10px;gap:4px}
+#projectBar #projectContext{font-size:13px}

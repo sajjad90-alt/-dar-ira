@@ -48,7 +48,7 @@ function send(s,voice=false,action=null){
  if(!current()||busy||!s.trim()||activeLevel)return;
  clear();input.value='';say(s,'mine');
  try{
- let p=current(),z=action?action(p):Dar168.handle(p,s,DarPick168.selected(),DarPick168.point());
+ let p=current(),z=action?action(p):(window.commands177||Dar168.handle)(p,s,DarPick168.selected(),DarPick168.point());
  if(z.undo){if(mode.value==='advisor')return say('اختر وضع التعديل للتراجع.');if(mode.value!=='direct'||voice){pending={p,z};box.hidden=false;say('تأكيد التراجع عن '+z.undo+' خطوة؟');return}return undo(z.undo)}
  if(!z.plan)return say(z.message);
  if(mode.value==='advisor'){say(A.advise(p)+'\n'+z.message+' لم يُطبّق تغيير.');return}

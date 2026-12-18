@@ -1,0 +1,63 @@
+name: Dar Iraq Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['www/version.txt', '.github/workflows/dar-android.yml']
+permissions:
+  contents: write
+concurrency:
+  group: dar-iraq-upgrade-main
+  cancel-in-progress: false
+jobs:
+  upgrade:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read release
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          test "$(cat www/version.txt)" = "$version"
+          grep -F "إصدار $version" www/index.html
+          code=$(echo "$version" | tr -d .)
+          [[ "$code" =~ ^[0-9]+$ ]]
+          echo "CODE=$code" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --no-audit --no-fund
+      - run: node tests/workbench177.test.cjs && node tests/planes176.test.cjs && node tests/elements175.test.cjs && node tests/finishes170.test.cjs
+      - name: Prepare Android
+        run: |
+          rm -f www/dar-iraq.apk
+          npx cap add android
+          cp native167/*.java android/app/src/main/java/iq/dariraq/designer/
+          npx cap sync android
+          sed -i -E "s/versionCode [0-9]+/versionCode $CODE/; s/versionName .*/versionName \"$VERSION\"/" android/app/build.gradle
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build APK
+        run: cd android && ./gradlew assembleDebug --no-daemon
+      - name: Copy APK
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          cp "$APK" www/dar-iraq.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dar-iraq-v${{ env.CODE }}-apk
+          path: www/dar-iraq.apk
+      - name: Publish only APK for this revision
+        run: |
+          test "$(stat -c%s www/dar-iraq.apk)" -le 26214400
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f www/dar-iraq.apk
+          git commit -m "Publish Dar Iraq $VERSION APK" || git diff --cached --quiet
+          git push origin HEAD:main

@@ -115,7 +115,7 @@ function planes176(rows,g){
   a.slabs=[...g.levels.map(f=>f.z),g.levels.length*(g.floorHeight||324)].filter(z=>z>=a.z-.001&&z<=a.z+a.h+.001);
   a.tiles=group.map(t=>({x:t.x,z:t.z,w:t.w,h:t.h}));
   a.detail=!!(walls.length||group.length>1||a.slabs.some(z=>z>a.z&&z<a.z+a.h));
-  if(sections.every(e=>!e.shape||e.shape==='box')){
+  if(sections.every(e=>!e.angle177&&(!e.shape||e.shape==='box'))){
    a.edges=outline176(sections);
    a.runs=outline176(group).filter(([x,z,X,Z])=>!(x===X&&Z-z===a.h||z===Z&&X-x===a.w));
   }
@@ -232,7 +232,7 @@ function shape(a,top,x,y,w,h,color,stroke){
   const tiles=(e.sections175||[e]).map(t=>'M'+n(x+w*(t.x-a.x)/a.w)+' '+n(y+h*(1-(t.z+t.h-a.z)/a.h))+'h'+n(w*t.w/a.w)+'v'+n(h*t.h/a.h)+'h-'+n(w*t.w/a.w)+'Z').join('');
   return '<path d="'+tiles+'" fill="'+color+'"/><path d="'+path+'" fill="none" stroke="'+stroke+'" stroke-width="2"/>'
  }
- if((a.base&&!e.sections175)||!e.shape||e.shape==='box')return rect(x,y,w,h,color,stroke,1.6);
+ if(!e.angle177&&((a.base&&!e.sections175)||!e.shape||e.shape==='box'))return rect(x,y,w,h,color,stroke,1.6);
  const verts=G.triangles(e),pt=p=>[x+w*(p[0]-a.x)/(a.w||1),y+h*(1-(top?(p[1]-a.y)/(a.d||1):(p[2]-a.z)/(a.h||1)))];
  let path='';
  for(let i=0;i<verts.length;i+=3){let [A,B,C]=verts.slice(i,i+3).map(pt),s=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]);if(Math.abs(s)<.00001)continue;if(s<0)[B,C]=[C,B];path+='M'+[A,B,C].map(q=>q.map(n).join(' ')).join('L')+'Z'}

@@ -209,21 +209,21 @@ export async function render(plan, g, {view = 'front', width = 1600, height = 12
   renderer.setSize(width, height, false); renderer.setPixelRatio(1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .86; renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const scene = new THREE.Scene(); sky(scene);
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .3;
+  const scene = new THREE.Scene(); sky(scene);if(g.night177){scene.background.dispose();scene.background=new THREE.Color(0x132238)}
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = g.night177?.08:.3;
   const mats = materials(), ownPlants = (g.balconyParts || []).some(e => /^v8-plant/.test(e.kind));
   if(g.spec169)mats.concrete.color.set(0x9b9b99);
   const bld = meshes(src, mats, {ownPlants}); scene.add(bld); if (ownPlants) scene.add(foliage(g, mats)); scene.add(site(g, mats, {context, view}));
   const box = new THREE.Box3().setFromObject(bld), ctr = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
-  scene.add(new THREE.HemisphereLight(0xd6e6ff, 0xb59f80, .5));
+  scene.add(new THREE.HemisphereLight(0xd6e6ff, 0xb59f80, g.night177?.14:.5));
   if(g.spec169)for(const b of g.spec169.blocks.filter(e=>e.kind==='v8-downlight-led').slice(0,9)){
-    const spot=new THREE.SpotLight(0xffdda9,9,3.5,.65,.6);
+    const spot=new THREE.SpotLight(0xffdda9,g.night177?32:9,3.5,.65,.6);
     spot.position.set((b.x+b.w/2)*.01,b.z*.01-.02,-(b.y+b.d/2)*.01);
     spot.target.position.copy(spot.position);spot.target.position.y-=2;
     scene.add(spot,spot.target);
   }
-  const sun = new THREE.DirectionalLight(0xfff1dc, 3.7); const sd = Math.max(size.x, size.y, 12);
-  sun.position.set(ctr.x + sd * (g.sun173??-0.6)*1.75, ctr.y + sd * 1.1, ctr.z + sd * .78); sun.target.position.copy(ctr); scene.add(sun, sun.target);
+  const sun = new THREE.DirectionalLight(g.night177?0x91baff:0xfff1dc, g.night177?.42:3.7); const sd = Math.max(size.x, size.y, 12);
+  sun.position.set(ctr.x + sd * (g.sun173??-0.6)*1.75, ctr.y + sd * (g.alt177??1.1), ctr.z + sd * .78); sun.target.position.copy(ctr); scene.add(sun, sun.target);
   sun.castShadow = true; const sm = quality === 'high' ? 4096 : 2048; sun.shadow.mapSize.set(sm, sm);
   const sc = sun.shadow.camera, ext = Math.max(size.x, size.y, size.z) * .8 + 4; Object.assign(sc, {left: -ext, right: ext, top: ext, bottom: -ext, near: .5, far: sd * 4}); sun.shadow.bias = -.0003; sun.shadow.normalBias = .015; sun.shadow.radius = 2.5;
   const cam = frame(view, box, width / height);
