@@ -15,7 +15,8 @@ function datum(g,a,index,site,roof){
    const wall=nearest(level.strips),bal=nearest(level.balconies);
    const slab=(roof||index>0)&&!site,edge=slab&&!roof&&bal&&gap(bal)===0?bal:wall;
    const ref=site||!edge?0:edge.y;
-   return {name:site?'حد الشارع':roof?'صبّة السطح':slab?(edge===bal?'صبّة الشرفة':'الصبّة عند الجدار'):'جدار '+(wall?.name||wall?.kind||'أمامي'),x:a.x-(site||slab?0:wall?.x||0),z:a.z-(site?0:roof?g.levels.length*H:level.z),out:ref-a.y,slab,site,ref};
+   const fromLand=site||slab||!wall||a.x<wall.x-.01||a.x+a.w>wall.x+wall.w+.01;
+   return {name:site?'حد الشارع':roof?'صبّة السطح':slab?(edge===bal?'صبّة الشرفة':'الصبّة عند الجدار'):'جدار '+(wall?.name||wall?.kind||'أمامي'),fromLand,x:a.x-(fromLand?0:wall.x),z:a.z-(site?0:roof?g.levels.length*H:level.z),out:ref-a.y,slab,site,ref};
 }
 function spans(g,a,site){
  const rows=[],H=g.floorHeight||324,N=g.levels.length,roofZ=N*H;
@@ -29,6 +30,70 @@ function spans(g,a,site){
  if(!rows.length||a.name==='بلاطة شرفة')return [{i:a.l,base:g.levels[a.l].z,lo:a.z,hi:a.z+a.h,height:a.h,start:a.datum.z,end:a.datum.z+a.h,...a.datum}];
  return rows
 }
+function join175(g){
+ const grouped=new Map();
+ for(const e of parts(g)){
+  const key=e.origin175||e;
+  if(!grouped.has(key))grouped.set(key,[]);
+  grouped.get(key).push(e)
+ }
+ return [...grouped.values()].map(a=>a.length===1?a[0]:{...a[0],shape:'assembly',sections175:a})
+}
+function walls175(f,H,d){
+ const walls=[];
+ for(const r of [...(f.strips||[])].sort((a,b)=>a.x-b.x)){
+  const prev=walls.at(-1),depth=r.thickness||d||0,h=r.height||H;
+  if(prev&&Math.abs(prev.x+prev.w-r.x)<.001&&prev.y===r.y&&prev.d===depth&&prev.h===h){
+   prev.w=r.x+r.w-prev.x;
+   if(r.name&&!prev.names.includes(r.name))prev.names.push(r.name)
+  }else walls.push({x:r.x,y:r.y,z:f.z,w:r.w,h,d:depth,openings:[],names:r.name?[r.name]:[],room:r.room})
+ }
+ for(const o of f.openings||[]){
+  const options=walls.filter(w=>o.x>=w.x-.01&&o.x+o.w<=w.x+w.w+.01&&o.z>=w.z-.01&&o.z+o.height<=w.z+w.h+.01);
+  const wall=options.find(w=>w.y===o.y)||options.find(w=>o.room&&o.room===w.room&&Math.abs(o.y-w.y)<=w.d);
+  if(wall)wall.openings.push({...o,offset:o.x-wall.x,sill:o.z-wall.z})
+ }
+ for(const w of walls){
+  if(!w.openings.length)continue;
+  w.openings.sort((a,b)=>a.x-b.x);
+  const xs=[...new Set([w.x,w.x+w.w,...w.openings.flatMap(o=>[o.x,o.x+o.w])])].sort((a,b)=>a-b);
+  const solids=[];
+  for(let i=1;i<xs.length;i++){
+   const x=xs[i-1],end=xs[i];let z=w.z;
+   const fill=Z=>{if(Z>z+.001)solids.push({x,y:w.y,z,w:end-x,d:w.d,h:Z-z})};
+   for(const o of w.openings.filter(o=>o.x<end&&o.x+o.w>x).sort((a,b)=>a.z-b.z)){fill(o.z);z=Math.max(z,o.z+o.height)}
+   fill(w.z+w.h)
+  }
+  if(solids.length){w.sections175=solids;w.shape='assembly'}
+ }
+ return walls
+}
+function openings175(a,x,y,W,H,size=16){
+ return (a.openings||[]).map(o=>{
+   const l=x+W*o.offset/a.w,t=y+H*(1-(o.sill+o.height)/a.h),w=W*o.w/a.w,h=H*o.height/a.h;
+   const col=o.kind==='door'?'#8b4519':'#135677';
+   const label=n(o.w)+' × '+n(o.height),rot=h>w,fs=Math.min(size,Math.max(7,(rot?h:w)/(label.length*.55)));
+   return rect(l,t,w,h,o.kind==='door'?'#fff1dac9':'#e1f8ffce',col,1.6)+'<g transform="translate('+(l+w/2)+' '+(t+h/2)+') rotate('+(rot?-90:0)+')" font-weight="bold" stroke="white" paint-order="stroke" stroke-width="3">'+text(0,fs*.32,label,fs,col)+'</g>'
+ }).join('')
+}
+function wall175(a){
+ const k=Math.min(450/a.w,298/a.h),w=a.w*k,h=a.h*k,x=246-w/2,y=210-h/2;
+ let b=text(265,29,a.code+'   •   '+n(a.w)+' × '+n(a.h)+' سم',24,blue)+rect(x,y,w,h,'#d1e2df',blue,2)+openings175(a,x,y,w,h,23);
+ b+=dim(x,y+h+30,x+w,y+h+30,n(a.w),blue)+dim(x+w+25,y+h,x+w+25,y,n(a.h),blue);
+ a.openings.forEach((o,i)=>{
+   const type=o.kind==='door'?'باب':'شباك';
+   b+=text(265,426+32*i,type+'    '+n(o.w)+' × '+n(o.height)+'   •   من اليسار '+n(o.offset)+'   •   عن الأرضية '+n(o.sill),19,ink);
+ });
+ return b
+}
+function pages175(g,photo=null){
+ const c=catalog(g,photo),pages=sheets(g,photo);
+ for(const a of c.list.filter(t=>t.openings?.length)){
+  const h=450+a.openings.length*32,k=Math.min(1.62,870/h);
+  pages.push({id:'wall-'+a.code,level:a.l,title:a.code,get svg(){return svg(1800,1100,text(900,63,'جدار '+a.room+'  •  '+a.code+'  •  الأبعاد بالسم',33,ink)+location(c,a,45,120,810,820,32)+'<g transform="translate(900 130) scale('+k+')">'+wall175(a)+'</g>')}})
+ }
+ return pages
+}
 function catalog(g,photo=null){
  const list=[],H=g.floorHeight||324;
  function add(e,name,l,base=false){
@@ -38,13 +103,16 @@ function catalog(g,photo=null){
    list.push({e,name,l:Math.min(g.levels.length-1,Math.max(0,l??Math.floor((z+.01)/H))),base,x,y,z,w,d,h,code:code(list.length)})
  }
  for(const f of g.levels){
-   for(const r of f.strips||[])add({x:r.x,y:r.y,z:f.z,w:r.w,d:r.thickness||g.fence?.thickness||0,h:r.height||H},'جدار',f.index,true);
-   for(const o of f.openings||[]){const wall=f.strips.find(r=>r.y===o.y&&o.x>=r.x&&o.x<r.x+r.w);add({...o,h:o.height,d:wall?.thickness||0},o.kind==='door'?'فتحة باب':'فتحة شباك',f.index,true)}
+   for(const wall of walls175(f,H,g.fence?.thickness)){
+    add(wall,'جدار',f.index,true);
+    list.at(-1).openings=wall.openings;
+    list.at(-1).room=wall.names.join(' / ')
+   }
    for(const b of f.balconies||[])add({...b,z:f.z-b.slab,d:b.h,h:b.slab},'بلاطة شرفة',f.index,true)
  }
  for(const a of g.fence?.walls||[])add({...a,y:a.y||0,z:0,h:a.height||g.fence.height,d:a.h||g.fence.thickness},'سور',0,true);
  for(const a of g.fence?.gates||[])add({...a,y:a.y||0,z:0,h:a.height||g.fence.height,d:g.fence.thickness},'فتحة بوابة',0,true);
- for(const e of parts(g)){
+ for(const e of join175(g)){
    if(/plant$|foliage|tree$/.test(e.kind||''))continue;
    const k=e.kind||e.type||'',name=/guard|rail/.test(k)?'درابزين':/gate/.test(k)?'بوابة':/led|lamp|light/.test(k)?'إنارة':/fin|batten|slat|flute/.test(k)?'شريحة':/frame|ribbon|curve/.test(k)?'إطار':/planter/.test(k)?'حوض':/clad|panel|lining/.test(k)?'كسوة':'قطعة';
    add(e,name,e.level)
@@ -69,7 +137,7 @@ function dim(x,y,X,Y,t,col){
 // Orthographic silhouettes. Union of consistent-winding projected triangles preserves voids and real curves.
 function shape(a,top,x,y,w,h,color,stroke){
  const {e}=a;
- if(a.base||!e.shape||e.shape==='box')return rect(x,y,w,h,color,stroke,1.6);
+ if((a.base&&!e.sections175)||!e.shape||e.shape==='box')return rect(x,y,w,h,color,stroke,1.6);
  const verts=G.triangles(e),pt=p=>[x+w*(p[0]-a.x)/(a.w||1),y+h*(1-(top?(p[1]-a.y)/(a.d||1):(p[2]-a.z)/(a.h||1)))];
  let path='';
  for(let i=0;i<verts.length;i+=3){let [A,B,C]=verts.slice(i,i+3).map(pt),s=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]);if(Math.abs(s)<.00001)continue;if(s<0)[B,C]=[C,B];path+='M'+[A,B,C].map(q=>q.map(n).join(' ')).join('L')+'Z'}
@@ -133,7 +201,7 @@ function insitu(c,a,x,y,w,h,size){
 }
 function section(a){
  const r=a.datum,lo=Math.min(0,-r.out),hi=Math.max(0,a.d-r.out),k=320/Math.max(hi-lo,1),ref=208-(hi+lo)*k/2,x=ref-r.out*k;
- return text(208,25,'مقطع جانبي • الشارع يساراً',20,blue)+rect(ref,48,14,120,'#cad6d6')+line(ref,39,ref,179,orange,2,'6 4')+rect(x,85,Math.max(1,a.d*k),43,'#599c92')+dim(x,77,x+a.d*k,77,n(a.d),green)+text(208,158,(r.out<0?'تراجع ':'بروز ')+n(Math.abs(r.out)),19,orange)+text(208,204,r.name,20,ink)+text(208,236,(r.slab?'عن سطح الصبّة ':'عن الأرضي ')+n(r.z),19,orange)+text(208,268,(r.slab||r.site?'من يسار الأرض ':'من يسار الجدار ')+n(r.x),19,orange);
+ return text(208,25,'مقطع جانبي • الشارع يساراً',20,blue)+rect(ref,48,14,120,'#cad6d6')+line(ref,39,ref,179,orange,2,'6 4')+rect(x,85,Math.max(1,a.d*k),43,'#599c92')+dim(x,77,x+a.d*k,77,n(a.d),green)+text(208,158,(r.out<0?'تراجع ':'بروز ')+n(Math.abs(r.out)),19,orange)+text(208,204,r.name,20,ink)+text(208,236,(r.slab?'عن سطح الصبّة ':'عن الأرضي ')+n(r.z),19,orange)+text(208,268,(r.fromLand?'من يسار الأرض ':'من يسار الجدار ')+n(r.x),19,orange);
 }
 function view(a,top){
  const h=top?a.d:a.h,k=Math.min(312/Math.max(.1,a.w),152/Math.max(.1,h)),W=Math.max(2,a.w*k),H=Math.max(2,h*k);
@@ -141,10 +209,10 @@ function view(a,top){
  // Orange offset dimensions have a break mark. The component is drawn to its own scale.
  let out=text(280,30,a.code+'   '+(top?'مسقط علوي':'واجهة أمامية'),23,c);
  out+=shape(a,top,x,y,W,H,top?'#5bb7a9':'#83b3d0',c);
- out+=label167(x+W/2,y+H/2,W,H,n(a.w)+' × '+n(h),c,21);
+ if(!top&&a.openings?.length)out+=openings175(a,x,y,W,H);else out+=label167(x+W/2,y+H/2,W,H,n(a.w)+' × '+n(h),c,21);
  out+=line(x,y,x,64,c,1)+line(X,y,X,64,c,1)+dim(x,70,X,70,n(a.w),c);
  out+=line(X,y,496,y,c,1)+line(X,Y,496,Y,c,1)+dim(489,Y,489,y,n(h),c);
- out+=line(77,275,77,315,orange,2)+line(x,Y,x,310,orange,1,'4 3')+dim(77,301,x,301,n(a.datum.x),orange)+text(80,332,a.datum.slab||a.datum.site?'يسار الأرض':'يسار الجدار',17,orange,'start');
+ out+=line(77,275,77,315,orange,2)+line(x,Y,x,310,orange,1,'4 3')+dim(77,301,x,301,n(a.datum.x),orange)+text(80,332,a.datum.fromLand?'يسار الأرض':'يسار الجدار',17,orange,'start');
  out+=line(17,319,83,319,orange,1.5)+line(54,Y,x,Y,orange,1,'4 3')+dim(54,319,54,Y,n(top?a.datum.out:a.datum.z),orange);
  if(top)out+=text(314,272,(a.name.startsWith('فتحة')?'عمق الفتحة  ':'السُمك / العمق  ')+n(a.d),18,green);
  out+=text(315,329,top?'بروز (+) أو تراجع (−)':a.datum.slab?'سطح الصبّة':'منسوب الأرضي',18,orange);
@@ -166,7 +234,7 @@ function locator(c,a,x,y,w,h,click=false){
  return body+line(X,Y,X+c.W*k,Y,ink,2);
 }
 function iso167(a,bare=false){
- const e=a.base?{x:a.x,y:a.y,z:a.z,w:a.w,d:a.d,h:a.h}:a.e;
+ const e=a.base&&!a.e.sections175?{x:a.x,y:a.y,z:a.z,w:a.w,d:a.d,h:a.h}:a.e;
  const v=G.triangles(e),faces=[];
  const k=Math.min(230/Math.max(1,a.w+.54*a.d),186/Math.max(1,a.h+.36*a.d));
  const ox=152-(a.w+.54*a.d)*k/2,oy=153+(a.h+.36*a.d)*k/2;
@@ -189,7 +257,7 @@ function iso167(a,bare=false){
  label167(152,153,245,45,n(a.w)+' × '+n(a.h)+' × '+n(a.d),blue,21)+text(152,280,title+'  '+n(a.d)+' سم',21,green)+text(152,322,'عرض × ارتفاع × عمق',18,ink)
 }
 function strip(c,a){
- return '<g data-code="'+a.code+'"><title>'+esc(a.e.id||a.name)+' | '+a.code+'</title>'+text(210,29,a.name+'   '+a.code,23,ink)+location(c,a,33,54,354,238,20)+text(210,316,a.datum.name+(a.datum.out<0?' • تراجع ':' • بروز ')+n(Math.abs(a.datum.out)),17,orange)+text(210,339,a.spans.map(r=>(r.i===c.g.levels.length?'سطح':r.i)+' ∙ '+n(r.height)).join('   /   '),16,green)+
+ return '<g data-code="'+a.code+'">'+(a.e.sections175||[]).filter(e=>e.id).map(e=>'<title>'+esc(e.id)+' | '+a.code+'</title>').join('')+'<title>'+esc(a.e.id||a.name)+' | '+a.code+'</title>'+text(210,29,a.name+'   '+a.code,23,ink)+location(c,a,33,54,354,238,20)+text(210,316,a.datum.name+(a.datum.out<0?' • تراجع ':' • بروز ')+n(Math.abs(a.datum.out)),17,orange)+text(210,339,'الارتفاع الكلي '+n(a.h)+' سم',16,green)+
  '<g transform="translate(407 0)">'+iso167(a)+'</g><g transform="translate(720 0)">'+view(a,false)+'</g><g transform="translate(1256 0)">'+view(a,true)+'</g></g>'
 }
 const pair=(c,a)=>svg(1110,768,text(555,32,a.name+'   '+a.code+'   •   سم',26)+location(c,a,55,67,434,277,25)+text(272,379,'العرض × الارتفاع',23,orange)+'<g transform="translate(35 410) scale(1.13)">'+section(a)+'</g>'+line(535,48,535,741,'#d9e2e4')+'<g transform="translate(551 48)">'+view(a,false)+'</g><g transform="translate(551 415)">'+view(a,true)+'</g>');
@@ -223,6 +291,6 @@ function sheets(g,photo=null){
  }
  return result
 }
-const api={shape,view,iso167,section,sheets,parts,bounds,code,catalog,pair,overview};
+const api={wall175,openings175,pages175,shape,view,iso167,section,sheets,parts,bounds,code,catalog,pair,overview};
 if(typeof module==='object')module.exports=api;else root.DarProject156=root.HouseFacadeDims=api;
 })(globalThis);

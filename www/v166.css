@@ -9,3 +9,4 @@
 @container(max-width:590px){.measure174 .map174,.measure174 .views174{grid-template-columns:100%}.measure174 .solid174 svg{width:72%;margin:auto}}
 @media(max-width:760px){body:has(details[open]>.measure174) #mainTabs{position:static}}
 .measure174 small{color:#285451!important;font-size:13px!important;opacity:1!important}.measure174 .pcPick button{padding:7px 2px;flex-basis:40px}.measure174 .pcPick select{max-width:49%}.measure174 .stage174{background:#f8f8f4}.measure174 .facts174 button{white-space:normal}.measure174 .solid174 svg{max-height:370px}
+.wall175:not([hidden]){background:#fff;border-radius:12px;margin-block:10px;padding:4px}.wall175 svg{max-width:620px;margin:auto}.one175{display:grid;gap:5px;background:#fff;color:#164a48;border-inline-start:4px solid #19756a;padding:10px;line-height:1.6;border-radius:9px;font-size:14px;margin-block:10px}

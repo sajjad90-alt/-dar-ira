@@ -5,7 +5,7 @@ const names={ornament:'خشب مزخرف',kashi:'كاشي هندسي',white:'م�
 const base=k=>k.split('__')[0],label=k=>(names[base(k)]||base(k))+(k.includes('__')?' #'+k.split('__')[1]:'');
 const groups={all:'جميع مواضع المادة',wall:'جدران المبنى',frame:'الإطارات والكتل',fin:'الشرائح',fence:'السياج والأحواض',gate:'البوابات'};
 function targets(g){
- const rows=[],cat=D.catalog(g),codes=new Map(cat.list.map(a=>[a.e,a.code]));
+ const rows=[],cat=D.catalog(g),codes=new Map(cat.list.flatMap(a=>(a.e.sections175||[a.e]).map(e=>[e,a.code])));
  function add(obj,key,group,code){
   const material=obj?.[key];
   if(typeof material==="string"&&Object.hasOwn(names,base(material)))rows.push({obj,key,group,code,material})
@@ -41,7 +41,7 @@ function replace(g,from,to,scope='all'){
  }
  if(scope==='all')for(const k of ['accent','slat','gate'])if(out.finishes[k]===from)out.finishes[k]=to;
  if(out.v9)out.v9.materials=[...new Set(targets(out).map(t=>t.material))];
- const change={from,to,scope,count};
+ const change={from,to,scope,count:scope.startsWith('piece-')?1:count};
  out.finishChanges=[...(out.finishChanges||[]),change];
  return out
 }
@@ -77,7 +77,7 @@ function mount(el,get,commit){
     const match=rows.filter(t=>t.material===from.value);
     to.replaceChildren(...Object.keys(names).map(m=>new Option(label(m),m)));
     to.value=base(from.value);
-    scope.replaceChildren(...['all',...new Set(match.map(t=>t.group))].map(k=>new Option(groups[k],k)),...match.filter(t=>t.code).map(t=>new Option('قطعة '+t.code+' · '+groups[t.group],'piece-'+t.code)));
+    scope.replaceChildren(...['all',...new Set(match.map(t=>t.group))].map(k=>new Option(groups[k],k)),...match.filter((t,i)=>t.code&&match.findIndex(v=>v.code===t.code)===i).map(t=>new Option('قطعة '+t.code+' · '+groups[t.group],'piece-'+t.code)));
     swatch();setColor(from.value.includes('__')?'#'+from.value.split('__')[1]:root.HouseFacadeParametric.palette[to.value]||'#eeeeee',from.value.includes('__'))
   };
   to.onchange=()=>{swatch();setColor(root.HouseFacadeParametric.palette[to.value]||'#dddddd',false)};from.onchange();
