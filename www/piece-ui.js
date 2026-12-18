@@ -12,7 +12,7 @@ window.DarPieces=(()=>{
   if(!g){views.delete(key);cache.delete(key);host.textContent='اعتمد الواجهة أولاً لعرض أبعادها.';return}
   if(cache.get(key)===g)return;
   cache.set(key,g);
-  host.innerHTML='<p>اضغط على العنصر. المكتوب عليه عرض × ارتفاع، وفي المسقط العلوي عرض × عمق. الأبعاد بالسم. البرتقالي يبيّن مسافة البداية من يسار الأرض، ومنسوب الأرضي في الأمامي أو حد الشارع في العلوي. خطوط البداية توضيحية.</p><div class="pcPick"><select aria-label="الطابق"></select><select dir="ltr" aria-label="حرف القطعة"></select></div><div class="pcMap"></div><div class="pcPick"><button>السابق</button><button>التالي</button></div><div class="pcPair"></div><div class="pcPick"><button>تكبير الرسم</button><button>حفظ SVG</button><button>PDF القطع</button></div><p role="status"></p>';
+  host.innerHTML='<p>اضغط على العنصر. المكتوب عليه عرض × ارتفاع، وفي المسقط العلوي عرض × عمق. الأبعاد بالسم. القياس من يسار الجدار وأرضية الغرفة في الأرضي، ومن يسار الأرض وسطح الصبّة في العلوي. البروز من حافة الصبّة المحلية أو وجه الجدار.</p><div class="pcPick"><select aria-label="الطابق"></select><select dir="ltr" aria-label="حرف القطعة"></select></div><div class="pcMap"></div><div class="pcPick"><button>السابق</button><button>التالي</button></div><div class="pcPair"></div><div class="pcPick"><button>تكبير الرسم</button><button>حفظ SVG</button><button>PDF القطع</button></div><p role="status"></p>';
   const [floor,item]=host.querySelectorAll('select'),[prev,next,zoom,save,pdf]=host.querySelectorAll('button'),map=host.querySelector('.pcMap'),pair=host.querySelector('.pcPair'),msg=host.lastChild;
   host.querySelectorAll('button').forEach(b=>b.type='button');
   const c=D.catalog(g);let a=c.list[0],list=c.list,diagram='';
@@ -21,7 +21,10 @@ window.DarPieces=(()=>{
     a=list[i];if(!a)return;item.value=a.code;
     prev.disabled=i===0;next.disabled=i===list.length-1;
     const j=Math.floor(i/8)*8;
-    map.innerHTML=D.overview(c,list.slice(j,j+8),a);
+    map.innerHTML=D.overview(c,[a],a);
+    let r=a.datum,n=x=>Math.round(x*100)/100;
+    let hint=document.createElement('div');hint.className='nine';hint.textContent=a.code+' • '+r.name+' | البداية الأفقية '+n(r.x)+' سم، المنسوب '+n(r.z)+' سم، '+(r.out<0?'تراجع ':'بروز ')+n(Math.abs(r.out))+' سم، العمق '+n(a.d)+' سم';
+    map.append(hint);
     diagram=D.pair(c,a);pair.innerHTML=diagram;msg.textContent='';
   }
   function filter(code){list=c.list.filter(t=>floor.value==='*'||t.l===+floor.value);item.replaceChildren(...list.map(t=>new Option(t.code+' · '+t.name,t.code)));select(Math.max(0,list.findIndex(t=>t.code===code)))}
@@ -42,7 +45,7 @@ window.DarPieces=(()=>{
     button('ضبط موضع القطعة',()=>DarProjectUI156.align(a.code));
     button('حفظ الواجهة بالأبعاد PNG',async()=>{
      try{
-      const image=new Image(),src=D.overview(c,list.slice(Math.floor(item.selectedIndex/8)*8,Math.floor(item.selectedIndex/8)*8+8),a);
+      const image=new Image(),src=D.overview(c,[a],a);
       image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);
       await image.decode();
       const cv=document.createElement('canvas');cv.width=image.width*2;cv.height=image.height*2;

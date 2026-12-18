@@ -52,11 +52,15 @@ const TEX = {
   glass: () => canvasTex(256, (x, s) => { const g = x.createLinearGradient(0, 0, s, 0); for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, i % 2 ? '#56656c' : '#7d8b90'); x.fillStyle = g; x.fillRect(0, 0, s, s); }, [0.6, 3]),
 };
 
+function pattern173(color){return canvasTex(256,(x,s)=>{
+ x.fillStyle=color;x.fillRect(0,0,s,s);x.strokeStyle='rgba(0,0,0,.38)';x.lineWidth=16;
+ x.strokeRect(43,43,170,170);x.translate(128,128);x.rotate(Math.PI/4);x.strokeRect(-83,-83,166,166)
+},[.24,.24])}
 function materials() {
   const mk = (o) => new THREE.MeshStandardMaterial(o);
   const white = TEX.plaster('#efebe3'), beige = TEX.plaster('#d9c8ad'), conc = TEX.plaster('#dcd8d0');
   return {
-    white: mk({map: white, roughness: .93}), foam: mk({map: white, roughness: .93}), marble: mk({map: white, roughness: .6}),
+    ornament:mk({map:pattern173('#885739')}),kashi:mk({map:pattern173('#267776')}),white: mk({map: white, roughness: .93}), foam: mk({map: white, roughness: .93}), marble: mk({map: white, roughness: .6}),
     beige: mk({map: beige, roughness: .93}), porcelain: mk({map: beige, roughness: .8}),
     concrete: mk({map: conc, roughness: .95}), lightgray: mk({map: conc, roughness: .95}),
     travertine: mk({map: TEX.travertine(), roughness: .72}),
@@ -82,6 +86,17 @@ function meshes(src, mats, opts) {
   for (const t of src.triangles) {
     if (t.kind === 'ground') continue;
     if (opts.ownPlants && plantKinds.test(t.kind)) continue;
+    if(t.m?.includes('__')&&!mats[t.m]){
+      const [name,hex]=t.m.split('__'),m=(mats[name]||mats.white).clone();
+      if(m.map){
+        const src=m.map.image,cv=document.createElement('canvas');cv.width=src.width;cv.height=src.height;
+        const ctx=cv.getContext('2d');ctx.drawImage(src,0,0);const im=ctx.getImageData(0,0,cv.width,cv.height),v=im.data;
+        let avg=0;for(let i=0;i<v.length;i+=4)avg+=v[i]+v[i+1]+v[i+2];avg/=v.length*.75;
+        for(let i=0;i<v.length;i+=4)v[i]=v[i+1]=v[i+2]=215+(v[i]+v[i+1]+v[i+2])/3-avg;
+        ctx.putImageData(im,0,0);m.map=m.map.clone();m.map.source=new THREE.Source(cv);m.map.needsUpdate=true;
+      }
+      m.color.set('#'+hex);mats[t.m]=m;
+    }
     let key = t.kind === 'transparent-guard' ? 'guard' : (t.m in mats ? t.m : 'white');
     if (t.kind === 'rail' && t.m === 'glass') key = 'guard';
     (groups.get(key) || groups.set(key, []).get(key)).push(t);
@@ -208,7 +223,7 @@ export async function render(plan, g, {view = 'front', width = 1600, height = 12
     scene.add(spot,spot.target);
   }
   const sun = new THREE.DirectionalLight(0xfff1dc, 3.7); const sd = Math.max(size.x, size.y, 12);
-  sun.position.set(ctr.x - sd * 1.05, ctr.y + sd * 1.1, ctr.z + sd * .78); sun.target.position.copy(ctr); scene.add(sun, sun.target);
+  sun.position.set(ctr.x + sd * (g.sun173??-0.6)*1.75, ctr.y + sd * 1.1, ctr.z + sd * .78); sun.target.position.copy(ctr); scene.add(sun, sun.target);
   sun.castShadow = true; const sm = quality === 'high' ? 4096 : 2048; sun.shadow.mapSize.set(sm, sm);
   const sc = sun.shadow.camera, ext = Math.max(size.x, size.y, size.z) * .8 + 4; Object.assign(sc, {left: -ext, right: ext, top: ext, bottom: -ext, near: .5, far: sd * 4}); sun.shadow.bias = -.0003; sun.shadow.normalBias = .015; sun.shadow.radius = 2.5;
   const cam = frame(view, box, width / height);
