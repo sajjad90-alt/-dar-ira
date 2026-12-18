@@ -59,7 +59,10 @@ window.DarPieces=(()=>{
   const nav=row(),prev=button(nav,'السابق',()=>choose(item.selectedIndex-1)),next=button(nav,'التالي',()=>choose(item.selectedIndex+1));
   const controls=touch(map,(u,v)=>{
    const x=u*600,y=v*height;
-   const matches=hit.filter(b=>x>=b.x-3&&x<=b.x+b.w+3&&y>=b.y-3&&y<=b.y+b.h+3).sort((l,r)=>l.w*l.h-r.w*r.h);
+   const matches=hit.filter(b=>x>=b.x-3&&x<=b.x+b.w+3&&y>=b.y-3&&y<=b.y+b.h+3&&b.t.tiles.some(t=>{
+    const k=b.w/b.t.w,j=b.h/b.t.h,px=b.x+(t.x-b.t.x)*k,py=b.y+b.h-(t.z+t.h-b.t.z)*j;
+    return x>=px-3&&x<=px+t.w*k+3&&y>=py-3&&y<=py+t.h*j+3
+   })).sort((l,r)=>l.w*l.h-r.w*r.h);
    if(matches.length){let i=matches.findIndex(b=>b.t===a);choose(list.indexOf(matches[(i+1)%matches.length].t))}
   });
   button(nav,'＋',()=>controls.zoom(1.45));button(nav,'−',()=>controls.zoom(1/1.45));button(nav,'١×',controls.reset);
@@ -78,11 +81,11 @@ window.DarPieces=(()=>{
     const left=p?X-p.bounds[0]*imageW:X-m.x*k/m.k,top=p?Y+lo*k-p.bounds[3]*imageH:Y+lo*k-m.y*k/m.k;
     const pos=t=>{let v=p?.pieces?.[t.code];return v?{t,x:left+v[0]*imageW,y:top+v[1]*imageH,w:(v[2]-v[0])*imageW,h:(v[3]-v[1])*imageH}:{t,x:X+t.x*k,y:Y-(t.z+t.h-lo)*k,w:Math.max(1,t.w*k),h:Math.max(1,t.h*k)}};
     hit=list.map(pos);const b=pos(a),u=clamp(b.y,54,Y),v=clamp(b.y+b.h,54,Y),center=(u+v)/2;
-    let body=rect(0,0,600,height,'#f8f8f4')+'<svg x="'+X+'" y="54" width="'+c.W*k+'" height="'+(Y-54)+'" overflow="hidden"><image href="'+(p?p.src:m.src)+'" x="'+(left-X)+'" y="'+(top-54)+'" width="'+imageW+'" height="'+imageH+'" preserveAspectRatio="none"/>'+D.shape(a,false,b.x-X,b.y-54,b.w,b.h,'#fc9d3866','#b24e08')+rect(b.x-X,b.y-54,Math.max(3,b.w),b.h,'none').replace('fill="none"','fill="none" stroke="#ff9d21" stroke-width="4"')+'</svg>';
+    let body=rect(0,0,600,height,'#f8f8f4')+'<svg x="'+X+'" y="54" width="'+c.W*k+'" height="'+(Y-54)+'" overflow="hidden"><image href="'+(p?p.src:m.src)+'" x="'+(left-X)+'" y="'+(top-54)+'" width="'+imageW+'" height="'+imageH+'" preserveAspectRatio="none"/>'+D.shape(a,false,b.x-X,b.y-54,b.w,b.h,'#fc9d3866','#b24e08')+'</svg>';
     const right=X+c.W*k;
     for(let j=0;j<=N;j++){
      const z=j*H;if(z<lo||z>hi)continue;let y=Y-(z-lo)*k;
-     body+=line(X-7,y,clamp(b.x-3,X,right),y,'#007c77','10 5')+line(clamp(b.x+b.w+3,X,right),y,right+8,y,'#007c77','10 5')+tag(25,y+6,z,23,'#006b63')
+     body+=line(X-7,y,right+8,y,'#007c77','10 5')+tag(25,y+6,z,23,'#006b63')
     }
     for(const s of [active]){
      const t=u,B=v,x=right+14;
@@ -104,6 +107,10 @@ window.DarPieces=(()=>{
      body+='<g transform="translate('+x+' '+y+') scale('+scale+') translate(-152 -153)">'+D.iso167(a,true)+'</g>'+tag(x,y+105*scale+16,a.code,22)
     }else if(a.openings?.length){
      body+=D.openings175(a,b.x,b.y,b.w,b.h,21)
+    }else if(a.runs?.length){
+     const t=a.tiles.reduce((u,v)=>v.w*v.h>u.w*u.h?v:u);
+     const cx=b.x+(t.x+t.w/2-a.x)*b.w/a.w,cy=b.y+b.h-(t.z+t.h/2-a.z)*b.h/a.h;
+     body+='<g transform="translate('+cx+' '+cy+') rotate('+(t.h>t.w?-90:0)+')">'+tag(0,6,n(a.w)+' × '+n(a.h),19)+'</g>'
     }else{
      const label=n(a.w)+' × '+n(a.h);
      if(v-u>145&&b.w<115)body+='<g transform="translate('+clamp(b.x+b.w/2,65,515)+' '+center+') rotate(-90)">'+tag(0,7,label,27)+'</g>';
@@ -111,8 +118,8 @@ window.DarPieces=(()=>{
     }
     map.innerHTML=svg(600,height,body);controls.apply();
     const r={...a,datum:active};
-    wallPanel.hidden=!a.openings?.length;
-    wallPanel.innerHTML=wallPanel.hidden?'':svg(530,450+a.openings.length*32,D.wall175(a));
+    wallPanel.hidden=!a.detail;
+    wallPanel.innerHTML=wallPanel.hidden?'':svg(530,572+a.openings.length*32,D.wall175(a));
     const info=tag(152,350,(active.out<0?'تراجع ':'بروز ')+n(Math.abs(active.out))+' سم',19);
     iso.innerHTML=svg(304,368,D.iso167(a)+info);
     views2.innerHTML=svg(416,292,D.section(r))+svg(530,350,D.view(r,true));
@@ -122,16 +129,16 @@ window.DarPieces=(()=>{
     el('span',chip,'البداية '+n(active.x)+(active.fromLand?' سم من يسار الأرض، ':' سم من يسار الجدار، ')+n(active.z)+' سم عن '+(active.slab?'سطح الصبّة':'الأرضية')+' • '+active.name);
     switcher.hidden=!forModel(g)||hide;switcher.textContent=p?'الرندر المحلي':'عرض Gemini';
     explode.textContent=dist?'إرجاع القطعة':'تفكيك القطعة';
-    note.textContent=(hide?'رندر محلي بلا سياج. ':p?'صورة Gemini المعايرة. ':'رندر محلي. ')+'الأبعاد كلية بالسم. خطوط الصبّات لتحديد الموقع فقط. كبّر بإصبعين واسحب للتحريك.';
-    const sheetHeight=a.openings?.length?Math.max(1000,880+34*a.openings.length):850;
-    diagram=svg(1300,sheetHeight,rect(0,0,1300,sheetHeight,'white')+'<g transform="translate(10 25)">'+body+'</g><g transform="translate(618 20)">'+D.iso167(a)+info+'</g><g transform="translate(910 60) scale(.91)">'+D.section(r)+'</g><g transform="translate(695 405)">'+(a.openings?.length?D.wall175(a):D.view(r,true))+'</g>'+tag(310,755,active.name+'   •   '+n(a.w)+' × '+n(a.h)+' × '+n(a.d),22));
+    note.textContent=(hide?'رندر محلي بلا سياج. ':p?'صورة Gemini المعايرة. ':'رندر محلي. ')+'الأبعاد كلية بالسم. الخطوط المتقطعة مناسيب الصبّات من الأرضي. العمق المعروض هو الأكبر على الوجه. كبّر بإصبعين واسحب للتحريك.';
+    const sheetHeight=a.detail?Math.max(1000,990+34*a.openings.length):850;
+    diagram=svg(1300,sheetHeight,rect(0,0,1300,sheetHeight,'white')+'<g transform="translate(10 25)">'+body+'</g><g transform="translate(618 20)">'+D.iso167(a)+info+'</g><g transform="translate(910 60) scale(.91)">'+D.section(r)+'</g><g transform="translate(695 405)">'+(a.detail?D.wall175(a):D.view(r,true))+'</g>'+tag(310,755,active.name+'   •   '+n(a.w)+' × '+n(a.h)+' × '+n(a.d),22));
     msg.textContent='';dirty=false;latest=key
    }catch(e){msg.textContent='تعذّر عرض القياسات. '+e.message;console.error(e)}
   }
   function choose(i){if(!list[i])return;a=list[i];item.selectedIndex=i;prev.disabled=!i;next.disabled=i===list.length-1;draw()}
   function filter(code){
    list=c.list.filter(t=>floor.value==='*'||(!(+floor.value===0&&t.datum.site)&&t.spans.some(s=>s.i===+floor.value)));
-   item.replaceChildren(...list.map(t=>new Option(t.code+' · '+t.name+(t.room?' '+t.room:''),t.code)));
+   item.replaceChildren(...list.map(t=>new Option(t.code+' · '+t.name+' · من الشارع '+n(t.y)+' سم '+(t.room?' '+t.room:''),t.code)));
    controls.reset();choose(Math.max(0,list.findIndex(t=>t.code===code)))
   }
   item.onchange=()=>choose(item.selectedIndex);floor.onchange=()=>filter(a.code);

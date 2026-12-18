@@ -30,15 +30,6 @@ function spans(g,a,site){
  if(!rows.length||a.name==='بلاطة شرفة')return [{i:a.l,base:g.levels[a.l].z,lo:a.z,hi:a.z+a.h,height:a.h,start:a.datum.z,end:a.datum.z+a.h,...a.datum}];
  return rows
 }
-function join175(g){
- const grouped=new Map();
- for(const e of parts(g)){
-  const key=e.origin175||e;
-  if(!grouped.has(key))grouped.set(key,[]);
-  grouped.get(key).push(e)
- }
- return [...grouped.values()].map(a=>a.length===1?a[0]:{...a[0],shape:'assembly',sections175:a})
-}
 function walls175(f,H,d){
  const walls=[];
  for(const r of [...(f.strips||[])].sort((a,b)=>a.x-b.x)){
@@ -76,26 +67,124 @@ function openings175(a,x,y,W,H,size=16){
    return rect(l,t,w,h,o.kind==='door'?'#fff1dac9':'#e1f8ffce',col,1.6)+'<g transform="translate('+(l+w/2)+' '+(t+h/2)+') rotate('+(rot?-90:0)+')" font-weight="bold" stroke="white" paint-order="stroke" stroke-width="3">'+text(0,fs*.32,label,fs,col)+'</g>'
  }).join('')
 }
+// Front planes are measured in model cm from the street. Back depth, level,
+// finish and the source used by boolean operations never split a plane.
+function planes176(rows,g){
+ const planes=new Map();
+ // A rear boolean remnant sharing its entire face with the block in
+ // front is internal thickness, not another facade elevation.
+ const origins=new Map();
+ for(const a of rows)if(a.e.origin175){
+  if(!origins.has(a.e.origin175))origins.set(a.e.origin175,[]);
+  origins.get(a.e.origin175).push(a)
+ }
+ for(const group of origins.values()){
+  for(const a of group.sort((u,v)=>u.y-v.y)){
+   const front=group.find(b=>b.y<a.y&&b.y+b.d>=a.y-.0001&&b.x<=a.x&&b.x+b.w>=a.x+a.w&&b.z<=a.z&&b.z+b.h>=a.z+a.h);
+   if(front){
+    front.e={...front.e,shape:'assembly',sections175:[...(front.e.sections175||[front.e]),a.e]};
+    front.d=Math.max(front.d,a.y+a.d-front.y);
+    front.variable=true;
+    a.internal=true
+   }
+  }
+ }
+ for(const a of rows){
+  if(a.internal)continue;
+  const site=/سور|بوابة/.test(a.name)||/fence|gate|pier/.test(a.e.kind||'');
+  const key=(site?'site':'house')+Math.round(a.y*1e5);
+  if(!planes.has(key))planes.set(key,[]);
+  planes.get(key).push(a)
+ }
+ return [...planes.values()].map((group,i)=>{
+  const walls=group.filter(t=>t.name==='جدار'),first=walls[0]||group[0];
+  const a={...first,code:code(i)},sections=group.flatMap(t=>t.e.sections175||[t.e]);
+  if(group.length>1){
+   for(const [p,s] of [['x','w'],['y','d'],['z','h']]){
+    a[p]=Math.min(...group.map(t=>t[p]));
+    a[s]=Math.max(...group.map(t=>t[p]+t[s]))-a[p]
+   }
+   a.e={shape:'assembly',sections175:sections,x:a.x,y:a.y,z:a.z,w:a.w,h:a.h,d:a.d,kind:first.e.kind};
+   a.l=Math.min(...group.map(t=>t.l));
+   a.base=group.some(t=>t.base);
+   if(!walls.length&&!/سور|بوابة/.test(first.name))a.name='وجه الواجهة';
+   a.variable=group.some(t=>t.variable)||sections.some(e=>Math.abs(e.d-a.d)>.001);
+  }
+  a.room=[...new Set(walls.map(t=>t.room).filter(Boolean))].join(' / ');
+  a.openings=walls.flatMap(t=>t.openings.map(o=>({...o,offset:o.x-a.x,sill:o.z-a.z,level:t.l,localSill:o.z-t.z}))).sort((u,v)=>u.z-v.z||u.x-v.x);
+  a.slabs=[...g.levels.map(f=>f.z),g.levels.length*(g.floorHeight||324)].filter(z=>z>=a.z-.001&&z<=a.z+a.h+.001);
+  a.tiles=group.map(t=>({x:t.x,z:t.z,w:t.w,h:t.h}));
+  a.detail=!!(walls.length||group.length>1||a.slabs.some(z=>z>a.z&&z<a.z+a.h));
+  if(sections.every(e=>!e.shape||e.shape==='box')){
+   a.edges=outline176(sections);
+   a.runs=outline176(group).filter(([x,z,X,Z])=>!(x===X&&Z-z===a.h||z===Z&&X-x===a.w));
+  }
+  return a
+ })
+}
+// Sweep in both directions. Only transitions between solid and void survive.
+function outline176(boxes){
+ const result=[];
+ for(const vertical of [false,true]){
+  const [p,s,q,t]=vertical?['x','w','z','h']:['z','h','x','w'];
+  const coords=[...new Set(boxes.flatMap(e=>[e[p],e[p]+e[s]]))];
+  for(const c of coords){
+   const events=new Map();
+   for(const e of boxes){
+    if(e[p]>c||e[p]+e[s]<c)continue;
+    for(const sign of [1,-1]){
+     const v=e[q]+(sign<0?e[t]:0),r=events.get(v)||[0,0];
+     if(e[p]<c)r[0]+=sign;
+     if(e[p]+e[s]>c)r[1]+=sign;
+     events.set(v,r)
+    }
+   }
+   let left=0,right=0,start,side=0;
+   for(const [v,[l,r]] of [...events].sort((a,b)=>a[0]-b[0])){
+    left+=l;right+=r;
+    const next=Number(left>0)-Number(right>0);
+    if(side===next)continue;
+    if(side)result.push(vertical?[c,start,c,v]:[start,c,v,c]);
+    start=v;side=next
+   }
+  }
+ }
+ return result
+}
+function levels176(a,x,y,w,h,labels=false){
+ return (a.slabs||[]).map(z=>{
+  const Y=y+h*(1-(z-a.z)/a.h);
+  return line(x-6,Y,x+w+6,Y,green,1.7,'8 5')+(labels?text(x-10,Y+5,n(z),15,green,'end'):'')
+ }).join('')
+}
 function wall175(a){
- const k=Math.min(450/a.w,298/a.h),w=a.w*k,h=a.h*k,x=246-w/2,y=210-h/2;
- let b=text(265,29,a.code+'   •   '+n(a.w)+' × '+n(a.h)+' سم',24,blue)+rect(x,y,w,h,'#d1e2df',blue,2)+openings175(a,x,y,w,h,23);
- b+=dim(x,y+h+30,x+w,y+h+30,n(a.w),blue)+dim(x+w+25,y+h,x+w+25,y,n(a.h),blue);
+ const k=Math.min(390/a.w,418/a.h),w=a.w*k,h=a.h*k,x=276-w/2,y=264-h/2;
+ let b=text(265,29,a.code+'   •   '+n(a.w)+' × '+n(a.h)+' سم',24,blue)+shape(a,false,x,y,w,h,'#d1e2df',blue)+levels176(a,x,y,w,h,true)+openings175(a,x,y,w,h,21);
+ b+=dim(x,y+h+37,x+w,y+h+37,n(a.w),blue)+dim(x+w+36,y+h,x+w+36,y,n(a.h),blue);
+ const occupied=[];
+ for(const [u,v,U,V] of a.runs||[]){
+  const vertical=u===U,len=vertical?V-v:U-u;
+  const X=x+((u+U)/2-a.x)*k+(vertical?(u===a.x?11:u===a.x+a.w?-11:0):0),Y=y+h-((v+V)/2-a.z)*k+(vertical?0:v===a.z?-11:v===a.z+a.h?11:0);
+  if(a.runs.length>20||len*k<26||occupied.some(([xx,yy])=>Math.abs(xx-X)<34&&Math.abs(yy-Y)<24))continue;
+  occupied.push([X,Y]);
+  b+='<g transform="translate('+X+' '+Y+') rotate('+(vertical?-90:0)+')" stroke="white" stroke-width="4" paint-order="stroke">'+text(0,5,n(len),15,orange)+'</g>'
+ }
  a.openings.forEach((o,i)=>{
    const type=o.kind==='door'?'باب':'شباك';
-   b+=text(265,426+32*i,type+'    '+n(o.w)+' × '+n(o.height)+'   •   من اليسار '+n(o.offset)+'   •   عن الأرضية '+n(o.sill),19,ink);
+   b+=text(265,548+32*i,type+' '+n(o.w)+' × '+n(o.height)+'   •   من اليسار '+n(o.offset)+'   •   عن أرضية طابق '+o.level+' بمقدار '+n(o.localSill),17,ink);
  });
  return b
 }
 function pages175(g,photo=null){
  const c=catalog(g,photo),pages=sheets(g,photo);
- for(const a of c.list.filter(t=>t.openings?.length)){
-  const h=450+a.openings.length*32,k=Math.min(1.62,870/h);
-  pages.push({id:'wall-'+a.code,level:a.l,title:a.code,get svg(){return svg(1800,1100,text(900,63,'جدار '+a.room+'  •  '+a.code+'  •  الأبعاد بالسم',33,ink)+location(c,a,45,120,810,820,32)+'<g transform="translate(900 130) scale('+k+')">'+wall175(a)+'</g>')}})
+ for(const a of c.list.filter(t=>t.openings?.length||t.runs?.length&&t.runs.length<=20)){
+  const h=572+a.openings.length*32,k=Math.min(1.62,870/h);
+  pages.push({id:'wall-'+a.code,level:a.l,title:a.code,get svg(){return svg(1800,1100,text(900,63,a.name+' '+a.room+'  •  '+a.code+'  •  الأبعاد بالسم',33,ink)+location(c,a,45,120,810,820,32)+'<g transform="translate(900 130) scale('+k+')">'+wall175(a)+'</g>')}})
  }
  return pages
 }
 function catalog(g,photo=null){
- const list=[],H=g.floorHeight||324;
+ let list=[],H=g.floorHeight||324;
  function add(e,name,l,base=false){
    const b=base?[[e.x,e.x+e.w],[e.y,e.y+e.d],[e.z,e.z+e.h]]:bounds(e);
    if(!b.flat().every(Number.isFinite))throw Error('أبعاد غير صالحة '+(e.id||name));
@@ -112,11 +201,12 @@ function catalog(g,photo=null){
  }
  for(const a of g.fence?.walls||[])add({...a,y:a.y||0,z:0,h:a.height||g.fence.height,d:a.h||g.fence.thickness},'سور',0,true);
  for(const a of g.fence?.gates||[])add({...a,y:a.y||0,z:0,h:a.height||g.fence.height,d:g.fence.thickness},'فتحة بوابة',0,true);
- for(const e of join175(g)){
+ for(const e of parts(g)){
    if(/plant$|foliage|tree$/.test(e.kind||''))continue;
    const k=e.kind||e.type||'',name=/guard|rail/.test(k)?'درابزين':/gate/.test(k)?'بوابة':/led|lamp|light/.test(k)?'إنارة':/fin|batten|slat|flute/.test(k)?'شريحة':/frame|ribbon|curve/.test(k)?'إطار':/planter/.test(k)?'حوض':/clad|panel|lining/.test(k)?'كسوة':'قطعة';
    add(e,name,e.level)
  }
+ list=planes176(list,g);
  for(const a of list){
    const site=/سور|بوابة/.test(a.name)||/fence|gate|pier/.test(a.e.kind||'');
    if(!site)a.l=Math.min(g.levels.length-1,Math.max(a.l,Math.floor((a.z+.01)/H)));
@@ -137,6 +227,11 @@ function dim(x,y,X,Y,t,col){
 // Orthographic silhouettes. Union of consistent-winding projected triangles preserves voids and real curves.
 function shape(a,top,x,y,w,h,color,stroke){
  const {e}=a;
+ if(!top&&a.edges?.length&&a.w&&a.h){
+  const path=a.edges.map(([u,v,U,V])=>'M'+n(x+w*(u-a.x)/a.w)+' '+n(y+h*(1-(v-a.z)/a.h))+'L'+n(x+w*(U-a.x)/a.w)+' '+n(y+h*(1-(V-a.z)/a.h))).join('');
+  const tiles=(e.sections175||[e]).map(t=>'M'+n(x+w*(t.x-a.x)/a.w)+' '+n(y+h*(1-(t.z+t.h-a.z)/a.h))+'h'+n(w*t.w/a.w)+'v'+n(h*t.h/a.h)+'h-'+n(w*t.w/a.w)+'Z').join('');
+  return '<path d="'+tiles+'" fill="'+color+'"/><path d="'+path+'" fill="none" stroke="'+stroke+'" stroke-width="2"/>'
+ }
  if((a.base&&!e.sections175)||!e.shape||e.shape==='box')return rect(x,y,w,h,color,stroke,1.6);
  const verts=G.triangles(e),pt=p=>[x+w*(p[0]-a.x)/(a.w||1),y+h*(1-(top?(p[1]-a.y)/(a.d||1):(p[2]-a.z)/(a.h||1)))];
  let path='';
@@ -166,7 +261,7 @@ function photoFrame(c,x,y,w,h,full=false){
 function photoLabel(c,a,f,size){
  const [x,y,w,h]=f.pos(a),label=n(a.w)+' × '+n(a.h);
  const cx=Math.max(f.X+size*2,Math.min(f.X+f.W-size*2,x+w/2));
- return '<g data-letter="'+a.code+'" data-in-place="'+a.code+'">'+shape(a,false,x,y,w,h,'#ffae4e55','#ffad35')+rect(x,y,w,h,'none','#ffad35',2.5)+label167(cx,y+h/2,w,h,label,'#502200',size)+'</g>'
+ return '<g data-letter="'+a.code+'" data-in-place="'+a.code+'">'+shape(a,false,x,y,w,h,'#ffae4e55','#ffad35')+levels176(a,x,y,w,h)+label167(cx,y+h/2,w,h,label,'#502200',size)+'</g>'
 }
 function photoOverview(c,items,active){
  const f=photoFrame(c,96,55,948,670,true),b=c.photo.bounds,[l,t]=f.pt(b[0],b[1]),[r,d]=f.pt(b[2],b[3]);
@@ -209,6 +304,7 @@ function view(a,top){
  // Orange offset dimensions have a break mark. The component is drawn to its own scale.
  let out=text(280,30,a.code+'   '+(top?'مسقط علوي':'واجهة أمامية'),23,c);
  out+=shape(a,top,x,y,W,H,top?'#5bb7a9':'#83b3d0',c);
+ if(!top)out+=levels176(a,x,y,W,H);
  if(!top&&a.openings?.length)out+=openings175(a,x,y,W,H);else out+=label167(x+W/2,y+H/2,W,H,n(a.w)+' × '+n(h),c,21);
  out+=line(x,y,x,64,c,1)+line(X,y,X,64,c,1)+dim(x,70,X,70,n(a.w),c);
  out+=line(X,y,496,y,c,1)+line(X,Y,496,Y,c,1)+dim(489,Y,489,y,n(h),c);
@@ -221,7 +317,7 @@ function view(a,top){
 function locator(c,a,x,y,w,h,click=false){
  const k=Math.min(w/c.W,h/c.top),X=x+(w-c.W*k)/2,Y=y+(h+c.top*k)/2;
  const box=(t,hi)=>{let px=X+t.x*k,py=Y-(t.z+t.h)*k,pw=Math.max(1,t.w*k),ph=Math.max(1,t.h*k);
- return '<g data-letter="'+t.code+'">'+rect(px,py,pw,ph,hi?'#f49346':t.name.startsWith('فتحة')?'#91a9b9':t.base?'#ecf1f4':'#c7d6db',hi?'#a13b09':'#879ca3',hi?2:.55)+'</g>'};
+ return '<g data-letter="'+t.code+'">'+shape(t,false,px,py,pw,ph,hi?'#f49346':t.name.startsWith('فتحة')?'#91a9b9':t.base?'#ecf1f4':'#c7d6db',hi?'#a13b09':'#879ca3',hi?2:.55)+'</g>'};
  const key=[x,y,w,h].join(',');
  const locators=c.locators||(c.locators=new Map());
  let body=locators.get(key);
@@ -252,7 +348,7 @@ function iso167(a,bare=false){
    faces.push({order,tag:'<polygon points="'+[p,q,r].map(t=>t.map(n).join(',')).join(' ')+'" fill="'+color+'" stroke="'+color+'" stroke-width=".55"/>'})
  }
  if(bare)return faces.sort((a,b)=>b.order-a.order).map(x=>x.tag).join('');
- let title=a.name.startsWith('فتحة')?'عمق الفتحة':'العمق';
+ let title=a.variable?'أقصى عمق':a.name.startsWith('فتحة')?'عمق الفتحة':'العمق';
  return text(152,29,a.code+'   منظور القطعة',22,ink)+faces.sort((a,b)=>b.order-a.order).map(x=>x.tag).join('')+
  label167(152,153,245,45,n(a.w)+' × '+n(a.h)+' × '+n(a.d),blue,21)+text(152,280,title+'  '+n(a.d)+' سم',21,green)+text(152,322,'عرض × ارتفاع × عمق',18,ink)
 }
@@ -291,6 +387,6 @@ function sheets(g,photo=null){
  }
  return result
 }
-const api={wall175,openings175,pages175,shape,view,iso167,section,sheets,parts,bounds,code,catalog,pair,overview};
+const api={levels176,wall175,openings175,pages175,shape,view,iso167,section,sheets,parts,bounds,code,catalog,pair,overview};
 if(typeof module==='object')module.exports=api;else root.DarProject156=root.HouseFacadeDims=api;
 })(globalThis);

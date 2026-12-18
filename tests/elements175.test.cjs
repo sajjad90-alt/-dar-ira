@@ -5,12 +5,12 @@ for(const s of V.styles)for(const g of L.alternatives(p,s.id,'both',{},174)){
  const before=JSON.stringify(g),c=D.catalog(g);
  A.equal(c.list.flatMap(t=>t.openings||[]).length,g.levels.flatMap(l=>l.openings).length);
  A(!c.list.some(t=>/^فتحة (شباك|باب)$/.test(t.name)));
- const wall=c.list.find(t=>t.room==='استقبال');
- A.equal(wall.openings.length,2);A.equal(wall.w,420);A.equal(wall.h,324);
+ const wall=c.list.find(t=>t.room.includes('استقبال'));
+ A.equal(wall.openings.length,4);A.equal(wall.w,420);A.equal(wall.h,648);
  A(D.wall175(wall).includes('80 × 220'));A(D.wall175(wall).includes('85 × 150'));
  const multi=c.list.filter(t=>!t.base&&t.e.sections175);
  for(const a of multi){
-  A(a.e.sections175.every(t=>t.origin175===a.e.origin175));A(a.datum.x>=0);
+  A(a.e.sections175.every(t=>t.y>=a.y-.001&&t.y+t.d<=a.y+a.d+.001));A(a.datum.x>=0);
   A(!/undefined|NaN/.test(D.iso167(a)));merged++
  }
  A(D.pages175(g).find(t=>t.id==='wall-'+wall.code).svg.includes('80 × 220'));
