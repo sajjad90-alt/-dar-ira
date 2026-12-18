@@ -7,6 +7,28 @@ const esc=x=>String(x).replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';'),n=x=>Stri
 const blue='#124861',green='#007868',orange='#ae4a15',ink='#183642';
 function bounds(e){const v=G.triangles(e);if(!v.length)throw Error('تعذر قياس '+e.id);return [0,1,2].map(i=>[Math.min(...v.map(p=>p[i])),Math.max(...v.map(p=>p[i]))])}
 function code(i){let a='';for(i++;i;i=Math.floor((i-1)/26))a=String.fromCharCode(65+(i-1)%26)+a;return a}
+function datum(g,a,index,site,roof){
+ const H=g.floorHeight||324;
+   const level=g.levels[index],mid=a.x+a.w/2;
+   const gap=r=>Math.max(0,r.x-mid,mid-r.x-r.w);
+   const nearest=rows=>[...(rows||[])].sort((u,v)=>gap(u)-gap(v)||Math.abs(u.y-a.y)-Math.abs(v.y-a.y))[0];
+   const wall=nearest(level.strips),bal=nearest(level.balconies);
+   const slab=(roof||index>0)&&!site,edge=slab&&!roof&&bal&&gap(bal)===0?bal:wall;
+   const ref=site||!edge?0:edge.y;
+   return {name:site?'حد الشارع':roof?'صبّة السطح':slab?(edge===bal?'صبّة الشرفة':'الصبّة عند الجدار'):'جدار '+(wall?.name||wall?.kind||'أمامي'),x:a.x-(site||slab?0:wall?.x||0),z:a.z-(site?0:roof?g.levels.length*H:level.z),out:ref-a.y,slab,site,ref};
+}
+function spans(g,a,site){
+ const rows=[],H=g.floorHeight||324,N=g.levels.length,roofZ=N*H;
+ for(let i=0;i<=N;i++){
+  const roof=i===N,base=roof?roofZ:g.levels[i].z,
+   end=roof?Infinity:g.levels[i+1]?.z??roofZ,
+   lo=Math.max(base,a.z),hi=Math.min(end,a.z+a.h);
+  if(hi<=lo+.00001)continue;
+  rows.push({i,base,lo,hi,height:hi-lo,start:lo-base,end:hi-base,...datum(g,a,Math.min(i,N-1),site,roof)})
+ }
+ if(!rows.length||a.name==='بلاطة شرفة')return [{i:a.l,base:g.levels[a.l].z,lo:a.z,hi:a.z+a.h,height:a.h,start:a.datum.z,end:a.datum.z+a.h,...a.datum}];
+ return rows
+}
 function catalog(g,photo=null){
  const list=[],H=g.floorHeight||324;
  function add(e,name,l,base=false){
@@ -31,13 +53,8 @@ function catalog(g,photo=null){
    const site=/سور|بوابة/.test(a.name)||/fence|gate|pier/.test(a.e.kind||'');
    if(!site)a.l=Math.min(g.levels.length-1,Math.max(a.l,Math.floor((a.z+.01)/H)));
    const roof=!site&&a.z>=g.levels.length*H-.01;
-   const level=g.levels[a.l],mid=a.x+a.w/2;
-   const gap=r=>Math.max(0,r.x-mid,mid-r.x-r.w);
-   const nearest=rows=>[...(rows||[])].sort((u,v)=>gap(u)-gap(v)||Math.abs(u.y-a.y)-Math.abs(v.y-a.y))[0];
-   const wall=nearest(level.strips),bal=nearest(level.balconies);
-   const slab=(roof||a.l>0)&&!site,edge=slab&&!roof&&bal&&gap(bal)===0?bal:wall;
-   const ref=site||!edge?0:edge.y;
-   a.datum={name:site?'حد الشارع':roof?'صبّة السطح':slab?(edge===bal?'صبّة الشرفة':'الصبّة عند الجدار'):'جدار '+(wall?.name||wall?.kind||'أمامي'),x:a.x-(site||slab?0:wall?.x||0),z:a.z-(site?0:roof?g.levels.length*H:level.z),out:ref-a.y,slab,site,ref};
+   a.datum=datum(g,a,a.l,site,roof);
+   a.spans=spans(g,a,site);
  }
  return {g,photo,list,top:Math.max(H*g.levels.length,...list.map(a=>a.z+a.h)),W:g.width};
 }
@@ -148,7 +165,7 @@ function locator(c,a,x,y,w,h,click=false){
  if(a){let cx=X+(a.x+a.w/2)*k,cy=Y-(a.z+a.h/2)*k;body+=box(a,true)+line(cx,cy,x+w+17,cy,orange,2)+text(x+w+23,cy+7,a.code,20,orange,'start')}
  return body+line(X,Y,X+c.W*k,Y,ink,2);
 }
-function iso167(a){
+function iso167(a,bare=false){
  const e=a.base?{x:a.x,y:a.y,z:a.z,w:a.w,d:a.d,h:a.h}:a.e;
  const v=G.triangles(e),faces=[];
  const k=Math.min(230/Math.max(1,a.w+.54*a.d),186/Math.max(1,a.h+.36*a.d));
@@ -166,12 +183,13 @@ function iso167(a){
    let order=tri.reduce((s,t)=>s+t[1]-.54*t[0]-.36*t[2],0);
    faces.push({order,tag:'<polygon points="'+[p,q,r].map(t=>t.map(n).join(',')).join(' ')+'" fill="'+color+'" stroke="'+color+'" stroke-width=".55"/>'})
  }
+ if(bare)return faces.sort((a,b)=>b.order-a.order).map(x=>x.tag).join('');
  let title=a.name.startsWith('فتحة')?'عمق الفتحة':'العمق';
  return text(152,29,a.code+'   منظور القطعة',22,ink)+faces.sort((a,b)=>b.order-a.order).map(x=>x.tag).join('')+
  label167(152,153,245,45,n(a.w)+' × '+n(a.h)+' × '+n(a.d),blue,21)+text(152,280,title+'  '+n(a.d)+' سم',21,green)+text(152,322,'عرض × ارتفاع × عمق',18,ink)
 }
 function strip(c,a){
- return '<g data-code="'+a.code+'"><title>'+esc(a.e.id||a.name)+' | '+a.code+'</title>'+text(210,29,a.name+'   '+a.code,23,ink)+location(c,a,33,54,354,238,20)+text(210,326,a.datum.name+(a.datum.out<0?' • تراجع ':' • بروز ')+n(Math.abs(a.datum.out)),18,orange)+
+ return '<g data-code="'+a.code+'"><title>'+esc(a.e.id||a.name)+' | '+a.code+'</title>'+text(210,29,a.name+'   '+a.code,23,ink)+location(c,a,33,54,354,238,20)+text(210,316,a.datum.name+(a.datum.out<0?' • تراجع ':' • بروز ')+n(Math.abs(a.datum.out)),17,orange)+text(210,339,a.spans.map(r=>(r.i===c.g.levels.length?'سطح':r.i)+' ∙ '+n(r.height)).join('   /   '),16,green)+
  '<g transform="translate(407 0)">'+iso167(a)+'</g><g transform="translate(720 0)">'+view(a,false)+'</g><g transform="translate(1256 0)">'+view(a,true)+'</g></g>'
 }
 const pair=(c,a)=>svg(1110,768,text(555,32,a.name+'   '+a.code+'   •   سم',26)+location(c,a,55,67,434,277,25)+text(272,379,'العرض × الارتفاع',23,orange)+'<g transform="translate(35 410) scale(1.13)">'+section(a)+'</g>'+line(535,48,535,741,'#d9e2e4')+'<g transform="translate(551 48)">'+view(a,false)+'</g><g transform="translate(551 415)">'+view(a,true)+'</g>');
@@ -205,6 +223,6 @@ function sheets(g,photo=null){
  }
  return result
 }
-const api={section,sheets,parts,bounds,code,catalog,pair,overview};
+const api={shape,view,iso167,section,sheets,parts,bounds,code,catalog,pair,overview};
 if(typeof module==='object')module.exports=api;else root.DarProject156=root.HouseFacadeDims=api;
 })(globalThis);
