@@ -53,6 +53,10 @@ window.DarPieces=(()=>{
   floor.add(new Option('كل الطوابق','*'));
   for(let i=0;i<=N;i++)if(c.list.some(t=>t.spans.some(s=>s.i===i)))floor.add(new Option(title(i),i));
   let a=c.list.filter(t=>t.openings?.length||!t.base&&!t.datum.site).sort((u,v)=>(v.openings?.length||0)-(u.openings?.length||0)||v.h*v.w-u.h*u.w)[0]||c.list[0],list=[],usePhoto=!!forModel(g),diagram='',hit=[],height=0,dirty=true;
+  const primary=el('label',host);
+  const simple=el('input',primary);simple.type='checkbox';simple.style.width='auto';simple.checked=!!g.front178;
+  primary.append(' الجدران والإطارات فقط');primary.hidden=!g.front178;
+  simple.onchange=()=>filter(a.code);
   const mode=row(),explode=button(mode,'تفكيك القطعة',()=>{pull.value=+pull.value?0:86;draw()}),switcher=button(mode,'',()=>{usePhoto=!usePhoto;draw()});
   const strip=row(host,'pull174');el('small',strip,'اسحب لفصل القطعة عن الواجهة');const pull=el('input',strip);pull.type='range';pull.min=0;pull.max=100;pull.value=0;pull.setAttribute('aria-label','سحب القطعة خارج الواجهة');pull.oninput=()=>draw();
   const scene=row(host,'map174'),map=row(scene,'stage174'),iso=row(scene,'solid174');
@@ -67,7 +71,11 @@ window.DarPieces=(()=>{
   });
   button(nav,'＋',()=>controls.zoom(1.45));button(nav,'−',()=>controls.zoom(1/1.45));button(nav,'١×',controls.reset);
   const wallPanel=row(host,'wall175'),note=el('small'),facts=row(host,'facts174'),details=el('details'),views2=row(details,'views174');
-  details.prepend(Object.assign(document.createElement('summary'),{textContent:'المقطع الجانبي والمسقط العلوي'}));details.open=true;
+  details.prepend(Object.assign(document.createElement('summary'),{textContent:'المقطع الجانبي والمسقط العلوي'}));details.open=!g.front178;
+  if(g.front178){
+   for(const t of [strip,explode,iso])t.style.display='none';
+   scene.style.display='block';map.style.width='100%'
+  }
   const photos=row(),files=row(),msg=el('p');msg.setAttribute('role','status');
   const src=()=>floor.value==='0'?null:usePhoto&&forModel(g);
   function draw(force=false){
@@ -132,12 +140,21 @@ window.DarPieces=(()=>{
     note.textContent=(hide?'رندر محلي بلا سياج. ':p?'صورة Gemini المعايرة. ':'رندر محلي. ')+'الأبعاد كلية بالسم. الخطوط المتقطعة مناسيب الصبّات من الأرضي. العمق المعروض هو الأكبر على الوجه. كبّر بإصبعين واسحب للتحريك.';
     const sheetHeight=a.detail?Math.max(1000,990+34*a.openings.length):850;
     diagram=svg(1300,sheetHeight,rect(0,0,1300,sheetHeight,'white')+'<g transform="translate(10 25)">'+body+'</g><g transform="translate(618 20)">'+D.iso167(a)+info+'</g><g transform="translate(910 60) scale(.91)">'+D.section(r)+'</g><g transform="translate(695 405)">'+(a.detail?D.wall175(a):D.view(r,true))+'</g>'+tag(310,755,active.name+'   •   '+n(a.w)+' × '+n(a.h)+' × '+n(a.d),22));
+    if(g.front178){
+     el('strong',chip,D.description178(a));
+     note.textContent='القياسات بالسم • الخطوط المتقطعة لمناسيب الصبّات. اضغط على الشكل لاختياره.';
+     diagram=svg(1230,sheetHeight,rect(0,0,1230,sheetHeight,'white')+'<g transform="translate(10 25)">'+body+'</g><g transform="translate(645 60)">'+D.wall175(a)+'</g>'+tag(615,sheetHeight-55,D.description178(a),24))
+    }
     msg.textContent='';dirty=false;latest=key
    }catch(e){msg.textContent='تعذّر عرض القياسات. '+e.message;console.error(e)}
   }
   function choose(i){if(!list[i])return;a=list[i];item.selectedIndex=i;prev.disabled=!i;next.disabled=i===list.length-1;draw()}
   function filter(code){
    list=c.list.filter(t=>floor.value==='*'||(!(+floor.value===0&&t.datum.site)&&t.spans.some(s=>s.i===+floor.value)));
+   if(simple.checked){
+    const main=list.filter(t=>t.source178.core178||t.name==='جدار');
+    if(main.length)list=main;else simple.checked=false
+   }
    item.replaceChildren(...list.map(t=>new Option(t.code+' · '+t.name+' · من الشارع '+n(t.y)+' سم '+(t.room?' '+t.room:''),t.code)));
    controls.reset();choose(Math.max(0,list.findIndex(t=>t.code===code)))
   }

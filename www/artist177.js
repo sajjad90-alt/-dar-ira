@@ -64,6 +64,7 @@ for(const [type,host,img,bridge] of [['modern','modern159Output','modern159Image
  else window[type+'Refresh177']=refresh;
  el('part').onchange=choose;el('material').onchange=()=>custom=false;
  $(img).addEventListener('click',ev=>{
+  if(bridge.get().front178)return;
   const r=ev.currentTarget.getBoundingClientRect(),a=ev.currentTarget,scale=Math.min(r.width/a.naturalWidth,r.height/a.naturalHeight),w=a.naturalWidth*scale,h=a.naturalHeight*scale;
   const hit=bridge.pick((ev.clientX-r.left-(r.width-w)/2)/w,(ev.clientY-r.top-(r.height-h)/2)/h);
   let p=parts(bridge.get()).find(t=>t.id===hit&&editable(t));panel.open=true;

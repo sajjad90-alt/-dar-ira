@@ -86,6 +86,10 @@ function quantities(m,brick=400){
   const mats=new Map();
   for(const e of F.parts(m.facade)){
    if(/light|lamp|foliage|plant$|tree|glass|led/.test(e.kind))continue;
+   if(m.facade.front178){
+    if(e.kind==='finish178'&&e.id.endsWith('-1'))mats.set(e.finishName,(mats.get(e.finishName)||0)+e.w*e.h/1e4);
+    continue
+   }
    let a=0;const v=Geo.triangles(e);
    for(let i=0;i<v.length;i+=3){let [p,q,r]=v.slice(i,i+3);a+=Math.abs((q[0]-p[0])*(r[2]-p[2])-(r[0]-p[0])*(q[2]-p[2]))/4e4}
    mats.set(e.material,(mats.get(e.material)||0)+a)

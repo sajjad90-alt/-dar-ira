@@ -68,7 +68,7 @@ function scene(plan,g){let out=[],P0=P(),palette=P0.palette,mat=(f,r)=>P0.surfac
  if(g.prototype149){
  const rand=(i)=>{let v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);};
  for(const e of (g.balconyParts||[]).filter(e=>e.kind.endsWith('integrated-planter'))){let h=e.h,seed=e.x+e.y+e.z,w=e.w,d=e.d,z=e.z+h;let count=Math.max(3,Math.floor(w/13));
- for(let i=0;i<count;i++){let x=e.x+w*(i+.5)/count,y=e.y+d*(.4+.15*rand(seed+i)),height=(e.kind==='roof-integrated-planter'?60:e.kind==='ground-integrated-planter'?(g.modernV3?195:150):42)+36*rand(seed+i+7);box({x:x-1.4,y:y-1.4,z,w:2.8,d:2.8,h:height*.7},'wood','plant-stem',e.id);
+ for(let i=0;i<count;i++){let x=e.x+w*(i+.5)/count,y=e.y+d*(.4+.15*rand(seed+i)),height=(e.kind==='roof-integrated-planter'?60:e.kind==='ground-integrated-planter'?(g.front178?32:g.modernV3?195:150):42)+36*rand(seed+i+7);box({x:x-1.4,y:y-1.4,z,w:2.8,d:2.8,h:height*.7},'wood','plant-stem',e.id);
  for(let k=0;k<21;k++){let a=k*2.399+rand(seed+i)*6.28,L=10+17*rand(seed+i*31+k),r=5+5*rand(seed+k*7),z0=z+height*(.22+.68*rand(seed+k*9+i)),dx=Math.cos(a),dy=Math.sin(a),tip=[Math.max(e.x+1,Math.min(e.x+w-1,x+dx*L)),Math.max(e.y+1,Math.min(e.y+d-1,y+dy*L)),z0+8+L*.25],b=[x,y,z0],mx=(b[0]+tip[0])/2,my=(b[1]+tip[1])/2,mz=(b[2]+tip[2])/2+5,mat=k%3?'leaf':'leaflight';let c1=[Math.max(e.x,Math.min(e.x+w,mx-dy*r)),Math.max(e.y,Math.min(e.y+d,my+dx*r)),mz],c2=[Math.max(e.x,Math.min(e.x+w,mx+dy*r)),Math.max(e.y,Math.min(e.y+d,my-dx*r)),mz];q([b,c1,tip,c2],mat,'plant',e.id);}
  } }
  }else{
@@ -100,6 +100,12 @@ function render(plan,g,view='front',size=1000){let sc=scene(plan,g),ts=sc.triang
  if(t.m==='white')base=[248,245,237];if(t.m==='travertine')base=[218,200,174];if(t.m==='brick')base=[218,195,155];if(t.m==='wood')base=[153,109,77];if(t.m==='dark')base=[49,53,55];if(t.m==='concrete')base=[191,185,173];
  if(t.tint)base=a.tint;let tx=1+noise*.016;const mod=(a,b)=>((a%b)+b)%b;
  if(['travertine','brick','marble','granite','stone','porcelain','blackgranite'].includes(t.m)){let hh=t.m==='brick'?8:32,ww=t.m==='brick'?24:75,row=Math.floor(pz/hh),col=Math.floor((px+(row%2)*ww/2)/ww);let seam=mod(pz,hh)<.55||mod(px+(row%2)*ww/2,ww)<.65;tx=(seam?.83:1+.045*Math.sin(row*17.3+col*91.7)+.023*Math.sin(pz*.75+Math.sin(px*.025)*2))+noise*.025;}
+ if(g.front178){
+  if(t.m==='marble')tx*=1-.19*Math.pow(Math.max(0,Math.sin(px*.1+pz*.055+Math.sin(pz*.081)+.23*Math.sin(.29*px))),16);
+  if(t.m==='granite'||t.m==='blackgranite')tx+=noise*.12;
+  if(t.m==='kashi'||t.m==='ornament')tx*=mod(px,20)<.5||mod(pz,20)<.5?.7:1+.2*Math.cos(px*Math.PI/10)*Math.cos(pz*Math.PI/10);
+  if(t.m==='gray'&&(mod(px,90)<.7||mod(pz,60)<.7))tx*=.74;
+ }
  if(t.m==='wood')tx=(mod(pz,15)<.45?.73:1+.05*Math.sin(pz*1.4+Math.sin(px*.04)*2))+noise*.02;
  let ao=0,ns=0;for(let [dx,dy] of [[-3,0],[3,0],[0,-3],[0,3],[-7,0],[7,0],[0,-7],[0,7]]){let xx=x+dx,yy=y+dy;if(xx<0||xx>=w||yy<0||yy>=h)continue;let j=yy*w+xx;if(ix[j]>=0&&z[j]-z[i]>(cam.perspective?4:10)&&z[j]-z[i]<(cam.perspective?150:160))ao++;ns++;}
  let ambient=1-.17*ao/Math.max(1,ns),light=(.69+.53*Math.max(0,dot(a.n,sun))*(1-.93*shade/Math.max(1,cnt)))*ambient;

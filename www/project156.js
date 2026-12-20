@@ -35,9 +35,9 @@ function walls175(f,H,d){
  for(const r of [...(f.strips||[])].sort((a,b)=>a.x-b.x)){
   const prev=walls.at(-1),depth=r.thickness||d||0,h=r.height||H;
   if(prev&&Math.abs(prev.x+prev.w-r.x)<.001&&prev.y===r.y&&prev.d===depth&&prev.h===h){
-   prev.w=r.x+r.w-prev.x;
+   prev.w=r.x+r.w-prev.x;prev.keys178.push(r.unit178);if(JSON.stringify(prev.coat178)!==JSON.stringify(r.coat178))prev.mixed178=true;
    if(r.name&&!prev.names.includes(r.name))prev.names.push(r.name)
-  }else walls.push({x:r.x,y:r.y,z:f.z,w:r.w,h,d:depth,openings:[],names:r.name?[r.name]:[],room:r.room})
+  }else walls.push({keys178:[r.unit178],coat178:r.coat178,core178:r.unit178?25:null,x:r.x,y:r.y,z:f.z,w:r.w,h,d:depth,openings:[],names:r.name?[r.name]:[],room:r.room})
  }
  for(const o of f.openings||[]){
   const options=walls.filter(w=>o.x>=w.x-.01&&o.x+o.w<=w.x+w.w+.01&&o.z>=w.z-.01&&o.z+o.height<=w.z+w.h+.01);
@@ -69,6 +69,28 @@ function openings175(a,x,y,W,H,size=16){
 }
 // Front planes are measured in model cm from the street. Back depth, level,
 // finish and the source used by boolean operations never split a plane.
+function connected178(rows){
+ const todo=new Set(rows),out=[];
+ for(const seed of todo){
+  const group=[seed];todo.delete(seed);
+  for(const a of group)for(const b of todo){
+   if([a,b].some(t=>t.e.angle177||t.e.shape&&!['box','assembly'].includes(t.e.shape)))continue;
+   const dx=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x);
+   const dz=Math.min(a.z+a.h,b.z+b.h)-Math.max(a.z,b.z);
+   if(Math.min(dx,dz)>=-1e-6&&Math.max(dx,dz)>1e-6){todo.delete(b);group.push(b)}
+  }
+  out.push(group)
+ }
+ return out
+}
+function description178(a){
+ const e=a.source178,c=e.coat178;
+ if(e.lateral178)return 'سمك الجدار 25 سم • طول الرجعة '+n(a.d)+' سم';
+ if(e.plate178||a.name==='بلاطة شرفة')return 'سمك البلاطة '+n(a.h)+' سم • الامتداد '+n(a.d)+' سم';
+ if(!c)return 'العمق '+n(a.d)+' سم';
+ if(a.mixed178)return 'جدار 25 سم • إكساءات مختلفة حسب الجزء';
+ return 'جدار 25 + إكساء '+n(c.mm/10)+' + تثبيت وتهيئة '+n(c.fix/10)+' = '+n(25+(c.mm+c.fix)/10)+' سم'
+}
 function planes176(rows,g){
  const planes=new Map();
  // A rear boolean remnant sharing its entire face with the block in
@@ -92,11 +114,11 @@ function planes176(rows,g){
  for(const a of rows){
   if(a.internal)continue;
   const site=/سور|بوابة/.test(a.name)||/fence|gate|pier/.test(a.e.kind||'');
-  const key=(site?'site':'house')+Math.round(a.y*1e5);
+  const key=(site?'site':'house')+Math.round(a.y*1e5)+':'+(a.e.unit178||a.e.kind||a.name);
   if(!planes.has(key))planes.set(key,[]);
   planes.get(key).push(a)
  }
- return [...planes.values()].map((group,i)=>{
+ return [...planes.values()].flatMap(connected178).map((group,i)=>{
   const walls=group.filter(t=>t.name==='جدار'),first=walls[0]||group[0];
   const a={...first,code:code(i)},sections=group.flatMap(t=>t.e.sections175||[t.e]);
   if(group.length>1){
@@ -110,6 +132,10 @@ function planes176(rows,g){
    if(!walls.length&&!/سور|بوابة/.test(first.name))a.name='وجه الواجهة';
    a.variable=group.some(t=>t.variable)||sections.some(e=>Math.abs(e.d-a.d)>.001);
   }
+  a.source178=first.e;
+  a.keys178=[...new Set(group.flatMap(t=>t.e.keys178||[t.e.unit178]).filter(Boolean))];
+  a.mixed178=group.some(t=>t.e.mixed178||JSON.stringify(t.e.coat178)!==JSON.stringify(first.e.coat178));
+  if(first.e.title178)a.name=first.e.title178;
   a.room=[...new Set(walls.map(t=>t.room).filter(Boolean))].join(' / ');
   a.openings=walls.flatMap(t=>t.openings.map(o=>({...o,offset:o.x-a.x,sill:o.z-a.z,level:t.l,localSill:o.z-t.z}))).sort((u,v)=>u.z-v.z||u.x-v.x);
   a.slabs=[...g.levels.map(f=>f.z),g.levels.length*(g.floorHeight||324)].filter(z=>z>=a.z-.001&&z<=a.z+a.h+.001);
@@ -176,6 +202,7 @@ function wall175(a){
  return b
 }
 function pages175(g,photo=null){
+ if(g.front178)return sheets(g,photo);
  const c=catalog(g,photo),pages=sheets(g,photo);
  for(const a of c.list.filter(t=>t.openings?.length||t.runs?.length&&t.runs.length<=20)){
   const h=572+a.openings.length*32,k=Math.min(1.62,870/h);
@@ -202,7 +229,7 @@ function catalog(g,photo=null){
  for(const a of g.fence?.walls||[])add({...a,y:a.y||0,z:0,h:a.height||g.fence.height,d:a.h||g.fence.thickness},'سور',0,true);
  for(const a of g.fence?.gates||[])add({...a,y:a.y||0,z:0,h:a.height||g.fence.height,d:g.fence.thickness},'فتحة بوابة',0,true);
  for(const e of parts(g)){
-   if(/plant$|foliage|tree$/.test(e.kind||''))continue;
+   if(e.aux178||/plant$|foliage|tree$/.test(e.kind||''))continue;
    const k=e.kind||e.type||'',name=/guard|rail/.test(k)?'درابزين':/gate/.test(k)?'بوابة':/led|lamp|light/.test(k)?'إنارة':/fin|batten|slat|flute/.test(k)?'شريحة':/frame|ribbon|curve/.test(k)?'إطار':/planter/.test(k)?'حوض':/clad|panel|lining/.test(k)?'كسوة':'قطعة';
    add(e,name,e.level)
  }
@@ -378,6 +405,10 @@ function overview(c,items,active){
 }
 function sheets(g,photo=null){
  const c=catalog(g,photo),result=[];
+ if(g.front178)return c.list.map(a=>({id:'face-'+a.code,title:a.name+' '+a.code,level:a.l,get svg(){
+  const k=Math.min(1.55,850/(572+32*a.openings.length));
+  return svg(1800,1100,text(900,55,a.name+' '+a.room+' • '+a.code+' • سم',32,ink)+location(c,a,45,120,810,820,32)+'<g transform="translate(910 105) scale('+k+')">'+wall175(a)+'</g>'+text(900,1040,description178(a),30,blue))
+ }}));
  for(let i=0;i<c.list.length;i+=3){
    const arr=c.list.slice(i,i+3);
    function draw(){let b=text(1750,37,'دار العراق   /   أبعاد الواجهة بالسنتمتر',25,ink,'end')+text(36,36,'القياس من الصبّة أو الجدار • السالب تراجع في المسقط',21,orange,'start');
@@ -387,6 +418,6 @@ function sheets(g,photo=null){
  }
  return result
 }
-const api={levels176,wall175,openings175,pages175,shape,view,iso167,section,sheets,parts,bounds,code,catalog,pair,overview};
+const api={description178,levels176,wall175,openings175,pages175,shape,view,iso167,section,sheets,parts,bounds,code,catalog,pair,overview};
 if(typeof module==='object')module.exports=api;else root.DarProject156=root.HouseFacadeDims=api;
 })(globalThis);
