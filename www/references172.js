@@ -76,6 +76,10 @@ const limits={
 };
 function build({c,v,ref,mode,add,spots,roles,guards,balconies,garage,jitter}){
  const profile=designs[ref],{W,H,N,Z,Lg}=c,base=N>1?H:0;
+ const fit=mode==='fit';
+ // The stepped trim and solid sill follow the reference, separately from the slab.
+ const crownStep={7452:28,7453:42,7455:14,7457:27,7459:5,7460:18,7462:45,7463:48,7464:37,7466:20,7467:12,7469:70,7470:17};
+ const sillHeight={7452:65,7453:51,7455:54,7457:58,7458:55,7459:61,7460:59,7462:68,7463:52,7464:66,7466:63,7467:56,7469:60,7470:62};
  const variation=mode==='free'?jitter(31)-15:0;
  const point=n=>Math.round(W*(n+(n>0&&n<1?Math.sin(n*Math.PI)*([0,-.045,.04][v]+variation/500):0)));
  const pos=y=>Math.max(0,Math.round(y+[0,21,-9][v]+variation));
@@ -87,7 +91,17 @@ function build({c,v,ref,mode,add,spots,roles,guards,balconies,garage,jitter}){
  }
  function cap(a,b,h,mat){
   const l=point(a),r=point(b),y=pos(125+v*16);
-  emit('crown',l,y,Z,r-l,Math.max(38,back(l,r)-y+25),h+v*9,mat)
+  const depth=Math.max(38,back(l,r)-y+25),height=h+v*9;
+  if(fit&&mat==='white'&&r-l>235&&[7455,7456,7457,7459,7466,7468,7469,7471].includes(+ref)){
+   const t=Math.min(36,Math.round(height*.32));
+   emit('crown',l,y,Z+height-t,r-l,depth+70,t,mat);
+   emit('crown-fin',l,y,Z,23,depth+70,height-t,mat);
+   emit('crown-inner',l+23,y+depth+38,Z,r-l-23,25,height-t,'beige');
+   emit('crown-cap',l,y-3,Z+height,r-l,depth+73,4,mat);
+  }else{
+   emit('crown',l,y,Z,r-l,depth,height,mat);
+   if(fit)emit('crown-cap',l,y-3,Z+height,r-l,depth+3,5,mat)
+  }
  }
  function tower(a,b,mat,h,y){
   const l=point(a),r=point(b),front=pos(y);
@@ -113,16 +127,18 @@ function build({c,v,ref,mode,add,spots,roles,guards,balconies,garage,jitter}){
   const l=point(a),r=point(b),w=r-l,front=pos(y),d=Math.max(35,back(l,r)-front+8);
   const low=kind==='tall'?0:base,high=kind==='first'?Math.min(Z,H*2):Z;
   const jamb=Math.max(14,Math.min(Math.round(t*.76),Math.floor(w*.15)));
-  emit('frame',l,front,high-39,w,d,t+24,mat);
-  if(low)emit('frame-sill',l,front,low-47,w,d,47,mat);
+  const head=t+24+(fit&&high===Z?(crownStep[ref]||0):0),sill=fit?(sillHeight[ref]||47):47;
+  emit('frame',l,front,high-39,w,d,head,mat);
+  if(low)emit('frame-sill',l,front,low-sill,w,d,sill,mat);
+  if(fit&&high===Z)emit('frame-cap',l,front-3,high-39+head,w,d+3,4,mat);
   for(const [name,x] of [['left',l],['right',r-jamb]]){
    if(side!=='both'&&side!==name)continue;
    const span=safeSpan(x,jamb,low,high-39,12,W*.155);
    if(!span)continue;
    const L=Math.min(l,span.x),R=Math.max(r,span.x+span.w);
    if(L<l||R>r){
-    emit('frame-link',L,front,high-39,R-L,d,t+24,mat);
-    if(low)emit('frame-link',L,front,low-47,R-L,d,47,mat)
+    emit('frame-link',L,front,high-39,R-L,d,head,mat);
+    if(low)emit('frame-link',L,front,low-sill,R-L,d,sill,mat)
    }
    emit('frame-'+name,span.x,front,low,span.w,d,high-low-39,mat)
   }
@@ -130,6 +146,7 @@ function build({c,v,ref,mode,add,spots,roles,guards,balconies,garage,jitter}){
  }
  function screen(a,b,mat,pitch=12,grid=false){
   let l=point(a),r=point(b),y=pos(44),z=base||28,h=Z-z-38;
+  if(fit){pitch=Math.min(8,pitch);y=Math.max(3,Math.min(y,...c.walk.filter(t=>t.x<r&&t.x+t.w>l).map(t=>t.y-19)))}
   const gap=safeSpan(l,r-l,z,z+h,22,W*.24);
   if(!gap)return;
   l=gap.x;r=l+gap.w;
@@ -154,6 +171,20 @@ function build({c,v,ref,mode,add,spots,roles,guards,balconies,garage,jitter}){
  }
  function roofRail(a,b){rails(point(a),point(b),pos(48),Z+27,87,'bars')}
  profile.paint({tower,frame,cap,band,screen,blade,roofRail,W,H,Z,N,garage});
+ if(fit&&N>1){
+  // Recess the wall surfaces behind the layered portals and register the surrounds on the new openings.
+  for(const o of c.ops.filter(o=>o.level>0&&(o.kind==='window'||o.glazed))){
+   const y=Math.max(1,o.y-13);
+   for(const X of [o.x-7,o.x+o.w+3])emit('reveal',X,y,o.z,4,13,o.height,'dark');
+   emit('reveal',o.x-7,y,o.z+o.height+3,o.w+14,13,4,'dark');
+  }
+  if(ref==='7453')screen(.676,.833,'wood',6);
+  if(ref==='7455')band(.31,.88,H-58,16,15,'beige');
+  if(ref==='7462')screen(.472,.578,'dark',7);
+  if(ref==='7463')screen(.352,.476,'wood',6);
+  if(ref==='7466')tower(.03,.292,'concrete',84,95);
+  if(ref==='7469')screen(.435,.505,'dark',6);
+ }
  if(garage){
   emit('canopy',garage.x-3,0,H-49,garage.w+6,garage.d+50,36,'white');
   spots(garage.x,10,H-49,garage.w)
@@ -183,7 +214,8 @@ function build({c,v,ref,mode,add,spots,roles,guards,balconies,garage,jitter}){
 function assess(g,c){
  const p=designs[g.referenceId],pieces=g.balconyParts,kind='ref'+g.referenceId+'-';
  const motif=pieces.some(e=>e.kind===kind+p.motif),glass=pieces.some(e=>e.kind==='transparent-guard');
- const rail=g.balconyCount===0?!glass:glass===(p.rail==='glass')&&pieces.some(e=>e.kind==='ref-guard-top');
+ const style=g.referenceId==='7454'&&g.optimization.mode==='fit'?'glass':p.rail;
+ const rail=g.balconyCount===0?!glass:glass===(style==='glass')&&pieces.some(e=>e.kind==='ref-guard-top');
  if(!rail)throw Error('تعذر مطابقة نوع المحجر');
  if(!motif)g.referenceNotes.push('تعذّر تنفيذ الكتلة الرئيسية بالكامل بسبب تعارض مع البلان.');
  for(const r of g.v9.roles){

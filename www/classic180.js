@@ -71,32 +71,51 @@ function build(plan,v=0){
    }
   }
  }
- const pos=v===1||v===2?.28:.5;
- const focus=[...top.openings].sort((a,b)=>Math.abs(a.x+a.w/2-W*pos)-Math.abs(b.x+b.w/2-W*pos))[0];
+ // Group a glazed door and its adjoining light under one continuous arched fan.
+ const bays=[];
+ for(const o of [...top.openings].sort((a,b)=>a.x-b.x)){
+  const p=bays.at(-1);
+  if(p&&p.room===o.room&&p.y===o.y&&o.x-p.x-p.w<16&&(p.glazed||o.glazed)){
+   p.w=o.x+o.w-p.x;p.height=Math.max(o.height+o.z,p.z+p.height)-Math.min(o.z,p.z);p.z=Math.min(p.z,o.z)
+  }else bays.push({...o})
+ }
+ const pos=v===1||v===2?.23:.5;
+ const focus=[...bays].sort((a,b)=>Math.abs(a.x+a.w/2-W*pos)-Math.abs(b.x+b.w/2-W*pos))[0];
  const center=focus?focus.x+focus.w/2:W*pos;
- const axes=v===3?top.openings.map(o=>o.x+o.w/2):[center];
- const want=Math.min(125,W*(v===5?.075:v===2?.104:.13)),pil=Math.min(39,W*.046);
+ const axes=v===3?bays.map(o=>o.x+o.w/2):[center];
+ const want=Math.max(Math.min(125,W*(v===5?.075:v===2?.104:.13)),(focus?.w||0)/2+13),pil=Math.min(39,W*.046);
  const used=[];
  function find(target,w){
   return Array.from({length:Math.ceil(W-w)},(_,i)=>i).filter(x=>x>=7&&x+w<=W-7&&clear(x-5,w+10,0,Z)&&!used.some(u=>x<u+w+9&&x+w+9>u)&&!g.fence.gates.some(t=>t.kind==='garage'&&x<t.x+t.w&&x+w>t.x)).sort((x,y)=>Math.abs(x-target)-Math.abs(y-target))[0]
  }
  const crown=Z+56;
  // Return soffit spans the setback between the order and the roof.
- const head=Math.max(Z-35,...top.openings.map(o=>o.z+o.height+12));
- box('soffit','سقف الرواق',5,y0+23,head,W-10,Math.max(30,...top.strips.map(r=>r.y-y0)),Z+8-head);
+ const head=Z+35;
+ box('soffit','سقف الرواق',5,y0+23,head,W-10,Math.max(30,...top.strips.map(r=>r.y-y0)),16);
  box('frieze','الإفريز',5,y0+18,head,W-10,25,Z+50-head,coat.material);
+ for(const r of top.strips)if(r.w>40)box('atticBack','جدار خلف التاج',r.x,r.y,Z,r.w,25,48,coat.material);
  for(const x of [7,W-32])if(clear(x,25,0,Z))
   box('wing'+x,'ردّة جانبية',x,y0+10,0,25,Math.max(25,...top.strips.filter(a=>a.x<=x+25&&a.x+a.w>=x).map(a=>a.y-y0)),Z);
- if(v===1)for(let i=0;i<8;i++)curve('relief','تفاصيل الإفريز',W*(.58+i*.05),y0+12,Z+14,.024*W,13,4,8,ivory,true);
+ if(v===1)for(let i=0;i<8;i++)curve('relief','تفاصيل الإفريز',W*(.58+i*.05),y0+12,Z+43,.024*W,13,4,8,ivory,true);
  
  box('roof','ستارة السطح',5,y0+34,Z,W-10,25,54,coat.material,{core178:25,coat178:{...coat},aux178:false});
  cornice('crown',5,y0+34,crown-4,W-10,v===4);
  for(const [i,c] of axes.entries()){
-  const o=top.openings.find(a=>a.x+a.w/2===c);
-  const rad=Math.max(24,Math.min(want,c-13,W-c-13,...axes.filter(a=>a!==c).map(a=>Math.abs(a-c)/2-13)));
+  const o=bays.find(a=>a.x+a.w/2===c);
+  const rad=Math.max(24,Math.min(Math.max(want,(o?.w||0)/2+11),c-18,W-c-18,...axes.filter(a=>a!==c).map(a=>Math.abs(a-c)/2-13)));
   const spring=Math.max(Z-105,...top.openings.filter(a=>a.x<c+rad+16&&a.x+a.w>c-rad-16).map(a=>a.z+a.height+4)),rise=Math.min(rad,Z+26-spring);
   if(rise<10)continue;
   const y=y0+(v===3?10:0),key='arch'+i;
+  if(o){
+   const r1=Math.min(rad-5,o.w/2),h1=Math.min(r1,rise-4);
+   for(const side of [-1,1]){
+    const rows=Array.from({length:20},(_,j)=>{
+     const a=j*Math.PI/38,inner=c+side*r1*Math.cos(a),edge=c+side*(rad+8);
+     return [spring+Math.sin(a)*h1,Math.min(edge,inner),Math.max(edge,inner),o.y-10,o.y+15]
+    });
+    if(h1>5)box(key,'ردة العقد',side===1?c:c-rad-8,o.y-10,spring,rad+8,25,h1,ivory,{shape:'loft',rows})
+   }
+  }
   for(const side of [-1,1]){
    const edge=c+side*(rad+13);
    const rows=Array.from({length:25},(_,j)=>{

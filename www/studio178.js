@@ -25,18 +25,35 @@ by('pos179').oninput=e=>by('yread179').textContent=e.target.value+'%';
 const engine=by('engine179');
 function switchMode(){
  const modern=engine.value==='modern';
- for(const t of [hints,layer,axis,config,gallery])hide(t,!modern);
+ for(const t of [hints,layer,config,gallery])hide(t,!modern);
+ axis.hidden=false;
+ by('axisMode').querySelector('[value=free]').disabled=!modern;
+ if(!modern&&by('axisMode').value==='free')by('axisMode').value='locked';
+ by('modern159Mode').options[0].textContent=by('axisMode').value==='fit'?'تكييف الشرفات الموجودة':'حسب البلان الحالي';
+ by('advanceLabel').hidden=by('fitInfo181').hidden=by('axisMode').value!=='fit';
+ by('extra179').parentElement.hidden=by('axisMode').value==='locked';
  hide(by('controls179'),engine.value!=='cross');hide(by('basic179'),engine.value!=='basic');
  generate.textContent=engine.value==='classic'?'توليد التصاميم الكلاسيكية':modern?'توليد من المرجع المختار':engine.value==='cross'?'معاينة التداخل والعبور':'توليد ثلاثة تصاميم';
 }
+by('axisMode').addEventListener('change',switchMode);
 engine.onchange=()=>{switchMode();by('modern159Mode').onchange()};
 for(const id of ['pos179','along179','extra179','depth178'])by(id).onchange=()=>by('modern159Mode').onchange();
 switchMode();
 const ref=by('modern159Ref').parentElement,img=by('modern159Image'),frame=img.parentElement.parentElement;
+const solo=document.createElement('button');solo.type='button';frame.before(solo);
+let enlarged=false;
+function layout(q){
+ solo.hidden=!!q?.front178;
+ const single=solo.hidden||enlarged;hide(ref,single);
+ frame.style.display=single?'block':'';
+ solo.textContent=enlarged?'مقارنة مع المرجع':'تكبير الواجهة وحدها';
+ solo.setAttribute('aria-pressed',String(enlarged))
+}
+solo.onclick=()=>{enlarged=!enlarged;layout(g)};
 hide(ref);frame.style.display='block';img.style.width='100%';img.style.maxHeight='none';
 const dim=by('modern159DimFold');
 dim.querySelector('summary').textContent='أبعاد الجدران والفتحات';
-frame.after(dim);
+frame.after(by('modern159Review'),dim);
 const planView=document.createElement('details');planView.className='card177';dim.before(planView);
 const turn=document.createElement('button');turn.type='button';by('modern159Center').after(turn);
 turn.onclick=()=>modern173.set({...g,oblique179:g.oblique179===false});
@@ -118,7 +135,7 @@ img.addEventListener('click',ev=>{
 window.setup178=(q,pending)=>{
  const on=!!q.front178;showDepth(q);
  engine.value=q.classic180?'classic':q.cross179?'cross':on?'basic':'modern';switchMode();
- hide(ref,on);frame.style.display=on?'block':'';
+ layout(q);
  if(!on)dim.querySelector('summary').textContent='أبعاد الواجهة والفتحات';
  else dim.querySelector('summary').textContent='أبعاد الجدران والفتحات';
  for(const id of ['modernArtist177','modernDesign173','finishes170','nineCompare'])hide(by(id),on);

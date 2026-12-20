@@ -22,7 +22,8 @@ function alternatives(plan,id,want='both',prefs={},seed=Math.floor(Math.random()
  const special=s.ref==='7461',axis171=node?require('./axis171'):root.Axis171;
  const refs=node?require('./references172'):root.References172,profile=refs.designs[s.ref];
  const feature=profiles[s.ref][0],finish=profiles[s.ref][2];
- const base=C.compose(plan,special?{...s.recipe,guard:'bars',gate:'hslat'}:s.recipe,0,want),garage=c.paths.find(q=>q.kind==='garage');
+ const fit=prefs.axisMode==='fit',twins=fit&&s.ref==='7454';
+ const base=C.compose(plan,twins?{...s.recipe,gate:'vbar',accent:'white'}:special?{...s.recipe,guard:'bars',gate:'hslat'}:s.recipe,0,want),garage=c.paths.find(q=>q.kind==='garage');
  const cutters=[...c.clear,...c.walk,...c.mass,...c.paths.map(p=>({...p,y:c.ft,d:Math.max(0,p.d-c.ft)}))];
  return titles.map((title,v)=>{
  let rand=(seed^Number(s.ref)^(v<<24))>>>0;
@@ -40,11 +41,34 @@ function alternatives(plan,id,want='both',prefs={},seed=Math.floor(Math.random()
     add('v8-downlight',a-6,y,z-4,12,12,4,'dark');add('v8-downlight-led',a-4,y+2,z-6,8,8,2,'led');
    }
  }
- const remarks=(special?axis171:refs).build({ref:s.ref,c,v,want,add,spots,roles,guards,balconies,garage,jitter,mode:prefs.axisMode});
+ const paint=twins?(node?require('./reference181'):root.Ref181).twins:(special?axis171:refs).build;
+ const remarks=paint({ref:s.ref,c,v,want,add,spots,roles,guards,balconies,garage,jitter,mode:prefs.axisMode});
  const valid=t=>Math.min(t.w,t.h,t.d)>=1.5;
  const shell=B.union(solids.flatMap(e=>cutters.reduce((a,q)=>a.flatMap(t=>B.subtract(t,q)),[e]).filter(valid))).filter(valid);
  const parts=[...shell,...guards,...base.parts.filter(e=>/^v8-(gate|pier|plant|coping|plinth|wall-light)/.test(e.kind)).map(e=>({...e}))];
  const finalFence=JSON.parse(JSON.stringify(base.fence));
+ if(fit){
+  // Plant inside solid fence spans and outside the travel lanes.
+  for(const wall of finalFence.walls){
+   if(wall.w<120||wall.height>155)continue;
+   const y=wall.h+2;
+   let spans=[[wall.x+22,wall.x+wall.w-22]];
+   for(const t of [...c.mass,...c.paths].filter(t=>t.z<H&&t.y<y+32))
+    spans=spans.flatMap(([l,r])=>[[l,Math.min(r,t.x-2)],[Math.max(l,t.x+t.w+2),r]].filter(([a,b])=>b-a>49));
+   if(!spans.length)continue;
+   const [x,right]=spans.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0],w=right-x;
+   if(parts.some(t=>t.kind==='v8-planter'&&t.x<x+w&&t.x+t.w>x))continue;
+   parts.push({kind:'v8-planter',type:'v8-planter',x,y,z:0,w,d:32,h:wall.height-12,material:'white',level:0});
+   parts.push({kind:'v8-plant',type:'v8-plant',x,y,z:wall.height-12,w,d:30,h:66,plant:'shrub',material:'leaf',level:0});
+  }
+ }
+ if(twins){
+   for(const w of finalFence.walls)w.material='white';
+   for(const e of parts)if(e.kind==='v8-gate-bar')e.w=4;
+   for(const t of finalFence.gates)for(const z of [30,72,155]){
+    parts.push({kind:'v8-gate-rail',type:'v8-gate-rail',x:t.x,y:.5,z,w:t.w,h:3,d:4,material:'dark',level:0,balcony:'BUILDING'})
+   }
+ }
  if(special){
   axis171.garden(c,parts,finalFence);
   const column=parts.find(e=>e.kind==='axis-pier'&&e.z===0);
@@ -69,6 +93,10 @@ function alternatives(plan,id,want='both',prefs={},seed=Math.floor(Math.random()
   g.v9.title=profile.name+' · '+['الأصل','تراجع أعمق','تاج بارز'][v];
   g.v9.materials=[...new Set(parts.map(t=>t.material))];
   g.optimization.checks=refs.assess(g,c);
+ }
+ if(fit){
+  g.fit181=true;
+  g.sun173=twins?.78:-.68;g.alt177=twins?1.12:1.25;
  }
  g.v9.audit=V.audit(c,g);
  if(!g.v9.audit.ok)throw Error('تعارض هندسي '+JSON.stringify(g.v9.audit));
