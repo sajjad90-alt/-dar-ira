@@ -8,10 +8,10 @@ const fold=(title,...nodes)=>{
  nodes[0].before(box);box.append(h,...nodes);return box
 };
 const title=p.querySelector('h2'),hints=p.children[1],axis=by('axisBox'),layer=by('layer169').parentElement,config=by('modern159Mode').closest('div'),gallery=by('modern159Gallery');
-title.textContent='الواجهات الحديثة';
+title.textContent='تصميم الواجهة';
 title.insertAdjacentHTML('afterend',`<label>طريقة التصميم<select id="engine179">
 <option value="modern">الواجهات الحديثة • المراجع الأصلية</option>
-<option value="cross">تداخل الجدران وعبور الكتل • ٦ تصاميم</option>
+<option value="classic">كلاسيك ونيو كلاسيك • ٦ تصاميم</option><option value="cross">تداخل الجدران وعبور الكتل • ٦ تصاميم</option>
 <option value="basic">الإطار والمحور • بدائل 178</option></select></label>
 <div id="controls179" class="card177">
 <label>تقديم الشرفة الموجودة باتجاه الشارع (سم)<input id="extra179" type="number" min="0" max="250" step="1" value="50"></label>
@@ -27,7 +27,7 @@ function switchMode(){
  const modern=engine.value==='modern';
  for(const t of [hints,layer,axis,config,gallery])hide(t,!modern);
  hide(by('controls179'),engine.value!=='cross');hide(by('basic179'),engine.value!=='basic');
- generate.textContent=modern?'توليد من المرجع المختار':engine.value==='cross'?'معاينة التداخل والعبور':'توليد ثلاثة تصاميم';
+ generate.textContent=engine.value==='classic'?'توليد التصاميم الكلاسيكية':modern?'توليد من المرجع المختار':engine.value==='cross'?'معاينة التداخل والعبور':'توليد ثلاثة تصاميم';
 }
 engine.onchange=()=>{switchMode();by('modern159Mode').onchange()};
 for(const id of ['pos179','along179','extra179','depth178'])by(id).onchange=()=>by('modern159Mode').onchange();
@@ -117,7 +117,7 @@ img.addEventListener('click',ev=>{
 });
 window.setup178=(q,pending)=>{
  const on=!!q.front178;showDepth(q);
- engine.value=q.cross179?'cross':on?'basic':'modern';switchMode();
+ engine.value=q.classic180?'classic':q.cross179?'cross':on?'basic':'modern';switchMode();
  hide(ref,on);frame.style.display=on?'block':'';
  if(!on)dim.querySelector('summary').textContent='أبعاد الواجهة والفتحات';
  else dim.querySelector('summary').textContent='أبعاد الجدران والفتحات';
@@ -134,6 +134,11 @@ window.setup178=(q,pending)=>{
  select();by('warn178').textContent='';
  by('nineAudit').textContent=g.v9.audit.openings+' فتحات في البلان • راجع الصورة بعد الرندر.';
  by('metrics169').textContent='جدار 25 سم قبل الإكساء • عمق الإطار '+Math.round(g.spec169.planes[0].recessCm)+' سم';
+ if(q.classic180){
+  by('modern159Status').textContent=q.v9.title+' • الفتحات حسب البلان. العقود والحشوات تفاصيل خارجية.';
+  by('modern159Prompt').value+=' '+q.v9.title+' • Preserve the exact classical arches, dark wrought iron, warm ivory mouldings, fluted pilasters, capitals, layered cornices and lanterns. Do not add openings.';
+  return
+ }
  if(q.cross179){
   const faces=q.cross179.map(t=>'طابق '+t.level+' • '+(t.projection?'عمق الشرفة '+t.projection+' سم':'بروز واجهة بلا شرفة وقوف')+(t.inner?' • بداية الجدار من يسار الأرض '+Math.round(t.inner.x)+' سم ورجعته '+Math.round(t.inner.offset)+' سم':' • لا فراغ مناسب لجدار إضافي'));
   by('modern159Status').textContent=(pending?'راجع البلان واعتمده للحفظ. ':'')+(faces.join(' / ')||'المساحة المتاحة لا تكفي لإطار بارز.');
