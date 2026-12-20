@@ -2,7 +2,8 @@
 (function(root){'use strict';
 const clone=p=>JSON.parse(JSON.stringify(p)),out=r=>['front','access','garage','court','terrace'].includes(r.kind),over=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h,inside=(a,b)=>a.x>=b.x&&a.y>=b.y&&a.x+a.w<=b.x+b.w&&a.y+a.h<=b.y+b.h;
 function rules(c){let a=c.width*c.length;return {width:a<1500000?80:a===1500000?90:100,tread:a<=1500000?25:30,rise:18,rises:18,height:324,flightRises:9,flightTreads:8,gap:10,clearance:90};}
-function openingZone(z,r){let d=z.kind==='door'?Math.max(90,z.size):20;return z.axis==='v'?{x:r.x<z.at?z.at-d:z.at+z.gap,y:z.start,w:d,h:z.size}:{x:z.start,y:r.y<z.at?z.at-d:z.at+z.gap,w:z.size,h:d};}
+const geo=()=>typeof module!=='undefined'&&module.exports?require('./orthogonal'):root.HouseOrthogonal;
+function openingZone(z,r){let k=z.axis==='v'?'x':'y',positive=r.tiles?geo().faces(r,k).some(t=>!t.sign&&t.at===z.at+z.gap&&t.lo<=z.start&&t.hi>=z.start+z.size):r[k]>=z.at;let d=z.kind==='door'?Math.max(90,z.size):20;return z.axis==='v'?{x:positive?z.at+z.gap:z.at-d,y:z.start,w:d,h:z.size}:{x:z.start,y:positive?z.at+z.gap:z.at-d,w:z.size,h:d};}
 // Fit against a real hall wall. Coordinates use the actual flights, not a floating box.
 function findStair(p,filter168){
  const hall=p.rooms.find(r=>r.kind==='hall');if(!hall)return null;
@@ -17,6 +18,7 @@ function findStair(p,filter168){
    const along=['left','right','front','rear'].find(side=>first.length&&first.every(t=>side==='left'?eq(t.x,hall.x):side==='right'?eq(t.x+t.w,hall.x+hall.w):side==='front'?eq(t.y,hall.y):eq(t.y+t.h,hall.y+hall.h)));
    if(!along)return;s.firstWall=along;
    if(!inside(s,hall)||!inside(s.entry,hall)||!inside(s.exit,hall)||steps.some(t=>!inside(t,hall)))return;
+   if(hall.tiles&&![s,s.entry,s.exit].every(t=>geo().contains(hall,t)))return;
    if([s.entry,s.exit].some(e=>steps.some(t=>Math.min(t.x+t.w,e.x+e.w)-Math.max(t.x,e.x)>1e-5&&Math.min(t.y+t.h,e.y+e.h)-Math.max(t.y,e.y)>1e-5)))return;
    const sideClear=s.axis==='y'?hall.w-s.w:hall.h-s.h;if(sideClear<q.clearance)return;
    const moved=[],blocked=steps; // door access cannot overlap a tread or landing; windows may be under the stair
@@ -79,12 +81,13 @@ function upper(p,level,n,manual=false){
  u.notes=['توزيع الطابق مطابق للأرضي؛ الاستقبال يتحول إلى غرفة نوم دون تغيير أبعاده.','المساحات الأمامية المفتوحة تبقى مفتوحة؛ لا تفتح أبواباً على فراغ علوي غير مسقوف.','محاذاة الجدران ليست تحققاً إنشائياً.'];
  for(let r of u.rooms){if(r.kind==='rec'||cfg.compact&&!p.frontage182&&cfg.beds===0&&r.kind==='kit'){r.kind='bed';r.name='غرفة نوم إضافية';}else if(p.frontage182&&r.id==='entry'){r.name='ردهة الطابق';}else if(cfg.compact&&r.kind==='hall'){r.name='هول الطابق';}else if(['garage','access','front','guest'].includes(r.kind)){r.kind='front';r.name='فراغ أمامي غير مبني';delete r.ceiling;delete r.floorDrop;}}
  u.config.beds=u.rooms.filter(r=>r.kind==='bed').length;if(!manual&&cfg.compact&&!p.frontage182&&(!u.config.beds||u.rooms.filter(r=>r.kind==='bed').some(r=>Math.min(r.w,r.h)<(cfg.width*cfg.length>1500000?400:300)||Math.max(r.w,r.h)>500)))return null;let by=id=>u.rooms.find(r=>r.id===id);
+ for(let z of u.openings)if(z.courtGlazed183){z.kind='window';delete z.courtGlazed183}
  u.openings=u.openings.filter(z=>z.kind==='window'?!(out(by(z.a))&&out(by(z.b))):!out(by(z.a))&&!out(by(z.b)));
  function reachable(){let seen=new Set(manual?u.rooms.filter(r=>r.kind==='hall'&&(!u.stair||G.contains(r,u.stair))).map(r=>r.id):['hall']);for(let i=0;i<u.rooms.length;i++)for(let z of u.openings.filter(z=>z.kind==='door'&&!z.balconyAccess)){let a=by(z.a),b=by(z.b);if(seen.has(a.id)&&a.kind!=='bed')seen.add(b.id);if(seen.has(b.id)&&b.kind!=='bed')seen.add(a.id);}return seen;}
  // Narrow ground-floor layouts have an independent guest entrance. Add only an internal door upstairs,
  // without shifting a wall or room. Keep it close to a corner and outside the stair footprint.
  let seen=reachable();for(let i=0;i<u.rooms.length;i++){
-   let added=false;for(let r of u.rooms.filter(r=>!out(r)&&!seen.has(r.id))){for(let a of u.rooms.filter(a=>seen.has(a.id)&&!out(a)&&a.kind!=='bed')){let e=manual?(G.wallEdge(a,r,"v",cfg.inner).concat(G.wallEdge(a,r,"h",cfg.inner),G.wallEdge(a,r,"v",cfg.outer),G.wallEdge(a,r,"h",cfg.outer)).sort((a,b)=>(b.hi-b.lo)-(a.hi-a.lo))[0]):edge(a,r,cfg.inner)||edge(a,r,cfg.outer);if(!e||e.hi-e.lo<100)continue;let size=80;for(let start of [e.lo+15,e.hi-size-15]){if(start<e.lo+10||start+size>e.hi-10)continue;let z={...e,start,size,kind:'door',a:a.id,b:r.id};if(u.openings.some(t=>t.axis===e.axis&&t.at===e.at&&t.start<start+size+5&&start<t.start+t.size+5))continue;if(a.kind==='hall'&&p.stair&&(u.stair.type==='spiral'?[u.stair]:parts(u.stair)).some(t=>over(t,openingZone(z,a))))continue;u.openings.push(z);added=true;break;}if(added)break;}if(added)break;}if(!added)break;seen=reachable();}
+   let added=false;for(let r of u.rooms.filter(r=>!out(r)&&!seen.has(r.id))){for(let a of u.rooms.filter(a=>seen.has(a.id)&&!out(a)&&!['bed','bath'].includes(a.kind))){let e=manual||a.tiles||r.tiles?(G.wallEdge(a,r,"v",cfg.inner).concat(G.wallEdge(a,r,"h",cfg.inner),G.wallEdge(a,r,"v",cfg.outer),G.wallEdge(a,r,"h",cfg.outer)).sort((a,b)=>(b.hi-b.lo)-(a.hi-a.lo))[0]):edge(a,r,cfg.inner)||edge(a,r,cfg.outer);if(!e||e.hi-e.lo<100)continue;let size=80;for(let start of [e.lo+15,e.hi-size-15]){if(start<e.lo+10||start+size>e.hi-10)continue;let z={...e,start,size,kind:'door',a:a.id,b:r.id};if(u.openings.some(t=>t.axis===e.axis&&t.at===e.at&&t.start<start+size+5&&start<t.start+t.size+5))continue;if(a.kind==='hall'&&p.stair&&(u.stair.type==='spiral'?[u.stair]:parts(u.stair)).some(t=>over(t,openingZone(z,a))))continue;u.openings.push(z);added=true;break;}if(added)break;}if(added)break;}if(!added)break;seen=reachable();}
  let accessOK=u.rooms.filter(r=>!out(r)).every(r=>seen.has(r.id));if(!manual&&!accessOK)return null;
  let airOK=u.rooms.filter(r=>!out(r)&&r.kind!=='pass').every(r=>u.openings.some(z=>z.kind==='window'&&(z.a===r.id&&out(by(z.b))||z.b===r.id&&out(by(z.a)))));if(!manual&&!airOK)return null;
  u.balconies=[]; // use an existing exterior door plus a shaded front window; no new door to a void

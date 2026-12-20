@@ -9,15 +9,15 @@ function nearest(c){
 }
 const methods={balanced:'توازن عائلي',privacy:'خصوصية العائلة',light:'الإنارة والتهوية',compact:'تقليل الممرات',guests:'استقبال أوسع'};
 function metrics(p){
- const R=p.rooms,L=p.config.length,W=p.config.width,area=r=>r.w*r.h/10000,sum=k=>R.filter(t=>t.kind===k).reduce((s,t)=>s+area(t),0);
+ const R=p.rooms,L=p.config.length,W=p.config.width,area=r=>(r.tiles?req('orthogonal','HouseOrthogonal').area(r):r.w*r.h)/10000,sum=k=>R.filter(t=>t.kind===k).reduce((s,t)=>s+area(t),0);
  const hall=R.find(r=>r.kind==='hall'),rec=R.find(r=>r.kind==='rec'),k=R.find(r=>r.kind==='kit'),beds=R.filter(r=>r.kind==='bed');
- const windows=p.openings.filter(o=>o.kind==='window'),room=id=>R.find(r=>r.id===id);
+ const windows=p.openings.filter(o=>o.kind==='window'||o.courtGlazed183),room=id=>R.find(r=>r.id===id);
  const windowScore=windows.reduce((s,o)=>{
    const rooms=[room(o.a),room(o.b)],court=rooms.find(r=>r.kind==='court'),living=rooms.find(r=>['kit','rec','bed','hall'].includes(r.kind));
    return s+(living?Math.min(1,o.size/100)*(court?court.w/100:1):0)
  },0);
  const separate=!!rec&&p.openings.some(o=>o.kind==='door'&&[o.a,o.b].includes(rec.id)&&[o.a,o.b].some(i=>['front','access','garage'].includes(room(i)?.kind)));
- return {hall:sum('hall'),rec:sum('rec'),pass:sum('pass'),light:windowScore,depth:beds.length?Math.min(...beds.map(r=>r.y/L)):0,
+ return {hall:sum('hall'),rec:sum('rec'),pass:sum('pass'),distribution:R.filter(r=>r.kind==='pass'&&r.id!=='entry').reduce((s,t)=>s+area(t),0),light:windowScore,depth:beds.length?Math.min(...beds.map(r=>r.y/L)):0,
  side:rec&&rec.x+rec.w/2<W/2?'left':'right',separate,front:!!k&&k.y<L*.43,core:hall?Math.abs((hall.y+hall.h/2)/L-.52):1,
  courts:sum('court'),service:k?Math.min(2,...R.filter(r=>r.kind==='bath').map(r=>Math.hypot(r.x-k.x,r.y-k.y)/L)):2}
 }
@@ -75,7 +75,7 @@ function generate(raw,priority='balanced',side='auto'){
    let {p,m,origin}=pool.splice(j,1)[0];
    if(n>1){p=F.attach(p,n);if(!p)continue}else{F.annotate(p);V.annotateSanitary(p)}
    if(!E.validate(p).ok||p.config.floors!==n)continue;
-   const reason=[wide?E.frontage.description(c.width):m.separate?'دخول مستقل للاستقبال':m.rec?'استقبال منفصل عن الهول':'الضيافة ضمن الهول',m.rec?'جهة الاستقبال '+(m.side==='left'?'اليسرى':'اليمنى'):'',wide?'':m.front?'المطبخ في الجزء الأمامي':'المطبخ إلى الداخل', 'الهول '+m.hall.toFixed(1)+' م²','الممرات '+m.pass.toFixed(1)+' م²',m.courts?'المناور '+m.courts.toFixed(1)+' م²':''].filter(Boolean).join('، ');
+   const reason=[wide?E.frontage.description(c.width):m.separate?'دخول مستقل للاستقبال':m.rec?'استقبال منفصل عن الهول':'الضيافة ضمن الهول',m.rec?'جهة الاستقبال '+(m.side==='left'?'اليسرى':'اليمنى'):'',wide?'':m.front?'المطبخ في الجزء الأمامي':'المطبخ إلى الداخل', 'الهول '+m.hall.toFixed(1)+' م²',m.distribution?'ممرات التوزيع '+m.distribution.toFixed(1)+' م²':'بدون ممر توزيع',p.rooms.some(x=>x.id==='entry')?'عرض المدخل '+(p.rooms.find(x=>x.id==='entry').w/100).toFixed(2)+' م':'',m.courts?'المناور '+m.courts.toFixed(1)+' م²':''].filter(Boolean).join('، ');
    p.iraq166={priority:methods[priority],origin,reason,refs:examples.slice(0,3).map(r=>r.id)};p.notes.push(reason);
    out.push({...m,p});
   }return out.map(x=>x.p)

@@ -9,7 +9,7 @@ function add(a,b,kind,size,start){let A=by(a),B=by(b),e=edge(A,B,q.config);if(!e
 for(let z of old.sort((a,b)=>a.kind==='door'?-1:1))add(z.a,z.b,z.kind,z.size,z.start);
 // Add missing access/ventilation only where there is a valid common wall; never invent exterior windows.
 for(let r of q.rooms.filter(r=>!outside(r)&&r.kind!=='pass'))if(!q.openings.some(z=>z.kind==='window'&&(z.a===r.id&&outside(by(z.b))||z.b===r.id&&outside(by(z.a)))))for(let a of q.rooms.filter(outside)){if(add(r.id,a.id,'window',r.kind==='bath'||r.kind==='guest'?35:70))break;}
-for(let r of q.rooms.filter(r=>r.kind==='court'))if(!q.openings.some(z=>z.kind==='door'&&(z.a===r.id||z.b===r.id)))for(let a of q.rooms.filter(a=>['hall','pass','bath','kit'].includes(a.kind))){if(add(r.id,a.id,'door',70))break;}
+for(let r of q.rooms.filter(r=>r.kind==='court'))if(!q.openings.some(z=>z.kind==='door'&&(z.a===r.id||z.b===r.id)))for(let a of q.rooms.filter(a=>['hall','pass','kit'].includes(a.kind))){if(add(r.id,a.id,'door',70))break;}
 return q;}
 function remove(p,id){let n=p.config.floors,r=p.rooms.find(r=>r.id===id);if(!r)return {plans:[],message:'اختر فراغاً في الأرضي'};let plans=[],seen=new Set(),q0=base(p);function put(q){try{let f=finish(q,n);if(!f)return;let key=JSON.stringify(f.rooms.map(x=>[x.id,x.x,x.y,x.w,x.h]));if(seen.has(key))return;seen.add(key);plans.push(f);}catch{}}
 // First try re-solving the program (no hidden room deletion).
@@ -63,7 +63,7 @@ function split(p,id,axis,offset,firstKind,secondKind,exactOnly=false){
  for(let r of [a,b])if(r.kind!=='pass'&&!q.openings.some(z=>z.kind==='window'&&[z.a,z.b].includes(r.id)&&outside(by(z.a===r.id?z.b:z.a))))for(let other of q.rooms.filter(outside))if(add(r,other,'window',r.kind==='bath'||r.kind==='guest'?35:70))break;
  for(let r of [a,b])if(r.kind==='rec'){q.openings=q.openings.filter(z=>z.kind!=='door'||![z.a,z.b].includes(r.id)||outside(by(z.a===r.id?z.b:z.a)));for(let other of q.rooms.filter(x=>outside(x)&&x.kind!=='court'&&x.y===0))if(add(r,other,'door',80))break;}
  // Preserve service court access if its old doorway fell on the new reception side.
- for(let court of q.rooms.filter(r=>r.kind==='court'))if(!q.openings.some(z=>z.kind==='door'&&[z.a,z.b].includes(court.id)))for(let other of q.rooms.filter(r=>['hall','pass','bath','kit'].includes(r.kind)))if(add(court,other,'door',70))break;
+ for(let court of q.rooms.filter(r=>r.kind==='court'))if(!q.openings.some(z=>z.kind==='door'&&[z.a,z.b].includes(court.id)))for(let other of q.rooms.filter(r=>['hall','pass','kit'].includes(r.kind)))if(add(court,other,'door',70))break;
  // Search door placements, without making bedrooms or guest reception a transit path.
  let links=[];for(let r of [a,b])for(let other of q.rooms){if(r===other||!edge(r,other,q.config)||r.kind==='rec'&&!outside(other)||other.kind==='rec'&&!outside(r)||outside(other)&&other.kind==='court'||['bed','bath','guest'].includes(r.kind)&&['bed','bath','guest'].includes(other.kind))continue;if(!links.some(([x,y])=>x===other&&y===r))links.push([r,other]);}
  links=links.filter(([r,s])=>!q.openings.some(z=>z.kind==='door'&&[z.a,z.b].includes(r.id)&&[z.a,z.b].includes(s.id))).slice(0,10);

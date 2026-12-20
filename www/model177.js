@@ -6,7 +6,7 @@ const sum=(rows,fn)=>rows.reduce((n,r,i)=>n+fn(r,i),0),cap=x=>Math.max(0,Math.mi
 const names=['استغلال المساحة','الخصوصية','الإنارة والتهوية','سهولة الحركة','نسب الغرف','توافق الجدران','تكوين الواجهة','اقتصاد المحيط'];
 function score(p,b={}){
  const rooms=p.rooms.filter(inside),hab=rooms.filter(t=>/^(rec|kit|bed|hall)$/.test(t.kind)),os=p.openings,c=p.config;
- const area=sum(rooms,G.area),lit=hab.filter(r=>os.some(o=>o.kind==='window'&&[o.a,o.b].includes(r.id))).length;
+ const area=sum(rooms,G.area),lit=hab.filter(r=>os.some(o=>(o.kind==='window'||o.courtGlazed183)&&[o.a,o.b].includes(r.id))).length;
  const privateEntry=os.some(o=>o.kind==='door'&&[o.a,o.b].some(id=>p.rooms.some(r=>r.id===id&&r.kind==='rec'))&&[o.a,o.b].some(id=>p.rooms.some(r=>r.id===id&&!inside(r))));
  const upper=p.levels?.[0]?.rooms||[],faces=rooms.flatMap(t=>[t.x,t.x+t.w]),front=hab.filter(r=>r.y<c.length*.45);
  const values=[area*132/(c.width*c.length),privateEntry?100:52,100*lit/Math.max(hab.length,1),100-400*sum(rooms.filter(r=>r.kind==='pass'),G.area)/area,

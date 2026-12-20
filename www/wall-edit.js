@@ -79,7 +79,9 @@ function validateManual(p){
  test(ts.every((a,i)=>ts.slice(i+1).every(b=>!G.over(a,b))),'عدم تداخل أجزاء الفراغات');
  test(rs.every((a,i)=>rs.slice(i+1).every(b=>['x','y'].every(k=>G.faces(a,k).every(s=>G.faces(b,k).every(t=>{let gap=s.sign?t.at-s.at:s.at-t.at;return s.sign===t.sign||gap<0||Math.min(s.hi,t.hi)<=Math.max(s.lo,t.lo)||gap>=Math.min(c.inner,c.outer)||gap===0&&external(a)&&external(b)&&a.kind!=='court'&&b.kind!=='court';}))))),'عدم ترقيق الجدران بين الفراغات');
  let op=p.openings;test(op.every(z=>by(z.a)&&by(z.b)&&G.wallEdge(by(z.a),by(z.b),z.axis,z.gap).some(e=>e.at===z.at&&z.start>=e.lo&&z.start+z.size<=e.hi))&&op.every((a,i)=>op.slice(i+1).every(b=>a.axis!==b.axis||a.at!==b.at||!overlap(a.start,a.start+a.size,b.start,b.start+b.size))),'الفتحات على الجدران الفعلية دون تداخل');
- test(rs.filter(r=>!external(r)&&r.kind!=='pass').every(r=>op.some(z=>z.kind==='window'&&(z.a===r.id&&external(by(z.b))||z.b===r.id&&external(by(z.a))))),'تهوية الغرف إلى فراغ خارجي');
+ test(rs.filter(r=>r.kind==='bath').every(r=>op.filter(z=>z.kind==='door'&&[z.a,z.b].includes(r.id)).length===1),'للصحيات الداخلية باب واحد');
+ test(rs.filter(r=>r.id==='entry').every(r=>r.w<=150),'عرض مدخل العائلة لا يتجاوز ١٫٥ م');
+ test(rs.filter(r=>!external(r)&&r.kind!=='pass').every(r=>op.some(z=>(z.kind==='window'||z.courtGlazed183)&&(z.a===r.id&&external(by(z.b))||z.b===r.id&&external(by(z.a))))),'تهوية الغرف إلى فراغ خارجي');
  test(rs.filter(r=>r.kind==='court').every(r=>op.some(z=>z.kind==='door'&&(z.a===r.id||z.b===r.id))&&op.some(z=>z.kind==='window'&&(z.a===r.id||z.b===r.id))),'استمرار أبواب المناور وشبابيكها');
  let seen=new Set(rs.filter(r=>external(r)&&r.kind!=='court'&&r.y===0).map(r=>r.id));
  for(let i=0;i<rs.length;i++)for(let a of rs.filter(r=>seen.has(r.id)&&!['bed','rec','guest'].includes(r.kind)))for(let b of rs){if(op.some(z=>z.kind==='door'&&[z.a,z.b].includes(a.id)&&[z.a,z.b].includes(b.id))||external(a)&&external(b)&&a.kind!=='court'&&b.kind!=='court'&&['v','h'].some(axis=>G.wallEdge(a,b,axis,0).length))seen.add(b.id);}

@@ -98,8 +98,8 @@ function resize(p,s,rr){
 function advise(p){
  let r=k=>p.rooms.find(x=>x.kind===k),a=r('rec'),b=r('kit'),h=r('hall'),l=E.limits(p.config);
  let s=[];if(a&&b){let spare=a.w-l.rw;s.push('عرض المطبخ '+m(b.w)+' م والاستقبال '+m(a.w)+' م. '+(spare>0?'فرق عرض الاستقبال عن الحد الأدنى '+spare+' سم. جرّب معاينة توسيع المطبخ قبل التنفيذ.':'الاستقبال عند حد العرض الأدنى أو دونه. حافظ عليه وجرّب تعديل عمق المطبخ.'))}
- if(h)s.push('مساحة الهول '+(h.w*h.h/1e4).toFixed(1)+' م²'+(p.stair?' وتشمل مساحة الدرج.':'.'));
- if(p.rooms.some(x=>x.kind==='pass'))s.push('جرّب «تصميم ثاني بممرات أقل» وقارن المساحة مع المخطط الحالي.');
+ if(h)s.push('مساحة الهول '+(use('orthogonal','HouseOrthogonal').area(h)/1e4).toFixed(1)+' م²'+(p.stair?' وتشمل مساحة الدرج.':'.'));
+ if(p.rooms.some(x=>x.kind==='pass'&&x.id!=='entry'))s.push('جرّب «تصميم ثاني بممرات أقل» وقارن المساحة مع المخطط الحالي.');
  return s.join(' ')||'راجع مسار دخول العائلة والضيوف وإنارة الغرف قبل اعتماد التصميم.'
 }
 const maxHall=s=>/ما يمكن|مايمكن|اقصى|قدر الامكان/.test(s)&&!/عرض|عمق|طول/.test(s);
@@ -109,12 +109,19 @@ function handle(p,input){
  if(/^(?:لا |مو |بدون تعديل|هل |ليش|لماذا|كم |شكد|شنو|اقترح|نصيحه|حلل|راجع|قيم)/.test(s))return {message:advise(p)};
  if(/(?:لا تغير|لا تحرك|لا تصغر|بدون تغيير|بدون تصغير|ولا |ما اريد)/.test(s))fail('حدّد تعديلاً واحداً. لا أستطيع ضمان الشرط الإضافي تلقائياً.');
  if(/الطابق|الدور|العلوي/.test(s))fail('المحادثة تعدّل الأرضي وتعيد حساب الطوابق العليا تلقائياً.');
- if(p.manualOrthogonal||p.rooms.some(r=>r.tiles))fail('هذا المخطط يحتوي تعديلات غير مستطيلة. استخدم محرر الجدران للحفاظ عليها.');
+ if(p.manualOrthogonal)fail('استخدم محرر الجدران للحفاظ على تعديلاتك اليدوية.');
  if(/(?:ثم|بعدها|و(?:احذف|انقل|حرك|بدل|اضف|اعكس))/.test(s))fail('نفّذ كل طلب وحده، أو اجمع تكبير غرفة وتصغير أخرى بقياس مشترك.');
  if(/تصميم ثاني|تصميم اخر|بلان ثاني|خارطه ثانيه|توزيع جديد|بديل جديد/.test(s)){
- let area=x=>x.rooms.filter(r=>r.kind==='pass').reduce((v,r)=>v+r.w*r.h,0);
+ let area=x=>x.rooms.filter(r=>r.kind==='pass'&&r.id!=='entry').reduce((v,r)=>v+use('orthogonal','HouseOrthogonal').area(r),0);
  let q=IQ.generate(p.config,/ممر/.test(s)?'compact':/خصوص/.test(s)?'privacy':'balanced').plans.find(t=>JSON.stringify(t.rooms)!==JSON.stringify(p.rooms)&&(!/ممر/.test(s)||area(t)<area(p)));
  if(!q)fail('لم أجد بديلاً مختلفاً يحقق الطلب.');return {plan:q,review:true,message:'توزيع بديل للمقارنة. مساحة الممرات '+(area(q)/1e4).toFixed(1)+' م².'}}
+ if(p.rooms.some(r=>r.tiles)){
+  if(/اعكس/.test(s)&&p.frontage182){
+   const q=complete(p,E.frontage.reflect(ground(p)));
+   if(q)return {plan:q,review:true,message:'عكس المخطط أفقياً.'}
+  }
+  fail('استخدم محرر الجدران لضبط الأجزاء غير المستطيلة.');
+ }
  if(/حمام|صحيات/.test(s)&&/درج|سلم/.test(s)&&/قرب|جنب|يم |بجانب|بالقرب|قريب/.test(s)){
  if(!p.stair)fail('لا يوجد درج في المخطط الحالي.');
  function distance(q){let a=q.stair,b=q.rooms.find(r=>r.kind==='bath');if(!a||!b)return Infinity;return Math.hypot(Math.max(0,a.x-b.x-b.w,b.x-a.x-a.w),Math.max(0,a.y-b.y-b.h,b.y-a.y-a.h))}
