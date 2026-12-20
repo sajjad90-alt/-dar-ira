@@ -41,6 +41,14 @@ function generate(raw,priority='balanced',side='auto'){
     (side!=='auto'&&m.side===side&&m.rec?85:0);
    pool.push({p,m,origin,score})
  }
+ const wide=E.frontage.mode(c.width);
+ if(wide){
+  const candidates=E.frontage.pool({...c,floors:1,_pool:true},E.candidate166,E.validate);
+  for(const p of candidates.plans){
+   delete p.config._pool;
+   if(side==='auto'||metrics(p).side===side)add(p,wide==='entry'?'مدخل عائلي مستقل':'هول على الواجهة')
+  }
+ }else{
  const rows=lib.recipes.filter(r=>r[2]===c.beds&&r[3]===+c.garage&&(!r[4]||!c.garage)).map(r=>[Math.abs(r[0]-c.width)*2+Math.abs(r[1]-c.length),r]).sort((a,b)=>a[0]-b[0]).slice(0,180);
  function test(v,compact,origin){
    const cfg={...c,floors:1,compact};
@@ -58,6 +66,7 @@ function generate(raw,priority='balanced',side='auto'){
     extraDepth:(i%11)*25,band:160+(i%7)*10,sidepass:c.width<=675&&i%3===0,kset:220+(i%6)*25,court:80+(i%5)*5,recExtra:i%4*10,recDepth:c.width>=500&&c.length>=1200&&A<=150?400+(i%5)*20:0};
    if(!c.beds&&!compact)continue;test(v,compact,'بحث بالأبعاد')
  }
+ }
  function choose(){
   const out=[];let tries=0;
   while(pool.length&&out.length<5&&tries++<110){
@@ -66,13 +75,14 @@ function generate(raw,priority='balanced',side='auto'){
    let {p,m,origin}=pool.splice(j,1)[0];
    if(n>1){p=F.attach(p,n);if(!p)continue}else{F.annotate(p);V.annotateSanitary(p)}
    if(!E.validate(p).ok||p.config.floors!==n)continue;
-   const reason=[m.separate?'دخول مستقل للاستقبال':m.rec?'استقبال منفصل عن الهول':'الضيافة ضمن الهول',m.rec?'جهة الاستقبال '+(m.side==='left'?'اليسرى':'اليمنى'):'',m.front?'المطبخ في الجزء الأمامي':'المطبخ إلى الداخل', 'الهول '+m.hall.toFixed(1)+' م²','الممرات '+m.pass.toFixed(1)+' م²',m.courts?'المناور '+m.courts.toFixed(1)+' م²':''].filter(Boolean).join('، ');
+   const reason=[wide?E.frontage.description(c.width):m.separate?'دخول مستقل للاستقبال':m.rec?'استقبال منفصل عن الهول':'الضيافة ضمن الهول',m.rec?'جهة الاستقبال '+(m.side==='left'?'اليسرى':'اليمنى'):'',wide?'':m.front?'المطبخ في الجزء الأمامي':'المطبخ إلى الداخل', 'الهول '+m.hall.toFixed(1)+' م²','الممرات '+m.pass.toFixed(1)+' م²',m.courts?'المناور '+m.courts.toFixed(1)+' م²':''].filter(Boolean).join('، ');
    p.iraq166={priority:methods[priority],origin,reason,refs:examples.slice(0,3).map(r=>r.id)};p.notes.push(reason);
    out.push({...m,p});
   }return out.map(x=>x.p)
  }
  let plans=choose();
  if(!plans.length){
+  if(wide)return bad();
   const base=E.generate({...c,compact:short});if(!base.plans.length)return bad();
   plans=base.plans;for(const p of plans)p.iraq166={priority:methods[priority],origin:'بديل من المحرك الاعتيادي',reason:'تعذر إيجاد توزيع جديد صالح. هذا بديل من القوالب الموجودة.',refs:examples.slice(0,3).map(r=>r.id)}
  }

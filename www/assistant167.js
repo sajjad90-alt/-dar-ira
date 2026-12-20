@@ -58,9 +58,14 @@ function resize(p,s,rr){
     let rec=base.rooms.find(t=>t.kind==='rec'),kit=base.rooms.find(t=>t.kind==='kit');
     if(d==='w'&&rec&&kit&&rr.every(t=>['rec','kit'].includes(t.kind))){
       let [left,right]=rec.x<kit.x?[rec,kit]:[kit,rec],joint=left.x+left.w,gap=right.x-joint;
-      if(gap===p.config.inner&&left.y+left.h===right.y+right.h){
+      // An entrance between the two rooms translates as one bay. Restrict
+      // the coordinate remap to the facade row so rear bedrooms stay intact.
+      const entry=base.rooms.find(r=>r.id==='entry'&&r.kind==='pass');
+      const aligned=entry&&joint+p.config.inner===entry.x&&entry.x+entry.w+p.config.inner===right.x;
+      if((gap===p.config.inner||aligned)&&left.y+left.h===right.y+right.h){
         let dx=left.id===a.id?step:-step;
         let x={[joint]:joint+dx,[right.x]:right.x+dx},stop=left.y+left.h;
+        if(aligned){x[entry.x]=entry.x+dx;x[entry.x+entry.w]=entry.x+entry.w+dx}
         let car=base.rooms.find(t=>t.kind==='garage');
         if(car&&car.x===right.x&&car.w-dx<275)x[car.x+car.w]=car.x+dx+275;
         if(car&&car.x+car.w===joint&&car.w+dx<275)x[car.x]=joint+dx-275;
@@ -76,8 +81,13 @@ function resize(p,s,rr){
  }
  let z=max?null:tryStep(delta);
  if(z){
- let extra=z.rooms.some(r=>!rr.some(t=>t.id===r.id)&&!['front','access'].includes(r.kind)&&!p.rooms.some(o=>o.id===r.id&&['x','y','w','h'].every(k=>r[k]===o[k])));
- return {plan:z,message:desc(p,z),review:extra}
+ const oldEntry=p.rooms.find(t=>t.id==='entry'),newEntry=z.rooms.find(t=>t.id==='entry');
+ const shifted=rr.length===2&&rr.every(r=>['rec','kit'].includes(r.kind))&&oldEntry&&newEntry&&
+   ['y','w','h'].every(k=>oldEntry[k]===newEntry[k])&&oldEntry.x!==newEntry.x;
+ const extra=z.rooms.some(r=>!rr.some(t=>t.id===r.id)&&!['front','access'].includes(r.kind)&&
+  !(r.id==='entry'&&shifted)&&!p.rooms.some(o=>o.id===r.id&&['x','y','w','h'].every(k=>r[k]===o[k])));
+ const note=shifted?'، تحرّك المدخل وبوابته '+Math.abs(newEntry.x-oldEntry.x)+' سم إلى '+(newEntry.x>oldEntry.x?'اليمين':'اليسار')+' وبقي عرضه ثابتاً.':'';
+ return {plan:z,message:desc(p,z)+note,review:extra}
 }
  let sign=max?1:Math.sign(delta),cap=Math.min(max?p.config[d==='w'?'width':'length']:Math.abs(delta)-1,donor?donor[d]-min(donor):500);
  for(let step=Math.floor(cap/5)*5;step>=5;step-=5){
