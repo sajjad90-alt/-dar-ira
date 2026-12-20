@@ -42,13 +42,14 @@ function generate(raw,priority='balanced',side='auto'){
    pool.push({p,m,origin,score})
  }
  const wide=E.frontage.mode(c.width);
- if(wide){
-  const candidates=E.frontage.pool({...c,floors:1,_pool:true},E.candidate166,E.validate);
+ function addStreet(distribution=false){
+  const candidates=E.frontage.pool({...c,floors:1,_pool:true},E.candidate166,E.validate,distribution);
   for(const p of candidates.plans){
    delete p.config._pool;
    if(side==='auto'||metrics(p).side===side)add(p,wide==='entry'?'مدخل عائلي مستقل':'هول على الواجهة')
   }
- }else{
+ }
+ if(wide)addStreet();else{
  const rows=lib.recipes.filter(r=>r[2]===c.beds&&r[3]===+c.garage&&(!r[4]||!c.garage)).map(r=>[Math.abs(r[0]-c.width)*2+Math.abs(r[1]-c.length),r]).sort((a,b)=>a[0]-b[0]).slice(0,180);
  function test(v,compact,origin){
    const cfg={...c,floors:1,compact};
@@ -81,6 +82,7 @@ function generate(raw,priority='balanced',side='auto'){
   }return out.map(x=>x.p)
  }
  let plans=choose();
+ if(!plans.length&&wide&&c.beds===1){addStreet(true);plans=choose()}
  if(!plans.length){
   if(wide)return bad();
   const base=E.generate({...c,compact:short});if(!base.plans.length)return bad();

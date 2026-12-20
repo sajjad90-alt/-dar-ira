@@ -26,6 +26,7 @@ function build({c,v,p,add,door,win,limits}){
  const rear=n>=2,sideRoom=n===1||n>=3,paired=n===4,mid=entry||sideRoom;
  if(n>4||entry&&paired||minBed>500)throw Error('عدد غرف النوم لا يتسع ضمن هذا القالب');
  const direct=entry&&!rear,lateral=!entry&&!rear;
+ const flush=n===1&&!v.distribution184;
  const usable=I-2*t,minK=garage?275:225;
  let recMin=Math.max(rw,sideRoom?minBed:0,guest?365:325),
      recMax=Math.min(direct&&sideRoom&&W*L<=1500000?400:sideRoom?500:580,usable-(entry?140:Math.max(400,minHall))-(paired?minBed:minK));
@@ -34,6 +35,7 @@ function build({c,v,p,add,door,win,limits}){
  const left=usable-recW;
  let midW=entry?Math.min(left-minK,[150,145,140,150][j%4]):
      clamp(left*.53+[0,20,-10,30][j%4],Math.max(400,paired?left-500:0),left-(paired?minBed:minK));
+ if(flush&&lateral)midW=Math.min(midW,2*(100+t)+245);
  const kitW=left-midW,mx=o+recW+t,kx=mx+midW+t;
  if(midW<(entry?140:400)||kitW<minK||paired&&(kitW<minBed||kitW>500))throw Error('عرض غير كافٍ');
  // Size the bedrooms and wet band first, then allocate the remaining depth to
@@ -45,15 +47,25 @@ function build({c,v,p,add,door,win,limits}){
  const minRecY=2*o+(guest&&!moveWC?135:80);
  const minFront=Math.max(minRecY+Math.max(rl,recW+25),garage?o+500+225:0,minRecY+50+(entry?150:minHall));
  let spare=Y-minFront-minBand-(mid?minMid+2*t:t)-(rear?minBed+t:0);
- if(spare<0)throw Error('النزال لا يكفي للمساحات المطلوبة');
+ // The one-bedroom plan has no cross-corridor. In short plots, count
+ // only the actual wall and the services running alongside the bedroom.
+ const tight=flush&&spare<0;
+ if(tight){
+  const clear=Y-minFront-t;
+  if(clear<Math.max(minBed,direct?125+2*t+140+100:95+t+180))throw Error('النزال لا يكفي للمساحات المطلوبة');
+  spare=0;
+ }else if(spare<0)throw Error('النزال لا يكفي للمساحات المطلوبة');
  const take=amount=>{let x=Math.max(0,Math.min(amount,spare));spare-=x;return x};
  const band=minBand+take(direct?[0,10,15,20,5,0][j%6]:paired?0:[0,10,5,15,0,5][j%6]);
  let mh=mid?minMid+take(Math.max(0,Math.min(sideRoom?500:590,direct?375+(j%5)*10:450+(j%5)*15)-minMid)):0;
  let bh=rear?minBed+take(Math.max(0,Math.min(500,425+(j%4)*25)-minBed)):0;
  if(mid)mh+=take(Math.min(sideRoom?500:630,mh+Math.max(0,spare-195))-mh);
  if(rear)bh+=take(Math.min(500-bh,spare-265));
- const B=Y-bh,Q=B-(rear?t:0)-band,F=Q-(mid?mh+2*t:t),M=F+t;
- const recY=clamp(F-Math.max(rl,recW+25,635+(j%5)*25),minRecY,F-Math.max(rl,recW+25));
+ const B=Y-bh,Q=B-(rear?t:0)-band,front=tight?minFront:Q-(mid?mh+2*t:t);
+ // Lengthen the reception up to the back of a full rectangular bedroom.
+ const recEnd=flush?Math.max(front,Y-t-500):lateral&&!sideRoom?Y:front;
+ const F=flush&&direct?recEnd:front,M=F+t;
+ let recY=clamp(front-Math.max(rl,recW+25,635+(j%5)*25),minRecY,front-Math.max(rl,recW+25));
  const sideBath=!entry&&sideRoom&&!paired&&rear;
  const bathDepth=Math.min(mh,205+15*(j%4)),kitEnd=lateral?Y-t-180-10*(j%3):sideBath?F+mh-bathDepth:F;
  const ky=Math.max(garage?500+o:0,moveWC?2*o+150:0,recY+50,kitEnd-Math.min(525,Math.max(sideBath||lateral?490:350,kitW+10*(j%3))));
@@ -62,11 +74,12 @@ function build({c,v,p,add,door,win,limits}){
  if(kitEnd-ky<200||(lateral?Y:F)-centerY<(entry?150:minHall))throw Error('عمق غير كافٍ');
  const guestW=guest?120:0,offset=guest&&!moveWC?guestW+o:0;
  // Keep the family entrance clear from street to hall.
- add('rec','rec',o,recY,recW,(lateral&&!sideRoom?Y:F)-recY);
- add('kit','kit',kx,ky,kitW,kitEnd-ky);
+ if(flush)recY+=Math.min(recEnd-front,Math.min(ky,centerY)-50-recY);
+ add('rec','rec',o,recY,recW,recEnd-recY);
+ add('kit','kit',kx,ky,kitW,(flush&&lateral?Y:kitEnd)-ky);
  const center=entry?'entry':'hall';
  if(entry)add('entry','pass',mx,centerY,midW,F-centerY).name='مدخل العائلة';
- else add('hall','hall',mx,centerY,midW,(lateral?Y:mid?Q-t:F)-centerY);
+ else add('hall','hall',mx,centerY,midW,(flush?kitEnd:lateral?Y:mid?Q-t:F)-centerY);
  add('f1','front',o+offset,0,recW-offset+t,recY-o);
  if(guest&&!moveWC){
   const gh=recY-3*o<150+80?recY-2*o:150,gy=recY-o-gh;
@@ -92,42 +105,76 @@ function build({c,v,p,add,door,win,limits}){
  win('kit',garage?'car':'fr',Math.min(205,Math.round((carW||lane)*.54)));
  door(center,'kit',90,.85);
  const bed=(id,x,y,w,h)=>add(id,'bed',x,y,w,h);
- if(sideRoom)bed(n===1?'b1':'b3',o,M,recW,mh);
+ if(sideRoom)bed(n===1?'b1':'b3',o,recEnd+t,recW,flush?Y-recEnd-t:mh);
  if(paired)bed('b4',kx,M,kitW,mh);
  if(sideBath)add('bath','bath',kx,kitEnd+t,kitW,bathDepth);
  const cw=100,px=o+cw+t,rx=X-cw;
  if(!rear){
   const G=typeof module!=='undefined'&&module.exports?require('./orthogonal'):root.HouseOrthogonal;
-  if(direct){
-   // Keep the stair zone continuous along the rear. The short front leg
-   // runs from the entrance to the bathroom, beside the kitchen court.
-   const hx=sideRoom?mx:o,bw=Math.min(195,kitW-cw-2*t),bx=rx-t-bw;
-   const sh=clamp(Y-M-t-350,155,190);
-   const hall=add('hall','hall',hx,M,X-hx,Y-M);
-   G.set(hall,[{x:hx,y:M,w:bx-t-hx,h:sh+t},
-     {x:hx,y:M+sh+t,w:X-hx,h:Y-M-sh-t}]);
-   add('cR','court',rx,M,cw,sh);
-   add('bath','bath',bx,M,bw,sh);
-   door('entry','hall',100,.9);
-   const main=p.openings.at(-1);main.start=main.hi-main.size-15;
-   win('hall','cR',80);
-  }else{
-   const sy=kitEnd+t;
-   add('cR','court',rx,sy,cw,Y-sy);
-   add('bath','bath',kx,sy,rx-t-kx,Y-sy);
-  }
-  if(sideRoom){
-   // Place the bedroom well at the junction with the hall, on the back
-   // boundary. The former service strip becomes an open dressing recess.
-   const room=p.rooms.find(r=>r.id==='b1'),lx=mx-t-cw;
-   G.add(room,{x:o,y:M+mh,w:lx-o-t,h:band+t});
-   add('cL','court',lx,Q,cw,band);
-   door('hall','b1',85);win('b1','cL',Math.min(105,band-15));
+  if(flush&&direct){
+   // Line up the wet rooms under the family entry. Leave a single short
+   // return for the bedroom door. The clear seating area runs to the stair.
+   const wy=Y-cw,depth=Math.min(205,wy-2*t-(recEnd+t)-125),by=wy-t-depth;
+   if(depth<140)throw Error('لا يتسع شريط الخدمات');
+   const hall=add('hall','hall',kx,M,kitW,Y-M);
+   G.add(hall,{x:mx,y:M,w:kx-mx,h:by-t-M});
+   add('bath','bath',mx,by,midW,depth);
+   add('cL','court',mx,wy,midW,cw);
+   // Swing back into a long enough entry, clear of the bedroom opening.
+   if(F-centerY>=220)door('hall','entry',100,.1);
+   else door('entry','hall',100,.9);
+   door('hall','b1',85,.9);
+   win('b1','cL',80);
+   door('hall','bath',80);
+   win('bath','cL',65);
    door('hall','cL',75);
+   p.openings.at(-1).courtGlazed183=true;
+   p.notes.push('غرفة النوم مستطيلة. المنور بجوار الصحيات وبابه المزجّج من الهول. للصحيات باب واحد وشباك على المنور.');
+  }else if(flush){
+   // In a wide frontage the central hall can be rectangular. Keep both
+   // wells beside the bathroom, outside the hall and the bedroom.
+   const sy=kitEnd+t,ww=Math.min(cw,Math.floor((midW-2*t-140)/2));
+   if(ww<80)throw Error('عرض غير كافٍ للمنورين');
+   add('cL','court',mx,sy,ww,Y-sy);
+   add('bath','bath',mx+ww+t,sy,midW-2*(ww+t),Y-sy);
+   add('cR','court',mx+midW-ww,sy,ww,Y-sy);
+   door('hall','b1',85);win('b1','cL',105);
+   door('hall','bath',80);
+   door('hall','cL',Math.min(75,ww-10));
+   door('kit','cR',75);win('bath','cR',65);
+   p.notes.push('الهول وغرفة النوم مستطيلان. المنوران بجانبي الصحيات وبابها الوحيد من الهول.');
+  }else{
+   if(direct){
+    // Keep the stair zone continuous along the rear. The short front leg
+    // runs from the entrance to the bathroom, beside the kitchen court.
+    const hx=sideRoom?mx:o,bw=Math.min(195,kitW-cw-2*t),bx=rx-t-bw;
+    const sh=clamp(Y-M-t-350,155,190);
+    const hall=add('hall','hall',hx,M,X-hx,Y-M);
+    G.set(hall,[{x:hx,y:M,w:bx-t-hx,h:sh+t},
+      {x:hx,y:M+sh+t,w:X-hx,h:Y-M-sh-t}]);
+    add('cR','court',rx,M,cw,sh);
+    add('bath','bath',bx,M,bw,sh);
+    door('entry','hall',100,.9);
+    const main=p.openings.at(-1);main.start=main.hi-main.size-15;
+    win('hall','cR',80);
+   }else{
+    const sy=kitEnd+t;
+    add('cR','court',rx,sy,cw,Y-sy);
+    add('bath','bath',kx,sy,rx-t-kx,Y-sy);
+   }
+   if(sideRoom){
+    // Only when the direct arrangements have failed, including stair fit.
+    add('cL','court',o,Q,cw,band);
+    add('p','pass',px,Q,mx-t-px,band);
+    door('hall','p',85);door('p','cL',75);
+    door('hall','b1',85);win('b1','cL',80);
+    p.distribution184=true;
+    p.notes.push('ممر قصير للوصول إلى المنور مع بقاء غرفة النوم مستطيلة.');
+   }
+   door('hall','bath',80);
+   door('kit','cR',75);win('bath','cR',65);
+   p.notes.push('الصحيات بباب واحد من الهول وشباك على منور المطبخ. الوصول إلى المنور من المطبخ.');
   }
-  door('hall','bath',80);
-  door('kit','cR',75);win('bath','cR',65);
-  p.notes.push('الصحيات بباب واحد من الهول وشباك على منور المطبخ. الوصول إلى المنور من المطبخ.');
  }else{
   if(entry){
    const hx=sideRoom?mx:o;
@@ -188,10 +235,10 @@ function reflect(p){
   }
   return p
 }
-function pool(c,make,validate){
+function pool(c,make,validate,distribution184=false){
  const seen=new Set(),plans=[];
  for(let j=0;j<18;j++)for(const mirror of [false,true]){
-  const v={id:'street-'+mode(c.width)+'-'+j+'-'+Number(mirror),index:j,mirror,street182:true};
+  const v={id:'street-'+mode(c.width)+'-'+j+'-'+Number(mirror)+(distribution184?'-pass':''),index:j,mirror,street182:true,distribution184};
   try{
    const p=make({...c},v),key=p.rooms.map(r=>[r.x,r.y,r.w,r.h].join(',')).join('/');
    if(seen.has(key))continue;
@@ -199,6 +246,7 @@ function pool(c,make,validate){
    if(p.validation.ok)plans.push(p);
   }catch(e){if(e.name!=='Error')throw e}
  }
+ if(!plans.length&&c.beds===1&&!distribution184)return pool(c,make,validate,true);
  return {plans:c._pool?plans:plans.slice(0,5),errors:plans.length?[]:['لم يتّسع النزال وعدد الغرف لهذا التوزيع الأمامي. راجع متطلبات الأرضي أو اختر أحد البدائل المقترحة.']}
 }
 const api={mode,description,build,matches,pool,reflect};
