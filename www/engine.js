@@ -272,6 +272,7 @@ function generateBase(raw){let n=+(raw.floors??1);if(n===1){let r=generateSingle
  const first=result.plans[0];
  if(!plans.length&&first?.frontage182&&first.config.beds===1&&!first.distribution184)
   attach(frontRules.pool({...first.config,_pool:true},make,validate,true).plans);
+ if(!first&&!plans.length&&result.errors.length)return {plans,errors:result.errors};
  return {plans,errors:plans.length?[]:[...result.errors,'لم يجد المحرك درجاً من النوع المحدد في الهول مع مسار وصول وطابق علوي متصل؛ جرّب نوعاً آخر أو الوضع التلقائي أو تقليل عدد الغرف.']};}
 function alternatives(plans,side){
  if(!plans.length||plans[0].small185)return plans;

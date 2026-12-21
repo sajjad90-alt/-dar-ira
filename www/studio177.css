@@ -41,3 +41,12 @@
 #program186 button,#corridor186{min-width:0;padding:7px 5px;font-size:13px;min-height:42px;font-weight:600}
 #program186 button.active{background:#066f63;color:white;border-color:#066f63}
 #corridor186:not([hidden]){width:100%;color:#0a6159;background:#f4faf8;border-color:#92bbb3;margin-bottom:8px}
+#advisor[hidden],#reason177[hidden]{display:none!important}
+#advisor:not([hidden]){display:grid;gap:9px;margin:12px 0}
+#advisor button{white-space:normal;line-height:1.6;height:auto}
+#compare177{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px;gap:10px}
+#compare177>div{min-width:0}
+#compare177 .choice187{display:grid;gap:6px;padding:3px;margin-top:6px;white-space:normal;background:white;height:auto;overflow:hidden}
+.choice187 svg{pointer-events:none}
+.choice187 span{border-radius:9px;color:white;padding:10px 2px;background:#066f63;line-height:1.5}
+@media(max-width:370px){#compare177{grid-template-columns:1fr}}

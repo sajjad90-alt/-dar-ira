@@ -28,7 +28,7 @@ window.rank177=c=>{
  let ranked=K.rank(candidates,brief());
  return {...first,plans:HouseEngine.variants.pick(ranked.map(row=>row.p)).map(p=>({...p,selection177:{tried:candidates.length,unique:ranked.length}}))}
 };
-$('resultSubtitle').insertAdjacentHTML('afterend','<div class="bench177" id="reason177"></div>');
+$('resultSubtitle').parentElement.parentElement.insertAdjacentHTML('afterend','<div class="bench177" id="reason177"></div>');
 let rates={},city='ذي قار',brick=400,redo=[],prev=null,travel=false,dispose=()=>{},lastKey='',savedAt=0;
 const pref=()=>Object.fromEntries([...$('iraqOptions').querySelectorAll('input,select')].filter(t=>t.id).map(t=>[t.id,t.type==='checkbox'?t.checked:t.value]));
 const snap=()=>({format:'dar177',state,facade:modern173.snapshot(),rates,city,brick,prefs:pref()});
@@ -78,13 +78,33 @@ async function library(){
  }
 }
 function compare(){
+ const parent=$('reason177');
+ parent.hidden=!current();parent.replaceChildren();
+ if(!current())return;
  const opt=state.plans.map((p,i)=>'<option value="'+i+'">بديل '+(i+1)+' • '+K.score(p,brief()).total+'/100</option>').join('');
- $('reason177').innerHTML='<details><summary>تقييم البديل وأسباب اختياره · '+K.score(current(),brief()).total+'/100</summary><div id="criteria177"></div><div class="grid177"><select id="left177">'+opt+'</select><select id="right177">'+opt+'</select></div><div id="compare177"></div></details>';
+ parent.innerHTML='<details><summary>تقييم البديل '+(state.index+1)+' ومقارنة المخططات · '+K.score(current(),brief()).total+'/100</summary><div id="criteria177"></div><div id="compare177"></div></details>';
  const r=K.score(current(),brief()),s=current().selection177;
  $('criteria177').textContent=(s?'دُرس '+s.tried+' احتمالاً، منها '+s.unique+' مختلفاً. ':'')+K.names.map((v,i)=>v+' '+r.values[i]).join(' · ')+' — '+r.notes.join('، ')+' تقدير للمقارنة وفق هندسة الفراغات والفتحات.';
- $('left177').value=state.index;$('right177').value=(state.index+1)%state.plans.length;
- const update=()=>$('compare177').innerHTML=['left177','right177'].map(k=>svg(state.plans[+$(k).value],false)).join('');
- $('left177').onchange=$('right177').onchange=update;update()
+ const plans=state.plans;
+ for(const [i,id] of ['left177','right177'].slice(0,plans.length).entries()){
+  const card=document.createElement('div'),sel=document.createElement('select'),open=document.createElement('button');
+  sel.id=id;sel.setAttribute('aria-label',i?'المخطط الثاني':'المخطط الأول');sel.innerHTML=opt;
+  sel.value=String((state.index+i)%plans.length);
+  open.type='button';open.className='choice187';
+  const update=()=>{
+   const index=+sel.value;
+   open.innerHTML=svg(plans[index],false)+'<span>اعتماد وفتح البديل '+(index+1)+'</span>';
+   open.setAttribute('aria-label','اعتماد وفتح البديل '+(index+1));
+  };
+  sel.onchange=update;
+  open.onclick=()=>{
+   if(state.plans!==plans)return;
+   const index=+sel.value;
+   state={...state,index,config:plans[index].config};
+   fill(state.config);focusPlan187();
+  };
+  card.append(sel,open);$('compare177').append(card);update();
+ }
 }
 function cost(m){
  panel.innerHTML='<h2>حصر أولي • دينار عراقي</h2><p>أدخل أسعارك المحلية. حساب الطابوق من حجم الجدران في المجسم دون طرح الهيكل، والبلاطات من المساحات الصافية فقط. مساقط قطع الواجهة قد تتراكب مع الجدار. لا تجمع البندين لنفس الكسوة. لا تشمل الكلفة الأساسات والحديد والخدمات.</p><div class="grid177"><label>المحافظة<input id="city177"></label>'+fields('brick177','عدد الطابوق في المتر المكعب',brick,1,2000)+'</div><div id="items177"></div><div id="sum177"></div>'+btn('xls177','حفظ Excel');
@@ -201,7 +221,7 @@ window.addEventListener('dar-plan-changed',()=>{
  if(current()){
   if(!travel&&prev!==state&&prev&&prev.plans!==state.plans)redo=[];
   prev=state;$('redo177').disabled=!redo.length;compare();auto()
- }
+ }else compare();
 });
 window.work177=async id=>{
  dispose();dispose=()=>{};panel.hidden=!id.endsWith('177');panel.replaceChildren();
