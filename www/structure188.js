@@ -3,14 +3,14 @@
 (function(root){
 'use strict';
 const node=typeof module!=='undefined'&&module.exports,G=node?require('./orthogonal'):root.HouseOrthogonal;
-const defaults={soil:0,unit:1,fc:25,fy:420,rc:25,brick:18,finish:.6,live:2,roof:2,people:0,mass:80,extra:0,slab:0,bar:0,bh:0,cover:25,bc:40,fcov:75,surcharge:10,parapet:1,fh:300,span:0,envelope:0};
+const defaults={soil:0,unit:1,fc:25,fy:420,rc:25,brick:18,finish:.6,live:2,roof:2,people:0,mass:80,extra:0,slab:0,bar:0,bh:0,cover:25,bc:40,fcov:75,surcharge:10,parapet:1,fh:300,slabAuto:0,span:0,envelope:0};
 const materials=[['بلاط سيراميك',22,12],['مونة تثبيت',21,30],['رمل تسوية',18,50],['لياسة السقف',20,15],['عزل مائي',12,4],['عزل حراري',.35,50],['خرسانة ميول',22,60],['مرمر',27,20],['بورسلان',23,12],['طبقة إضافية',20,0]];
 const layers=()=>materials.map(([name,density,mm],i)=>({name,density,floor:i<4?mm:0,roof:[3,4,5,6].includes(i)?mm:0}));
 const area=d=>Math.PI*d*d/4,up=(v,s)=>Math.ceil(v/s)*s,down=(v,s)=>Math.floor(v/s)*s;
 const strength=(D,L)=>Math.max(1.4*D,1.2*D+1.6*L);
 function check(c,layers){
  for(const k of Object.keys(defaults))if(!Number.isFinite(c[k])||c[k]<0)throw Error('أكمل الحقول بقيم موجبة أو صفر.');
- if(![300,400].includes(c.fh)||![1,9.80665,98.0665].includes(c.unit)||![0,12,16].includes(c.bar)||![0,180,200].includes(c.slab)||![0,300,400].includes(c.bh))throw Error('راجع اختيارات القطاع.');
+ if(![0,1].includes(c.slabAuto)||![300,400].includes(c.fh)||![1,9.80665,98.0665].includes(c.unit)||![0,12,16].includes(c.bar)||![0,180,200].includes(c.slab)||![0,300,400].includes(c.bh))throw Error('راجع اختيارات القطاع.');
  if(c.fc<20||c.fc>40||c.fy!==420||c.rc<22||c.rc>26||c.brick<5||c.brick>30||c.cover<20||c.bc<35||c.fcov<75||c.live<=0||c.roof<=0||c.mass<30||!Number.isInteger(c.people))throw Error('حدود النموذج خرسانة ٢٠–٤٠ MPa، حديد ٤٢٠، وزن الخرسانة ٢٢–٢٦ والمباني ٥–٣٠. راجع الأغطية والأحمال وعدد الأشخاص.');
  for(const l of layers)if(![l.floor,l.roof,l.density].every(x=>Number.isFinite(x)&&x>=0)||l.density<=0||l.density>40||l.floor>1000||l.roof>1000)throw Error('راجع سماكات الطبقات وأوزانها الحجمية.');
 }
@@ -35,17 +35,36 @@ function flex(c,b,h,d,M,V,bar,beam=false,fixed=null){
  if(steel<req||.003*(beta*d/a-1)<.005||phiM<M||(!beam&&V>.75*Vc))return null;
  return {bar,count,pitch,d,req,steel,phiM,phiV:.75*Vc,M,V};
 }
+// Try tighter reinforcement at the same thickness before changing self-weight.
+// The span/depth screen and concrete shear check are independent of the pitch.
+function slabSteel(c,h,L,U,bar){
+ const d=h-c.cover-bar/2,l=L+Math.min(.25,d/1000);
+ if(d<=0)return {bar,error:'غطاء غير ملائم للسمك'};
+ const M=U*l*l/8,V=U*l/2,phiV=.75*.17*Math.sqrt(c.fc)*d;
+ if(V>phiV)return {bar,error:'القص يتجاوز مقاومة الخرسانة',V,phiV};
+ for(let pitch=Math.min(300,3*h);pitch>=75;pitch-=5){
+  const main=flex(c,1000,h,d,M,V,bar,false,{count:0,pitch});
+  if(main)return {bar,main};
+ }
+ return {bar,error:'لم يتحقق الانحناء والمطيلية ضمن التباعد المتاح حتى ٧٥ مم'};
+}
 function slab(c,ls,r,roof){
- const L=Math.min(r.w,r.h)/100,space=G.area(r)/1e4;
+ const L=Math.min(r.w,r.h)/100,space=G.area(r)/1e4,minimum=L*1000/20;
  let trial;
+ const steps=[];
  for(const h of c.slab?[c.slab]:[180,200,220,240,260,280,300,320,350,400]){
   const q=loads(ls,c,roof,space,h);
-  trial={...q,h,span:L,space,irregular:G.area(r)!==r.w*r.h};
-  for(const bar of c.bar?[c.bar]:[12,16]){
-   const d=h-c.cover-bar/2,l=L+Math.min(.25,d/1000);
-   const main=flex(c,1000,h,d,q.U*l*l/8,q.U*l/2,bar);
+  trial={...q,h,span:L,space,irregular:G.area(r)!==r.w*r.h,steps,minimum};
+  if(h<minimum){
+   trial.reason='شرط البحر L/20 يحتاج '+Number((minimum/10).toFixed(2))+' سم على الأقل في الفحص المبسّط';
+   steps.push({h,error:trial.reason});continue;
+  }
+  for(const bar of c.bar&&!c.slabAuto?[c.bar]:[12,16]){
+   const check=slabSteel(c,h,L,q.U,bar);
+   steps.push({h,...check});
    const secondary=down(Math.min(300,area(bar)/(.0018*h)),10);
-   if(main&&secondary>=75&&h>=L*1000/20)return {...trial,main,secondary};
+   if(check.main&&secondary>=75)return {...trial,main:check.main,secondary};
+   trial.reason=check.error||'تباعد حديد التوزيع غير كافٍ';
   }
  }
  return trial;
@@ -104,14 +123,13 @@ function contact(P,B,offset,uniform){
 function uniform(c,items,kind){
  const beamMode=kind==='beam',slabMode=kind==='slab';
  const trials=[];
- for(const bar of c.bar?[c.bar]:[12,16]){
+ for(const bar of c.bar&&!(slabMode&&c.slabAuto)?[c.bar]:[12,16]){
   const set=[];
   for(const obj of items){
    let s;
    if(beamMode)s=beam({...c,bar},obj.b,obj.beam.h,obj.clear,obj.D,obj.L);
    else if(slabMode){
-    const d=obj.h-c.cover-bar/2,l=obj.span+Math.min(.25,d/1000);
-    s=flex(c,1000,obj.h,d,obj.U*l*l/8,obj.U*l/2,bar);
+    s=slabSteel(c,obj.h,obj.span,obj.U,bar).main;
    }else s=flex(c,1000,obj.h,obj.h-c.fcov-bar/2,obj.M,obj.V,bar);
    if(s)set.push({obj,s});
   }
@@ -179,7 +197,7 @@ function calculate(plan,settings={},ls=layers()){
   for(let j=1;j<cuts.length;j++){
    const lo=cuts[j-1],hi=cuts[j],all=faces.filter(f=>f.lo<=lo&&f.hi>=hi);
    if(!all.length)continue;
-   const rows=[];let D=0,L=0,gap=false,transfer=false;
+   const rows=[],failed=new Set();let D=0,L=0,gap=false,transfer=false;
    for(let i=n-1;i>=0;i--){
     const side=all.filter(f=>f.i===i);
     if(!side.length){if(rows.length)gap=true;continue}
@@ -193,12 +211,13 @@ function calculate(plan,settings={},ls=layers()){
     const slabL=side.reduce((s,f)=>s+f.width*f.panel.L,0);
     const openings=floors[i].openings.filter(z=>z.axis===(axis==='x'?'v':'h')&&Math.abs(z.at+z.gap/2-at)<1&&z.start<hi&&z.start+z.size>lo);
     const clear=Math.max(c.span,...openings.map(z=>z.size/100));
-    if(gap||side.some(f=>!f.panel.main))transfer=true;
+    for(const f of side)if(!f.panel.main)failed.add(f.panel);
+    if(gap||failed.size)transfer=true;
     D+=wall+ring+parapet+slabD;L+=slabL;
     rows.push({i,b,wall,ring,parapet,slabD,slabL,D,L,clear,beam:transfer?null:beam(c,b,bh,clear,D,L),rooms:side.map(f=>f.panel.r.name),openings});
    }
    if(gap)issues.add('توجد محاور علوية لا تستمر إلى الأساس. يلزم تحديد مسار نقل الحمل.');
-   walls.push({axis,at,lo,hi,rows,D,L,gap,transfer,foot:gap||transfer?null:footing(c,rows.at(-1).b,D,L)});
+   walls.push({axis,at,lo,hi,rows,D,L,gap,transfer,failed:[...failed],foot:gap||transfer?null:footing(c,rows.at(-1).b,D,L)});
   }
  }
  // Continuous strip per axis, governed by the maximum local line load.
@@ -208,6 +227,7 @@ function calculate(plan,settings={},ls=layers()){
   const worst=run.reduce((a,b)=>a.D+a.L>=b.D+b.L?a:b);
   if(worst!==w)w.control=worst.lo;
   const U=Math.max(...run.map(v=>strength(v.D,v.L)));
+  w.blockers=[...new Set(run.flatMap(v=>v.failed))];
   w.foot=run.some(v=>v.transfer)?null:footing(c,w.rows.at(-1).b,worst.D,worst.L,U);
   if(w.foot){
    const limit=10*(w.axis==='x'?plan.config.width:plan.config.length);
@@ -236,6 +256,6 @@ function calculate(plan,settings={},ls=layers()){
  };
  return {common,panels,walls:walls.sort((a,b)=>b.D+b.L-a.D-a.L),issues:[...issues],bh,n,c};
 }
-const api={locate,contact,calculate,defaults,layers,flex,beam,footing,loads,strength};
+const api={slabSteel,slab,locate,contact,calculate,defaults,layers,flex,beam,footing,loads,strength};
 if(node)module.exports=api;else root.Structure188=api;
 })(globalThis);
