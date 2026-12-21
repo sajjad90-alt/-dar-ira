@@ -4,6 +4,33 @@ const S=root.Structure188,esc=x=>String(x).replace(/[&<>"']/g,a=>'&#'+a.charCode
 const options=(k,title,list,v)=>'<label>'+title+'<select id="'+id(k)+'">'+list.map(([a,b])=>'<option value="'+a+'" '+(a===v?'selected':'')+'>'+esc(b)+'</option>').join('')+'</select></label>';
 const field=(k,title,v)=>'<label>'+esc(title)+'<input type="number" min="0" step="any" inputmode="decimal" dir="ltr" id="'+id(k)+'" value="'+(Number.isFinite(v)?v:'')+'"></label>';
 const note=t=>'<p class="warn177">'+t+'</p>',card=(title,body)=>'<section class="card177"><h3>'+title+'</h3>'+body+'</section>';
+function footingStatus(w,a){
+ if(w.gap)return 'الجدار العلوي منقطع. يلزم تحديد الجسر الناقل قبل حساب الأساس.';
+ if(!a.c.soil)return 'أدخل تحمّل التربة المسموح من التقرير، وحدّد وحدته ثم اضغط «احسب وحدّث النتائج».';
+ if(w.noRoom)return 'عرض الشريط المطلوب يتجاوز حدود الأرض.';
+ if(!w.foot){
+  if(a.walls.some(v=>v.at===w.at&&v.axis===w.axis&&!v.gap&&v.transfer))
+   return 'بلاطة على هذا المحور لم تجتز الفحص. راجع سمك السقف والبحر قبل تحديد الأساس.';
+  return 'لم يجد الفحص مقطعاً ضمن حدود البحث. راجع قيمة تحمّل التربة ووحدتها والأحمال.';
+ }
+ if(w.edge||w.overlap)return 'أبعاد تجريبية فقط • '+[w.edge?'أساس لا مركزي':'',w.overlap?'تداخل مع أساس موازٍ':'',w.pressure?.max>w.foot.qa?'ضغط يتجاوز المسموح':'',w.pressure&&!w.pressure.full?'تلامس جزئي':''].filter(Boolean).join(' • ');
+ return '';
+}
+function summary189(w,a){
+ const q=w.foot,reason=footingStatus(w,a);
+ let body='<div class="grid177">'+[['عرض الأساس',q?.B],['ارتفاع الأساس (السُمك)',q?.h]].map(([label,v])=>'<div>'+label+'<br><strong style="font-size:1.35em;color:#075f55">'+(v?v/10+' سم':'غير محسوب')+'</strong></div>').join('')+'</div>';
+ if(reason)body+=note(reason);
+ if(!a.c.soil)body+='<button type="button" id="soilJump189">إدخال تحمّل التربة</button>';
+ if(q){
+  const scale=Math.min(205/q.B,92/q.h),W=q.B*scale,H=q.h*scale,x=135-W/2,y=48+H;
+  body+='<svg viewBox="0 0 310 '+(y+51)+'" aria-label="مقطع الأساس والجدار بالسنتيمتر" style="width:100%;display:block">'+
+   '<rect x="'+(x+w.location.left*scale)+'" width="'+w.rows.at(-1).b*scale+'" y="6" height="42" fill="#495e67"/>'+
+   '<rect x="'+x+'" y="48" width="'+W+'" height="'+H+'" fill="#c2e6dc" stroke="#17665d"/>'+
+   '<path d="M'+x+' '+(y+9)+'v12m0 -6h'+W+'m0 -6v12 M'+(x+W+6)+' 48h12m-6 0v'+H+'m-6 0h12" stroke="#814016" fill="none"/>'+
+   '<g font-size="15" text-anchor="middle" fill="#814016"><text x="135" y="'+(y+39)+'">'+q.B/10+' سم</text><text x="'+(x+W+44)+'" y="'+(53+H/2)+'">'+q.h/10+' سم</text></g></svg>';
+ }
+ return '<div id="foot189">'+card('أبعاد الأساس الشريطي • أولية',body)+'</div>';
+}
 function draw(plan,w){
  const {width:W,length:H}=plan.config;
  const rects=plan.rooms.flatMap(r=>HouseOrthogonal.tiles(r).map(t=>'<rect x="'+t.x+'" y="'+t.y+'" width="'+t.w+'" height="'+t.h+'" fill="'+(['front','garage','access','court'].includes(r.kind)?'#dfeada':'#fdf7ed')+'"/>')).join('');
@@ -54,7 +81,7 @@ function report(w,a){
  const title='الأساس الشريطي • لكل متر طولي';
  if(!a.c.soil)html+=note('أدخل ضغط التحمل الإجمالي المسموح من تقرير التربة لحساب الأساس.');
  else if(w.noRoom)html+=note('العرض المحسوب لا يتسع داخل حدود الأرض. أُوقف عرض القطاع.');
- else if(!q)html+=note('تعذّر الفحص ضمن حدود البحث. راجع ضغط التربة والأحمال والبحور.');
+ else if(!q)html+=note(footingStatus(w,a));
  else{
   let msg='<p>أكبر حمل على المحور '+num(w.max)+' كيلونيوتن/م</p><strong>العرض × السمك النظري '+q.B/10+' × '+q.h/10+' سم</strong><p>متوسط الضغط الاسمي '+num(q.q)+' من '+num(q.qa)+' kPa مع وزن الأساس والردم.</p>';
   if(w.edge)msg+=edgeInfo(w);
@@ -97,15 +124,21 @@ root.showStructure188=function(panel,plan,state){
  const box=document.getElementById('results188'),get=k=>{const el=document.getElementById(id(k));return el.value===''&&k!=='soil'?NaN:Number(el.value)};
  function run(){
   try{
+   const key=w=>[w.axis,w.at,w.lo,w.hi].join('/');
    const c={...S.defaults};for(const k in c)if(k!=='fy')c[k]=get(k);
    ls.forEach((l,i)=>{for(const k of ['floor','roof','density'])l[k]=get(k+i)});
    const a=S.calculate(plan,c,ls);
    if(!a.walls.length)throw Error('لا توجد محاور قابلة للفحص.');
    state.structure188={settings:c,layers:ls.map(l=>({...l}))};
    box.innerHTML=[...a.issues].map(note).join('')+
-    '<h3>الأساس والرباط</h3>'+options('wall','المحاور حسب الحمل • الأعلى أولاً',a.walls.map((w,i)=>[i,'ج'+(i+1)+(w.edge?' • طرفي':'')+' • '+num(w.D+w.L,1)+' kN/m • '+w.rows.at(-1).rooms.join(' / ')]),0)+
+    '<h3>الأساس والرباط</h3>'+options('wall','المحاور حسب الحمل • الأعلى أولاً',a.walls.map((w,i)=>[i,'ج'+(i+1)+(w.edge?' • طرفي':'')+' • '+num(w.D+w.L,1)+' kN/m • '+(w.foot?(w.edge||w.overlap?'تجريبي ':'')+w.foot.B/10+' × '+w.foot.h/10+' سم • ':'')+w.rows.at(-1).rooms.join(' / ')]),0)+
     '<div id="wall188"></div><h3>بلاطات السقف</h3>'+options('room','اختر الطابق والفضاء',a.panels.map((z,i)=>[i,floor(z.i)+' • '+z.r.name]),0)+'<div class="card177" id="room188"></div>';
-   const wall=()=>{const w=a.walls[get('wall')];document.getElementById('wall188').innerHTML='<p>محور '+(w.axis==='x'?'رأسي من اليسار':'أفقي من الشارع')+' '+num(w.at/100)+' م • من '+num(w.lo/100)+' إلى '+num(w.hi/100)+' م</p>'+draw(plan,w)+'<small>البرتقالي محور الجدار والأخضر عرض الشريط داخل الأرض.</small>'+report(w,a)};
+   const selector=document.getElementById(id('wall'));
+   selector.selectedIndex=Math.max(0,a.walls.findIndex(w=>key(w)===box.dataset.axis));
+   const wall=()=>{const w=a.walls[get('wall')];box.dataset.axis=key(w);document.getElementById('wall188').innerHTML=summary189(w,a)+'<p>محور '+(w.axis==='x'?'رأسي من اليسار':'أفقي من الشارع')+' '+num(w.at/100)+' م • من '+num(w.lo/100)+' إلى '+num(w.hi/100)+' م</p>'+draw(plan,w)+'<small>البرتقالي محور الجدار'+(w.foot?' والأخضر عرض الشريط داخل الأرض.':'.')+'</small>'+report(w,a);
+    const jump=document.getElementById('soilJump189');
+    if(jump)jump.onclick=()=>{const soil=document.getElementById(id('soil'));soil.focus();soil.scrollIntoView({block:'center'})};
+   };
    const room=()=>document.getElementById('room188').innerHTML=slabInfo(a.panels[get('room')],c);
    document.getElementById(id('wall')).onchange=wall;document.getElementById(id('room')).onchange=room;wall();room();
   }catch(e){box.textContent=e.message}
