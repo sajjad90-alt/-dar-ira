@@ -1,0 +1,185 @@
+/* Gravity screening for wall-supported buildings. Plan coordinates cm, loads kN,
+   member calculations mm and MPa. Not a frame, plate or soil interaction solver. */
+(function(root){
+'use strict';
+const node=typeof module!=='undefined'&&module.exports,G=node?require('./orthogonal'):root.HouseOrthogonal;
+const defaults={soil:0,unit:1,fc:25,fy:420,rc:25,brick:18,finish:.6,live:2,roof:2,people:0,mass:80,extra:0,slab:0,bar:0,bh:0,cover:25,bc:40,fcov:75,surcharge:10,parapet:1,span:0,envelope:0};
+const materials=[['بلاط سيراميك',22,12],['مونة تثبيت',21,30],['رمل تسوية',18,50],['لياسة السقف',20,15],['عزل مائي',12,4],['عزل حراري',.35,50],['خرسانة ميول',22,60],['مرمر',27,20],['بورسلان',23,12],['طبقة إضافية',20,0]];
+const layers=()=>materials.map(([name,density,mm],i)=>({name,density,floor:i<4?mm:0,roof:[3,4,5,6].includes(i)?mm:0}));
+const area=d=>Math.PI*d*d/4,up=(v,s)=>Math.ceil(v/s)*s,down=(v,s)=>Math.floor(v/s)*s;
+const strength=(D,L)=>Math.max(1.4*D,1.2*D+1.6*L);
+function check(c,layers){
+ for(const k of Object.keys(defaults))if(!Number.isFinite(c[k])||c[k]<0)throw Error('أكمل الحقول بقيم موجبة أو صفر.');
+ if(![1,9.80665,98.0665].includes(c.unit)||![0,12,16].includes(c.bar)||![0,180,200].includes(c.slab)||![0,300,400].includes(c.bh))throw Error('راجع اختيارات القطاع.');
+ if(c.fc<20||c.fc>40||c.fy!==420||c.rc<22||c.rc>26||c.brick<5||c.brick>30||c.cover<20||c.bc<35||c.fcov<75||c.live<=0||c.roof<=0||c.mass<30||!Number.isInteger(c.people))throw Error('حدود النموذج خرسانة ٢٠–٤٠ MPa، حديد ٤٢٠، وزن الخرسانة ٢٢–٢٦ والمباني ٥–٣٠. راجع الأغطية والأحمال وعدد الأشخاص.');
+ for(const l of layers)if(![l.floor,l.roof,l.density].every(x=>Number.isFinite(x)&&x>=0)||l.density<=0||l.density>40||l.floor>1000||l.roof>1000)throw Error('راجع سماكات الطبقات وأوزانها الحجمية.');
+}
+function loads(ls,c,roof,space,h){
+ const finish=ls.reduce((s,v)=>s+v.density*(roof?v.roof:v.floor)/1000,0);
+ const audience=roof?c.people*c.mass*.00980665/space:0;
+ const D=h*c.rc/1000+finish+c.extra,L=Math.max(roof?c.roof:c.live,audience);
+ return {D,L,finish,audience,U:strength(D,L)};
+}
+function flex(c,b,h,d,M,V,bar,beam=false){
+ if(d<=0||b<=0)return null;
+ const As=area(bar),min=beam?Math.max(.25*Math.sqrt(c.fc),1.4)*b*d/c.fy:.0018*b*h;
+ const disc=d*d-2*M*1e6/(.9*.85*c.fc*b);
+ if(disc<0)return null;
+ const req=Math.max(min,(d-Math.sqrt(disc))*.85*c.fc*b/c.fy);
+ const count=beam?Math.max(2,Math.ceil(req/As)):0;
+ const pitch=beam?0:down(Math.min(As*1000/req,3*h,300),10);
+ if(beam?(b-2*(c.bc+10)-count*bar)/(count-1)<Math.max(27,bar):pitch<75)return null;
+ const steel=beam?count*As:1000*As/pitch;
+ const a=steel*c.fy/(.85*c.fc*b),beta=Math.max(.65,.85-.05*Math.max(0,c.fc-28)/7);
+ const phiM=.9*steel*c.fy*(d-a/2)/1e6,Vc=.17*Math.sqrt(c.fc)*b*d/1000;
+ if(.003*(beta*d/a-1)<.005||phiM<M||(!beam&&V>.75*Vc))return null;
+ return {bar,count,pitch,d,req,steel,phiM,phiV:.75*Vc,M,V};
+}
+function slab(c,ls,r,roof){
+ const L=Math.min(r.w,r.h)/100,space=G.area(r)/1e4;
+ let trial;
+ for(const h of c.slab?[c.slab]:[180,200,220,240,260,280,300,320,350,400]){
+  const q=loads(ls,c,roof,space,h);
+  trial={...q,h,span:L,space,irregular:G.area(r)!==r.w*r.h};
+  for(const bar of c.bar?[c.bar]:[12,16]){
+   const d=h-c.cover-bar/2,l=L+Math.min(.25,d/1000);
+   const main=flex(c,1000,h,d,q.U*l*l/8,q.U*l/2,bar);
+   const secondary=down(Math.min(300,area(bar)/(.0018*h)),10);
+   if(main&&secondary>=75&&h>=L*1000/20)return {...trial,main,secondary};
+  }
+ }
+ return trial;
+}
+function beam(c,b,h,clear,D,L){
+ for(const bar of c.bar?[c.bar]:[12,16]){
+  const d=h-c.bc-10-bar/2,span=clear?clear+Math.min(.25,d/1000):0;
+  const U=strength(D,L),s=flex(c,b,h,d,U*span**2/8,U*span/2,bar,true);
+  if(!s||span*1000>16*h)continue;
+  const need=Math.max(0,s.V/.75-s.phiV/.75);
+  if(need>.66*Math.sqrt(c.fc)*b*d/1000)continue;
+  const av=2*area(10),limit=Math.min(300,d/(need>.33*Math.sqrt(c.fc)*b*d/1000?4:2),
+   av*c.fy/(Math.max(.062*Math.sqrt(c.fc),.35)*b),need?av*c.fy*d/(need*1000):Infinity);
+  const pitch=down(limit,10),edge=Math.min(100,pitch);
+  if(pitch<70||b-2*c.bc<80)continue;
+  return {...s,b,h,span,pitch,edge,zone:Math.min(2*d,clear*500),sw:b-2*c.bc,sh:h-2*c.bc};
+ }
+ return null;
+}
+function footing(c,b,D,L,U=strength(D,L)){
+ const qa=c.soil*c.unit;
+ if(!qa)return null;
+ for(let h=300;h<=1000;h+=25){
+  const left=qa-c.surcharge-c.rc*h/1000;
+  if(left<=0)break;
+  const B=up(Math.max(b+200,1000*(D+L)/left),50);
+  if(B>4000)continue;
+  const q=(D+L)*1000/B+c.surcharge+c.rc*h/1000;
+  const arm=(B-b)/2000,u=U*1000/B;
+  for(const bar of c.bar?[c.bar]:[12,16]){
+   const d=h-c.fcov-bar/2;
+   const s=flex(c,1000,h,d,u*arm**2/2,u*Math.max(0,arm-d/1000),bar);
+   if(!s||B/1000<1e-6||q>qa)continue;
+   const n=Math.max(2,Math.ceil(.0018*B*h/area(bar)),1+Math.ceil((B-2*c.fcov-bar)/300));
+   const spacing=(B-2*c.fcov-bar)/(n-1);
+   if(spacing>=75)return {...s,B,h,q,qa,n,spacing,cut:B-2*c.fcov};
+  }
+ }
+ return null;
+}
+// Geometry in millimetres. Positive offset means concrete extends toward
+// increasing plan coordinates. Soil is modelled in compression only.
+function locate(axis,limit,b,B){
+ if(B>limit||axis<b/2||axis>limit-b/2)return null;
+ const from=Math.max(0,Math.min(axis-B/2,limit-B)),to=from+B;
+ return {from,to,offset:from+B/2-axis,left:axis-b/2-from,right:to-axis-b/2};
+}
+function contact(P,B,offset,uniform){
+ const width=B/1000,N=P+uniform*width,M=Math.abs(offset)*P/1000;
+ const e=M/N,mean=N/width,full=e<=width/6;
+ const active=full?width:3*(width/2-e);
+ return {N,M,e,full,active,min:full?Math.max(0,mean*(1-6*e/width)):0,
+  max:full?mean*(1+6*e/width):2*N/active};
+}
+function calculate(plan,settings={},ls=layers()){
+ const c={...defaults,...settings};check(c,ls);
+ const floors=[plan,...plan.levels||[]],n=floors.length,H=plan.stair?.height||324,bh=c.bh||(n>=3?400:300);
+ if(n!==+plan.config.floors||n>3||plan.config.structure!=='masonry'&&plan.config.structure)throw Error('اختر مشروع جدران حاملة مع كل الطوابق المطلوبة.');
+ const panels=[],lines=new Map(),walls=[],issues=new Set();
+ floors.forEach((p,i)=>{
+  for(const r of p.rooms){
+   if(['access','front','garage','court','yard','balcony','terrace'].includes(r.kind))continue;
+   const a=slab(c,ls,r,i===n-1),stair=!!p.stair&&r.kind===(p.stair.host||'hall');
+   const panel={...a,i,r,stair};panels.push(panel);
+   if(!a.main||stair||a.irregular)issues.add('تحتاج المساحات غير المنتظمة وفتحات الدرج والبحور غير المجتازة إلى تحليل منفصل.');
+   for(const axis of ['x','y'])for(const face of G.faces(r,axis)){
+    const limit=axis==='x'?plan.config.width:plan.config.length;
+    const exterior=face.sign?limit-face.at===p.config.outer:face.at===p.config.outer;
+    const thickness=exterior?p.config.outer:p.config.inner;
+    const at=face.at+(face.sign?1:-1)*thickness/2;
+    const key=axis+'/'+at;
+    if(!lines.has(key))lines.set(key,[]);
+    const short=r.w<=r.h?'x':'y';
+    const width=(!c.envelope&&!a.irregular&&axis!==short)?0:(axis==='x'?r.w:r.h)/200+thickness/200;
+    lines.get(key).push({...face,axis,at,i,thickness,panel,width});
+   }
+  }
+ });
+ for(const faces of lines.values()){
+  const {axis,at}=faces[0],cuts=[...new Set(faces.flatMap(f=>[f.lo,f.hi]))].sort((a,b)=>a-b);
+  for(let j=1;j<cuts.length;j++){
+   const lo=cuts[j-1],hi=cuts[j],all=faces.filter(f=>f.lo<=lo&&f.hi>=hi);
+   if(!all.length)continue;
+   const rows=[];let D=0,L=0,gap=false,transfer=false;
+   for(let i=n-1;i>=0;i--){
+    const side=all.filter(f=>f.i===i);
+    if(!side.length){if(rows.length)gap=true;continue}
+    const b=side[0].thickness*10,t=b/1000,roof=i===n-1;
+    const wallHeight=side.every(f=>f.panel.r.kind==='guest')?2.5:H/100;
+    const h=Math.max(...side.map(f=>f.panel.h));
+    const wall=(wallHeight-(bh+h)/1000)*(t*c.brick+c.finish);
+    const ring=bh/1000*t*c.rc;
+    const parapet=roof&&side.length===1?c.parapet*(t*c.brick+c.finish):0;
+    const slabD=side.reduce((s,f)=>s+f.width*f.panel.D,0);
+    const slabL=side.reduce((s,f)=>s+f.width*f.panel.L,0);
+    const openings=floors[i].openings.filter(z=>z.axis===(axis==='x'?'v':'h')&&Math.abs(z.at+z.gap/2-at)<1&&z.start<hi&&z.start+z.size>lo);
+    const clear=Math.max(c.span,...openings.map(z=>z.size/100));
+    if(gap||side.some(f=>!f.panel.main))transfer=true;
+    D+=wall+ring+parapet+slabD;L+=slabL;
+    rows.push({i,b,wall,ring,parapet,slabD,slabL,D,L,clear,beam:transfer?null:beam(c,b,bh,clear,D,L),rooms:side.map(f=>f.panel.r.name),openings});
+   }
+   if(gap)issues.add('توجد محاور علوية لا تستمر إلى الأساس. يلزم تحديد مسار نقل الحمل.');
+   walls.push({axis,at,lo,hi,rows,D,L,gap,transfer,foot:gap||transfer?null:footing(c,rows.at(-1).b,D,L)});
+  }
+ }
+ // Continuous strip per axis, governed by the maximum local line load.
+ for(const w of walls){
+  const run=walls.filter(v=>v.axis===w.axis&&v.at===w.at&&!v.gap);
+  if(w.gap)continue;
+  const worst=run.reduce((a,b)=>a.D+a.L>=b.D+b.L?a:b);
+  if(worst!==w)w.control=worst.lo;
+  const U=Math.max(...run.map(v=>strength(v.D,v.L)));
+  w.foot=run.some(v=>v.transfer)?null:footing(c,w.rows.at(-1).b,worst.D,worst.L,U);
+  if(w.foot){
+   const limit=10*(w.axis==='x'?plan.config.width:plan.config.length);
+   const q=w.foot,b=w.rows.at(-1).b;
+   w.location=locate(w.at*10,limit,b,q.B);
+   if(!w.location){w.foot=null;w.noRoom=true}
+   else{
+    w.edge=Math.abs(w.location.offset)>0;
+    if(w.edge){
+     const g=c.surcharge+c.rc*q.h/1000;
+     w.pressure=contact(worst.D+worst.L,q.B,w.location.offset,g);
+     w.deadPressure=contact(worst.D,q.B,w.location.offset,g);
+     // The centred cantilever check does not apply to a shifted footing.
+     w.foot={B:q.B,h:q.h,qa:q.qa,q:q.q};
+    }
+   }
+  }
+  w.max=worst.D+worst.L;
+ }
+ for(const w of walls)if(w.foot)w.overlap=walls.some(v=>v.foot&&v.axis===w.axis&&v.at!==w.at&&v.lo<w.hi&&v.hi>w.lo&&v.location.from<w.location.to&&w.location.from<v.location.to);
+ return {panels,walls:walls.sort((a,b)=>b.D+b.L-a.D-a.L),issues:[...issues],bh,n,c};
+}
+const api={locate,contact,calculate,defaults,layers,flex,beam,footing,loads,strength};
+if(node)module.exports=api;else root.Structure188=api;
+})(globalThis);

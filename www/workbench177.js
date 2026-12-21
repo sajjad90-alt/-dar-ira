@@ -229,6 +229,7 @@ window.work177=async id=>{
  try{
   if(id==='library177')return await library();
   if(!current()){panel.hidden=true;return}
+  if(id==='structure177')return window.showStructure188(panel,current(),state);
   const m=K.model(current(),modern173.snapshot()?.g);
   await ({cost177:cost,audit177:audit,measure177:measure,walk177:walk,print177:output})[id](m)
  }catch(e){panel.textContent='تعذّر العرض • '+e.message;console.error(e)}
