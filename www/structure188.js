@@ -3,14 +3,14 @@
 (function(root){
 'use strict';
 const node=typeof module!=='undefined'&&module.exports,G=node?require('./orthogonal'):root.HouseOrthogonal;
-const defaults={soil:0,unit:1,fc:25,fy:420,rc:25,brick:18,finish:.6,live:2,roof:2,people:0,mass:80,extra:0,slab:0,bar:0,bh:0,cover:25,bc:40,fcov:75,surcharge:10,parapet:1,span:0,envelope:0};
+const defaults={soil:0,unit:1,fc:25,fy:420,rc:25,brick:18,finish:.6,live:2,roof:2,people:0,mass:80,extra:0,slab:0,bar:0,bh:0,cover:25,bc:40,fcov:75,surcharge:10,parapet:1,fh:300,span:0,envelope:0};
 const materials=[['بلاط سيراميك',22,12],['مونة تثبيت',21,30],['رمل تسوية',18,50],['لياسة السقف',20,15],['عزل مائي',12,4],['عزل حراري',.35,50],['خرسانة ميول',22,60],['مرمر',27,20],['بورسلان',23,12],['طبقة إضافية',20,0]];
 const layers=()=>materials.map(([name,density,mm],i)=>({name,density,floor:i<4?mm:0,roof:[3,4,5,6].includes(i)?mm:0}));
 const area=d=>Math.PI*d*d/4,up=(v,s)=>Math.ceil(v/s)*s,down=(v,s)=>Math.floor(v/s)*s;
 const strength=(D,L)=>Math.max(1.4*D,1.2*D+1.6*L);
 function check(c,layers){
  for(const k of Object.keys(defaults))if(!Number.isFinite(c[k])||c[k]<0)throw Error('أكمل الحقول بقيم موجبة أو صفر.');
- if(![1,9.80665,98.0665].includes(c.unit)||![0,12,16].includes(c.bar)||![0,180,200].includes(c.slab)||![0,300,400].includes(c.bh))throw Error('راجع اختيارات القطاع.');
+ if(![300,400].includes(c.fh)||![1,9.80665,98.0665].includes(c.unit)||![0,12,16].includes(c.bar)||![0,180,200].includes(c.slab)||![0,300,400].includes(c.bh))throw Error('راجع اختيارات القطاع.');
  if(c.fc<20||c.fc>40||c.fy!==420||c.rc<22||c.rc>26||c.brick<5||c.brick>30||c.cover<20||c.bc<35||c.fcov<75||c.live<=0||c.roof<=0||c.mass<30||!Number.isInteger(c.people))throw Error('حدود النموذج خرسانة ٢٠–٤٠ MPa، حديد ٤٢٠، وزن الخرسانة ٢٢–٢٦ والمباني ٥–٣٠. راجع الأغطية والأحمال وعدد الأشخاص.');
  for(const l of layers)if(![l.floor,l.roof,l.density].every(x=>Number.isFinite(x)&&x>=0)||l.density<=0||l.density>40||l.floor>1000||l.roof>1000)throw Error('راجع سماكات الطبقات وأوزانها الحجمية.');
 }
@@ -20,19 +20,19 @@ function loads(ls,c,roof,space,h){
  const D=h*c.rc/1000+finish+c.extra,L=Math.max(roof?c.roof:c.live,audience);
  return {D,L,finish,audience,U:strength(D,L)};
 }
-function flex(c,b,h,d,M,V,bar,beam=false){
+function flex(c,b,h,d,M,V,bar,beam=false,fixed=null){
  if(d<=0||b<=0)return null;
  const As=area(bar),min=beam?Math.max(.25*Math.sqrt(c.fc),1.4)*b*d/c.fy:.0018*b*h;
  const disc=d*d-2*M*1e6/(.9*.85*c.fc*b);
  if(disc<0)return null;
  const req=Math.max(min,(d-Math.sqrt(disc))*.85*c.fc*b/c.fy);
- const count=beam?Math.max(2,Math.ceil(req/As)):0;
- const pitch=beam?0:down(Math.min(As*1000/req,3*h,300),10);
+ const count=fixed?.count??(beam?Math.max(2,Math.ceil(req/As)):0);
+ const pitch=fixed?.pitch??(beam?0:down(Math.min(As*1000/req,3*h,300),10));
  if(beam?(b-2*(c.bc+10)-count*bar)/(count-1)<Math.max(27,bar):pitch<75)return null;
  const steel=beam?count*As:1000*As/pitch;
  const a=steel*c.fy/(.85*c.fc*b),beta=Math.max(.65,.85-.05*Math.max(0,c.fc-28)/7);
  const phiM=.9*steel*c.fy*(d-a/2)/1e6,Vc=.17*Math.sqrt(c.fc)*b*d/1000;
- if(.003*(beta*d/a-1)<.005||phiM<M||(!beam&&V>.75*Vc))return null;
+ if(steel<req||.003*(beta*d/a-1)<.005||phiM<M||(!beam&&V>.75*Vc))return null;
  return {bar,count,pitch,d,req,steel,phiM,phiV:.75*Vc,M,V};
 }
 function slab(c,ls,r,roof){
@@ -68,7 +68,7 @@ function beam(c,b,h,clear,D,L){
 function footing(c,b,D,L,U=strength(D,L)){
  const qa=c.soil*c.unit;
  if(!qa)return null;
- for(let h=300;h<=1000;h+=25){
+ for(const h of [c.fh||300]){
   const left=qa-c.surcharge-c.rc*h/1000;
   if(left<=0)break;
   const B=up(Math.max(b+200,1000*(D+L)/left),50);
@@ -99,6 +99,56 @@ function contact(P,B,offset,uniform){
  const active=full?width:3*(width/2-e);
  return {N,M,e,full,active,min:full?Math.max(0,mean*(1-6*e/width)):0,
   max:full?mean*(1+6*e/width):2*N/active};
+}
+// Recheck the common layout at each member's own effective depth, not just at the governing member.
+function uniform(c,items,kind){
+ const beamMode=kind==='beam',slabMode=kind==='slab';
+ const trials=[];
+ for(const bar of c.bar?[c.bar]:[12,16]){
+  const set=[];
+  for(const obj of items){
+   let s;
+   if(beamMode)s=beam({...c,bar},obj.b,obj.beam.h,obj.clear,obj.D,obj.L);
+   else if(slabMode){
+    const d=obj.h-c.cover-bar/2,l=obj.span+Math.min(.25,d/1000);
+    s=flex(c,1000,obj.h,d,obj.U*l*l/8,obj.U*l/2,bar);
+   }else s=flex(c,1000,obj.h,obj.h-c.fcov-bar/2,obj.M,obj.V,bar);
+   if(s)set.push({obj,s});
+  }
+  if(!set.length)continue;
+  const pitch=Math.min(...set.map(x=>x.s.pitch)),count=Math.max(...set.map(x=>x.s.count));
+  const second=beamMode?0:down(Math.min(300,...set.map(x=>area(bar)/(.0018*x.obj.h))),10);
+  if(!beamMode&&second<75)continue;
+  const valid=[];
+  for(const {obj,s} of set){
+   const f=flex(c,beamMode?s.b:1000,beamMode?s.h:obj.h,s.d,s.M,s.V,bar,beamMode,{pitch,count});
+   if(!f)continue;
+   if(beamMode){
+    const Vs=2*area(10)*c.fy*s.d/(1000*pitch);
+    if(Vs>.66*Math.sqrt(c.fc)*s.b*s.d/1000 && s.V>s.phiV+.75*.66*Math.sqrt(c.fc)*s.b*s.d/1000)continue;
+    valid.push([obj,{...s,...f,pitch,edge:Math.min(100,pitch)}]);
+   }else if(slabMode)valid.push([obj,f]);
+   else{
+    const clear=obj.B-2*c.fcov-bar;
+    const n=Math.max(2,Math.ceil(.0018*obj.B*obj.h/area(bar)),1+Math.ceil(clear/second));
+    const spacing=clear/(n-1);
+    if(spacing>=75)valid.push([obj,{...f,n,spacing}]);
+   }
+  }
+  if(valid.length)trials.push({bar,pitch,count,second,valid,cost:area(bar)*(beamMode?count+2:1000/pitch+1000/second)});
+ }
+ const best=trials.sort((x,y)=>y.valid.length-x.valid.length||x.cost-y.cost)[0];
+ const accepted=new Map(best?.valid||[]);
+ for(const obj of items){
+  const steel=accepted.get(obj);
+  if(beamMode)obj.beam=steel||null;
+  else if(slabMode){obj.main=steel||null;obj.secondary=best?.second}
+  else if(steel)Object.assign(obj,steel,{longPitch:best.second});
+  else obj.blocked=true;
+ }
+ if(!best)return null;
+ const {valid,cost,...result}=best;
+ return {...result,used:valid.length};
 }
 function calculate(plan,settings={},ls=layers()){
  const c={...defaults,...settings};check(c,ls);
@@ -178,7 +228,13 @@ function calculate(plan,settings={},ls=layers()){
   w.max=worst.D+worst.L;
  }
  for(const w of walls)if(w.foot)w.overlap=walls.some(v=>v.foot&&v.axis===w.axis&&v.at!==w.at&&v.lo<w.hi&&v.hi>w.lo&&v.location.from<w.location.to&&w.location.from<v.location.to);
- return {panels,walls:walls.sort((a,b)=>b.D+b.L-a.D-a.L),issues:[...issues],bh,n,c};
+ const rows=walls.flatMap(w=>w.rows);
+ const common={
+  slab:uniform(c,panels.filter(p=>p.main&&!p.stair&&!p.irregular),'slab'),
+  beam:uniform(c,rows.filter(r=>r.beam),'beam'),
+  foot:uniform(c,walls.filter(w=>w.foot&&!w.edge&&!w.overlap).map(w=>w.foot),'foot')
+ };
+ return {common,panels,walls:walls.sort((a,b)=>b.D+b.L-a.D-a.L),issues:[...issues],bh,n,c};
 }
 const api={locate,contact,calculate,defaults,layers,flex,beam,footing,loads,strength};
 if(node)module.exports=api;else root.Structure188=api;
