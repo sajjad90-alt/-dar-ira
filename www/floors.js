@@ -21,7 +21,7 @@ function findStair(p,filter168){
    if(hall.tiles&&![s,s.entry,s.exit].every(t=>geo().contains(hall,t)))return;
    if([s.entry,s.exit].some(e=>steps.some(t=>Math.min(t.x+t.w,e.x+e.w)-Math.max(t.x,e.x)>1e-5&&Math.min(t.y+t.h,e.y+e.h)-Math.max(t.y,e.y)>1e-5)))return;
    const sideClear=s.axis==='y'?hall.w-s.w:hall.h-s.h;if(sideClear<q.clearance)return;
-   const moved=[],blocked=steps; // door access cannot overlap a tread or landing; windows may be under the stair
+   const moved=[],blocked=p.entry186&&hall.kind==='kit'?[...steps,s.entry,s.exit]:steps; // door access cannot overlap a tread or landing; windows may be under the stair
    let openings=p.openings.map(z=>({...z}));
    for(let z of doors){let o=openings.find(x=>x.a===z.a&&x.b===z.b&&x.axis===z.axis&&x.at===z.at&&x.start===z.start&&x.kind===z.kind);if(!blocked.some(t=>over(openingZone(o,hall),t)))continue;
      let choices=[z.lo+15,z.hi-z.size-15];for(let k=z.lo+10;k+z.size<=z.hi-10;k+=5)choices.push(k);
@@ -34,7 +34,9 @@ function findStair(p,filter168){
    // Wall contact is mandatory for bent stairs. Prefer the user's rear corner, then a useful asymmetric split.
    s.score=(s.type==='spiral'?600:s.type==='straight'?350: s.type==='l'?70:0)+contactPenalty+moved.length*12+Math.abs((s.firstRises??12)-12)*9+s.w*s.h/3500+s.windowsUnder*3;
    if(hall.kind==='kit'){
-    if(s.axis!=='y'||s.windowsUnder||hall.w-s.w<200||
+    // An L stair occupies two wall strips. Keep a 2 m clear kitchen, plus both stair approaches.
+    const usable=p.entry186&&s.type==='l'?Math.min(hall.w-s.width,hall.h-s.width):hall.w-s.w;
+    if(s.axis!=='y'||s.windowsUnder||usable<200||
        (hall.x===p.config.outer?s.x!==hall.x:s.x+s.w!==hall.x+hall.w))return;
     s.host='kit';
    }
@@ -85,7 +87,7 @@ function upper(p,level,n,manual=false){
  u.config={...cfg,floors:1,garage:false,beds:cfg.beds+1};u.stair={...p.stair,top:level===n-1};
  u.notes=['توزيع الطابق مطابق للأرضي؛ الاستقبال يتحول إلى غرفة نوم دون تغيير أبعاده.','المساحات الأمامية المفتوحة تبقى مفتوحة؛ لا تفتح أبواباً على فراغ علوي غير مسقوف.','محاذاة الجدران ليست تحققاً إنشائياً.'];
  for(let r of u.rooms){if(r.kind==='rec'||cfg.compact&&!p.frontage182&&cfg.beds===0&&r.kind==='kit'){r.kind='bed';r.name='غرفة نوم إضافية';}else if(p.frontage182&&r.id==='entry'){r.name='ردهة الطابق';}else if(cfg.compact&&r.kind==='hall'){r.name='هول الطابق';}else if(['garage','access','front','guest'].includes(r.kind)){r.kind='front';r.name='فراغ أمامي غير مبني';delete r.ceiling;delete r.floorDrop;}}
- u.config.beds=u.rooms.filter(r=>r.kind==='bed').length;if(!manual&&cfg.compact&&!p.frontage182&&(!u.config.beds||u.rooms.filter(r=>r.kind==='bed').some(r=>Math.min(r.w,r.h)<(cfg.width*cfg.length>1500000?400:300)||Math.max(r.w,r.h)>500)))return null;let by=id=>u.rooms.find(r=>r.id===id);
+ u.config.beds=u.rooms.filter(r=>r.kind==='bed').length;if(!manual&&cfg.compact&&!p.frontage182&&(!u.config.beds||u.rooms.filter(r=>r.kind==='bed').some(r=>Math.min(r.w,r.h)<(cfg.width*cfg.length>1500000?400:300)||Math.max(r.w,r.h)>500&&!(p.entry186?.distribution&&r.id==='rec'))))return null;let by=id=>u.rooms.find(r=>r.id===id);
  for(let z of u.openings)if(z.courtGlazed183){z.kind='window';delete z.courtGlazed183}
  u.openings=u.openings.filter(z=>z.kind==='window'?!(out(by(z.a))&&out(by(z.b))):!out(by(z.a))&&!out(by(z.b)));
  function reachable(){let seen=new Set(manual?u.rooms.filter(r=>r.kind===(p.stairHost185||'hall')&&(!u.stair||G.contains(r,u.stair))).map(r=>r.id):[p.stairHost185||'hall']);for(let i=0;i<u.rooms.length;i++)for(let z of u.openings.filter(z=>z.kind==='door'&&!z.balconyAccess)){let a=by(z.a),b=by(z.b);if(seen.has(a.id)&&a.kind!=='bed')seen.add(b.id);if(seen.has(b.id)&&b.kind!=='bed')seen.add(a.id);}return seen;}

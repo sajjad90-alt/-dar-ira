@@ -37,3 +37,7 @@
 #families185 button{min-width:0;padding:7px 4px;font-size:13px;min-height:42px;font-weight:600}
 #families185 button.active{background:#066f63;color:#fff;border-color:#066f63}
 #idea185:not([hidden]){font-size:13px;line-height:1.6;margin:7px 0;color:#19433f;background:#edf6f3;border-inline-start:3px solid #097b69;border-radius:6px;padding:6px 9px}
+#program186:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:8px 0}
+#program186 button,#corridor186{min-width:0;padding:7px 5px;font-size:13px;min-height:42px;font-weight:600}
+#program186 button.active{background:#066f63;color:white;border-color:#066f63}
+#corridor186:not([hidden]){width:100%;color:#0a6159;background:#f4faf8;border-color:#92bbb3;margin-bottom:8px}

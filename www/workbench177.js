@@ -50,7 +50,10 @@ function openProject(d){
  if(d?.format!=='dar177'||!Array.isArray(d.state?.plans)||!d.state.plans[d.state.index]||d.state.plans.length>50)throw Error('ملف مشروع غير صالح');
  if(JSON.stringify(d).match(/[<>]|__proto__|\u0000/))throw Error('تحتوي البيانات رموزاً غير مسموحة');
  const next=copy(d.state);
- for(const p of next.plans){
+ const extra=next.originals186??[],alternatives=next.options186??[];
+ if(![extra,alternatives].every(a=>Array.isArray(a)&&a.length<=50))throw Error('مجموعة مقترحات غير صالحة');
+ const all=[...next.plans,...extra,...alternatives];
+ for(const p of all.concat(all.map(x=>x.before186).filter(Boolean))){
   if(!p.validation||!p.rooms?.length||!p.config||!Array.isArray(p.openings)||!Array.isArray(p.notes)||!Number.isFinite(p.config.width)||!Number.isFinite(p.config.length))throw Error('بيانات الخريطة غير مكتملة');
   K.model(p)
  }

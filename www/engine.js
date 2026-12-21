@@ -1,5 +1,6 @@
 /* Iraqi House — integer centimetres. Rectangular template search, no external dependencies. */
 (function(root){'use strict';
+const entrances=typeof module!=='undefined'&&module.exports?require('./entrances186'):root.Entrances186;
 const variants=typeof module!=='undefined'&&module.exports?require('./layouts185'):root.Layouts185;
 const frontRules=typeof module!=='undefined'&&module.exports?require('./frontage182'):root.Frontage182;
 const R=(x,y,w,h)=>({x,y,w,h});
@@ -221,12 +222,12 @@ function multipleSanitaryDoors(rooms,openings){
 }
 function courtSize(r){return r.w>=80&&r.w<=100&&r.h>=120&&r.h<=300||r.h>=80&&r.h<=100&&r.w>=120&&r.w<=300}
 function validate(p){if(p.manualOrthogonal){let M=typeof module!=='undefined'&&module.exports?require('./wall-edit'):root.HouseWallEdit;return M.validateManual(p);}let c=p.config,{width:W,length:L,outer:o,inner:t}=c,{rw,rl}=limits(c),errors=[],checks=[];const test=(ok,msg)=>{checks.push({ok:!!ok,msg});if(!ok)errors.push(msg);};const rs=p.rooms, by=id=>rs.find(r=>r.id===id), kind=k=>rs.filter(r=>r.kind===k), outdoor=r=>['front','access','garage','court'].includes(r.kind);let rec=kind('rec')[0],kit=kind('kit')[0];
-if(p.frontage182&&!p.level)test(frontRules.matches(p),frontRules.description(W));
+if(p.entry186&&!p.level)test(entrances.valid(p),'ارتباط الأبواب وتخصيص عرض المدخل حسب المقترح');else if(p.frontage182&&!p.level)test(frontRules.matches(p),frontRules.description(W));
 test(narrowGaps(p).length===0,'أقل مسافة بين الجدار الخارجي من الداخل وأقرب جدار 80 سم');
 const cells=rs.some(r=>r.tiles)?rs.flatMap(r=>geo().tiles(r)):rs;
 test(rs.every(r=>!r.tiles||geo().connected(r))&&cells.every(r=>[r.x,r.y,r.w,r.h].every(Number.isInteger)&&r.w>0&&r.h>0&&r.x>=0&&r.y>=0&&r.x+r.w<=W&&r.y+r.h<=L),'الأبعاد الصحيحة بالسنتيمتر وحدود الأرض');
 test(cells.every((a,i)=>cells.slice(i+1).every(b=>!overlap(a.x,end(a,'x'),b.x,end(b,'x'))||!overlap(a.y,end(a,'y'),b.y,end(b,'y')))),'عدم تداخل الفراغات');
-test((!rec&&(c.compact||c.omitted?.includes('rec')))||rec&&(c.compact&&W*L<=1500000?rec.w>=300&&rec.h>=300:rec.w>=rw&&rec.h>=rl&&rec.h>rec.w),'الاستقبال طولي وبالأبعاد الدنيا');test((!kit&&c.omitted?.includes('kit'))||kit&&Math.min(kit.w,kit.h)>=200,'المطبخ بعرض صافٍ لا يقل عن مترين');
+test((!rec&&(c.compact||c.omitted?.includes('rec')))||rec&&(c.compact&&W*L<=1500000?rec.w>=300&&rec.h>=300:rec.w>=rw&&rec.h>=rl&&(rec.h>rec.w||p.entry186?.distribution)),p.entry186?.distribution?'أبعاد الاستقبال بعد ضم المدخل':'الاستقبال طولي وبالأبعاد الدنيا');test((!kit&&c.omitted?.includes('kit'))||kit&&Math.min(kit.w,kit.h)>=200,'المطبخ بعرض صافٍ لا يقل عن مترين');
 test(kind('bed').every(r=>!r.tiles||geo().area(r)===r.w*r.h),'غرف النوم مربعة أو مستطيلة دون اقتطاع');
 // The rear pair shares the plot width. Keep the bedroom depth limit.
 const rearPair=r=>c.beds>=2&&['b1','b2'].includes(r.id)&&end(r,'y')===L-o&&
@@ -246,7 +247,7 @@ let op=p.openings;
 test(kind('guest').every(r=>op.filter(z=>z.kind==='door'&&[z.a,z.b].includes(r.id)).length===1),'لصحيات الضيوف باب واحد');
 test(kind('bath').every(r=>{const doors=op.filter(z=>z.kind==='door'&&[z.a,z.b].includes(r.id));return doors.length===1&&!outdoor(by(doors[0].a===r.id?doors[0].b:doors[0].a))}),'للصحيات الداخلية باب داخلي واحد');
 test(op.every(z=>{let a=by(z.a),b=by(z.b);if(!a||!b)return false;let e=a.tiles||b.tiles?surfaces(a,b,z.gap).find(e=>e.axis===z.axis&&e.at===z.at&&e.lo<=z.start&&e.hi>=z.start+z.size):edge(a,b,z.gap);return e&&e.axis===z.axis&&e.at===z.at&&z.start>=e.lo&&z.start+z.size<=e.hi&&[o,t].includes(z.gap);})&&op.every((a,i)=>op.slice(i+1).every(b=>a.axis!==b.axis||a.at!==b.at||!overlap(a.start,a.start+a.size,b.start,b.start+b.size))),'الفتحات على جدران مشتركة ودون تداخل');
-if(rec){let others=rs.filter(r=>['hall','kit','bed'].includes(r.kind));test(others.length>0&&others.every(r=>r.y-rec.y>=50),'تقدم الاستقبال 50 سم على الأقل عن بقية الكتلة السكنية');let links=op.filter(z=>z.a===rec.id||z.b===rec.id),exteriorLink=z=>{let r=by(z.a===rec.id?z.b:z.a);return r&&outdoor(r)&&r.kind!=='court'&&r.y<rec.y;};test(links.filter(z=>z.kind==='door').length===1&&links.filter(z=>z.kind==='door').every(exteriorLink)&&links.some(z=>z.kind==='window'&&exteriorLink(z)),'الاستقبال مستقل بباب خارجي فقط وشباك أمامي');}
+if(rec){let others=rs.filter(r=>['hall','kit','bed'].includes(r.kind));test(others.length>0&&others.every(r=>r.y-rec.y>=50),'تقدم الاستقبال 50 سم على الأقل عن بقية الكتلة السكنية');let links=op.filter(z=>z.a===rec.id||z.b===rec.id),exteriorLink=z=>{let r=by(z.a===rec.id?z.b:z.a);return r&&outdoor(r)&&r.kind!=='court'&&r.y<rec.y;};test(links.filter(z=>z.kind==='door').length===1&&links.filter(z=>z.kind==='door').every(z=>p.entry186?.target?[z.a,z.b].includes('foyer186'):exteriorLink(z))&&links.some(z=>z.kind==='window'&&exteriorLink(z)),p.entry186?.target?'الاستقبال بباب مستقل من الكيليدور وشباك أمامي':'الاستقبال مستقل بباب خارجي فقط وشباك أمامي');}
 let indoor=rs.filter(r=>!outdoor(r));test(indoor.filter(r=>r.kind!=='pass').every(r=>op.some(z=>(z.kind==='window'||z.courtGlazed183)&&(z.a===r.id&&outdoor(by(z.b))||z.b===r.id&&outdoor(by(z.a))))),'لكل فراغ مغلق نافذة أو باب منور مزجّج قابل للفتح');
 // Reachability graph: outdoor spaces with shared open edges, doors only; no bedrooms or reception as transit for family.
 function reach(starts,blocked=[]){let seen=new Set(starts),q=[...starts];while(q.length){let id=q.shift(),a=by(id);if(!a||blocked.includes(a.kind))continue;for(const b of rs){if(seen.has(b.id))continue;let linked=op.some(z=>z.kind==='door'&&((z.a===id&&z.b===b.id)||(z.b===id&&z.a===b.id)));if(!linked&&outdoor(a)&&outdoor(b)&&a.kind!=='court'&&b.kind!=='court'){let e=edge(a,b,0);linked=!!e&&e.hi-e.lo>=75;}if(linked){seen.add(b.id);q.push(b.id);}}}return seen;}
@@ -283,4 +284,4 @@ function generate(raw){
  result.plans=alternatives(result.plans);
  return result;
 }
-const api={variants,alternatives,candidate166:make,multipleSanitaryDoors,courtSize,generate,frontage:frontRules,validate,defaults,limits,normalize,narrowGaps,MIN_GAP};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.HouseEngine=api;})(globalThis);
+const api={entrances,variants,alternatives,candidate166:make,multipleSanitaryDoors,courtSize,generate,frontage:frontRules,validate,defaults,limits,normalize,narrowGaps,MIN_GAP};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.HouseEngine=api;})(globalThis);
