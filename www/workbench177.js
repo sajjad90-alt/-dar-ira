@@ -20,12 +20,13 @@ ${check('senior177','كبار السن')}${check('privacy177','استقلال ا
 const brief=()=>({weights:K.names.map((_,i)=>num('weight177'+i)),family:num('family177'),cars:num('cars177'),street:num('street177'),orientation:$('orient177').value,budget:num('budget177'),senior:$('senior177').checked,privacy:$('privacy177').checked,future:$('future177').checked});
 window.rank177=c=>{
  let candidates=[],first=Iraqi166.generate(c,$('iraqPriority').value,$('iraqSide').value);
+ if(first.plans[0]?.small185)return first;
  candidates.push(...first.plans);
  for(const priority of Object.keys(Iraqi166.methods))for(const side of $('iraqSide').value==='auto'?['left','right']:[$('iraqSide').value]){
   try{candidates.push(...Iraqi166.generate(c,priority,side).plans)}catch{}
  }
  let ranked=K.rank(candidates,brief());
- return {...first,plans:ranked.slice(0,5).map(({p})=>({...p,selection177:{tried:candidates.length,unique:ranked.length}}))}
+ return {...first,plans:HouseEngine.variants.pick(ranked.map(row=>row.p)).map(p=>({...p,selection177:{tried:candidates.length,unique:ranked.length}}))}
 };
 $('resultSubtitle').insertAdjacentHTML('afterend','<div class="bench177" id="reason177"></div>');
 let rates={},city='ذي قار',brick=400,redo=[],prev=null,travel=false,dispose=()=>{},lastKey='',savedAt=0;

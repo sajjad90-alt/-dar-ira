@@ -53,3 +53,19 @@ for(const width of [750,1000,1099]){
  assert(plans.length&&plans.every(p=>!p.frontage182&&!p.rooms.some(r=>r.id==='family182')));
 }
 console.log(checked,'frontage plans checked, including entry, hall, gate, floors, garage and orientation');
+for(const width of [1100,1250,1300,1500])for(const beds of [2,3])for(const gen of [E,I]){
+ const plans=gen.generate({width,length:2000,beds,garage:true,floors:2}).plans;
+ assert(plans.length);
+ for(const p of plans)for(const f of [p,...p.levels]){
+  assert(!f.rooms.some(r=>r.id==='p3'));
+  const [a,b]=f.rooms.filter(r=>['b1','b2'].includes(r.id)).sort((a,b)=>a.x-b.x);
+  assert.equal(a.w+b.w,width-75);
+  assert.equal(a.x+a.w+25,b.x);
+  assert(Math.abs(a.w-b.w)<=1);
+  for(const r of [a,b]){
+   assert(!r.tiles);
+   assert.equal(has(f,'p',r.id).axis,'h');
+   assert.equal(f.openings.filter(o=>o.kind==='door'&&[o.a,o.b].includes(r.id)).length,1);
+  }
+ }
+}

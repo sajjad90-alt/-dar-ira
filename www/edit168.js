@@ -45,7 +45,7 @@ function attached(s,w){
  return t.some(r=>(Math.abs(G.end(r,axis)-w.at)<.01||Math.abs(r[axis]-w.at-w.gap)<.01)&&over(w.lo,w.hi,r[j],G.end(r,j))>0.01)
 }
 function clearStair(q,s,ops=q.openings){
- const h=q.rooms.find(r=>r.kind==='hall'&&[s.entry,s.exit,...F.parts(s)].every(t=>G.contains(r,t)));
+ const h=q.rooms.find(r=>r.kind===(s.host||'hall')&&[s.entry,s.exit,...F.parts(s)].every(t=>G.contains(r,t)));
  if(!h)return false;
  return !ops.some(o=>o.kind==='door'&&[o.a,o.b].includes(h.id)&&F.parts(s).some(t=>F.over(t,F.openingZone(o,h))))
 }
@@ -198,8 +198,8 @@ function ascending(s){
 }
 function stairs(p,w,side,turn){
  if(!p.stair)fail('اختر مخططاً فيه درج أولاً.');
- const h=p.rooms.find(r=>r.kind==='hall');
- if(!h||w&&![w.a,w.b].includes(h.id))fail('اختر جداراً يحدّ الهول الذي يحتوي الدرج.');
+ const h=p.rooms.find(r=>r.kind===(p.stair?.host||'hall'));
+ if(!h||w&&![w.a,w.b].includes(h.id))fail('اختر جداراً يحدّ الفراغ الذي يحتوي الدرج.');
  const order=['front','right','rear','left'],dir=ascending(p.stair),target=turn==='reverse'?order[(order.indexOf(dir)+2)%4]:turn==='cw'?order[(order.indexOf(dir)+1)%4]:turn==='ccw'?order[(order.indexOf(dir)+3)%4]:turn;
  if(!side&&!w&&!target)fail('حدّد رمز الجدار أو جهة الالتصاق أو اتجاه الصعود.');
  let q=clone(p);
@@ -209,7 +209,7 @@ function stairs(p,w,side,turn){
   if(target&&ascending(t)!==target)return false;
   return clearStair(q,t,t.openings)
  });
- if(!s)fail('لم أجد وضعاً ملاصقاً يحقق الطلب مع الخلوص والفتحات. جرّب جداراً آخر في الهول أو اتجاهاً آخر.');
+ if(!s)fail('لم أجد وضعاً ملاصقاً يحقق الطلب مع الخلوص والفتحات. جرّب جداراً آخر أو اتجاهاً آخر.');
  q.openings=s.openings;delete s.openings;q.stair=s;
  const dirs={front:'الأمام',rear:'الخلف',left:'اليسار',right:'اليمين'};
  let dz=s.doorMoves.map(t=>'نقل باب '+title(room(p,t.a))+' / '+title(room(p,t.b))+' بمقدار '+Math.abs(t.to-t.from)+' سم');

@@ -133,7 +133,7 @@ function handle(p,input){
  if(/حمام|صحيات/.test(s))fail('لا أستطيع تأكيد ملاءمة الحمام تحت الدرج تلقائياً. يلزم فحص الخلوص والتهوية بالمقطع.');
  if(!p.stair)fail('لا يوجد درج في المخطط الحالي.');
  let right=/يمين|ايمن/.test(s);if(!right&&!/يسار|ايسر/.test(s))fail('حدد يسار الهول أو يمينه.');
- let q=complete(p,ground(p),{...p.config,stair:right?'جانب أيمن':'جانب أيسر'}),h=q?.rooms.find(r=>r.kind==='hall');
+ let q=complete(p,ground(p),{...p.config,stair:right?'جانب أيمن':'جانب أيسر'}),h=q?.rooms.find(r=>r.kind===(q.stair?.host||'hall'));
  if(!h||(q.stair.x+q.stair.w/2>h.x+h.w/2)!==right||JSON.stringify(q.stair)===JSON.stringify(p.stair))fail('لم أجد موضعاً جديداً بالجهة المطلوبة يحافظ على فتحات الهول والوصول للدرج.');
  return {plan:q,review:true,message:'راجع موقع الدرج الجديد واتصاله بالطوابق العليا.'}}
  if(/احذف|الغ |اضف|شيل/.test(s)&&/نوم|كراج/.test(s)){

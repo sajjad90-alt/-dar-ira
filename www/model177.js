@@ -31,7 +31,7 @@ function score(p,b={}){
 }
 function rank(plans,b){
  const seen=new Map();
- for(const p of plans){const key=JSON.stringify([p.rooms,p.openings,p.levels?.map(f=>f.rooms)]);if(!seen.has(key))seen.set(key,{p,score:score(p,b)})}
+ for(const p of plans){const key=JSON.stringify([p.rooms,p.openings,p.levels?.map(f=>f.rooms),p.stair&&[p.stair.type,p.stair.host,p.stair.x,p.stair.y,p.stair.axis,p.stair.flip]]);if(!seen.has(key))seen.set(key,{p,score:score(p,b)})}
  return [...seen.values()].sort((a,b)=>b.score.total-a.score.total)
 }
 function model(plan,facade){

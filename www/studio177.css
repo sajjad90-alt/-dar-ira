@@ -32,3 +32,8 @@
 #workspaceAlternatives[hidden],#workspaceFloors[hidden],#sub177[hidden],#bench177[hidden]{display:none!important}
 #workspace #projectBar{padding:7px 10px;gap:4px}
 #projectBar #projectContext{font-size:13px}
+
+#families185:not([hidden]){display:grid;grid-template-columns:1fr 1.25fr;gap:5px;margin:8px 0}
+#families185 button{min-width:0;padding:7px 4px;font-size:13px;min-height:42px;font-weight:600}
+#families185 button.active{background:#066f63;color:#fff;border-color:#066f63}
+#idea185:not([hidden]){font-size:13px;line-height:1.6;margin:7px 0;color:#19433f;background:#edf6f3;border-inline-start:3px solid #097b69;border-radius:6px;padding:6px 9px}

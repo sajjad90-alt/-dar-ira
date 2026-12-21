@@ -18,7 +18,7 @@ function matches(p){
  if(type==='entry')return center.kind==='pass'&&center.w>=120&&center.w<=150&&f.w===center.w&&center.y+center.h+p.config.inner===h.y&&connects(p,center.id,h.id);
  return !by('entry')&&connects(p,h.id,f.id,'window');
 }
-function build({c,v,p,add,door,win,limits}){
+function build({c,v,p,add,door,win,limits,rearDoors}){
  const {width:W,length:L,outer:o,inner:t,beds:n,garage}=c,{rw,rl}=limits(c);
  const X=W-o,Y=L-o,I=W-2*o,entry=mode(W)==='entry',j=v.index;
  const guest=!(c.compact||c.omitted?.includes('guest'));
@@ -211,15 +211,12 @@ function build({c,v,p,add,door,win,limits}){
   }
   if(paired)win('b4','cR',80);
   {
-   const gap=I>1000+t,core=gap?Math.max(110,I-1000-2*t):0;
-   const w1=Math.floor((I-t-(gap?core+t:0))/2),w2=I-w1-t-(gap?core+t:0);
+   // Split the full clear rear span at one partition, even above 5 m per room.
+   const w1=Math.floor((I-t)/2),w2=I-t-w1;
    if(Math.min(w1,w2)<minBed)throw Error('عرض غرف النوم لا يكفي');
    bed('b1',o,B,w1,bh);bed('b2',X-w2,B,w2,bh);
    win('b1','cL',80);win('b2','cR',80);
-   if(gap){
-    add('p3','pass',o+w1+t,B,core,bh).name=core>=160?'ردهة الملابس':'موزّع غرف النوم';
-    door('p','p3',85);door('p3','b1',85,.1);door('p3','b2',85,.1);
-   }else{door('p','b1',85);door('p','b2',85)}
+   rearDoors();
   }
  }
  if(v.mirror)reflect(p);

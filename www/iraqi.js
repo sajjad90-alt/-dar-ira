@@ -25,6 +25,13 @@ function generate(raw,priority='balanced',side='auto'){
  const c=E.normalize(raw),n=c.floors,short=!c.garage&&c.beds<=1&&(c.length<1900||c.width<500||!c.beds),examples=nearest(c);
  const bad=()=>({plans:[],errors:['لم أجد توزيعاً صالحاً بهذه المدخلات. جرّب تغيير عدد غرف الأرضي أو الكراج. لم تتغير خريطتك المحفوظة.']});
  if(![c.width,c.length,c.inner,c.outer,c.beds,n].every(Number.isInteger)||c.width<350||c.width>3000||c.length<700||c.length>5000||c.inner<10||c.outer<10||Math.max(c.inner,c.outer)>60||![1,2,3].includes(n)||c.beds<0||c.beds>8)return bad();
+ if(E.variants.small(c)){
+  const result=E.generate({...c,compact:true,side185:side});
+  if(result.plans[0]?.small185){
+   for(const p of result.plans)p.iraq166={priority:methods[priority],origin:'برنامج البيت الصغير',reason:E.variants.describe(p),refs:examples.slice(0,3).map(r=>r.id)};
+   return result;
+  }
+ }
  const pool=[],seen=new Set(),A=c.width*c.length/10000;
  const influence=tag=>examples.reduce((s,r)=>s+(r.tags.includes(tag)?1/(1+r.distance):0),0)/examples.length;
  const guest=influence('ضيافة'),day=influence('منور'),family=influence('وسط'),rear=influence('خلفي');
@@ -88,7 +95,7 @@ function generate(raw,priority='balanced',side='auto'){
   const base=E.generate({...c,compact:short});if(!base.plans.length)return bad();
   plans=base.plans;for(const p of plans)p.iraq166={priority:methods[priority],origin:'بديل من المحرك الاعتيادي',reason:'تعذر إيجاد توزيع جديد صالح. هذا بديل من القوالب الموجودة.',refs:examples.slice(0,3).map(r=>r.id)}
  }
- return {plans,errors:[]}
+ return {plans:E.alternatives(plans,side),errors:[]}
 }
 const api={generate,nearest,metrics,methods};if(node)module.exports=api;else root.Iraqi166=api
 })(globalThis);
