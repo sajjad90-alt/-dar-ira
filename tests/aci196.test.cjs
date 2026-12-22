@@ -18,7 +18,12 @@ const a=S.calculate(p,{soil:150,slab:180});
 assert.equal(a.roofH,200);assert.equal(a.bh,300);
 assert(a.common.slab.ratio<=1);
 assert(a.frames.some(t=>!t.beam));
-const heavy=S.calculate(p,{soil:150,extra:5});
+// 1.9.7: the service check now uses the continuous two-way deck instead of an independent
+// simple strip, so the 4.95 m span no longer fails under 5 kPa. The failure path is
+// exercised on the 6.7 m span of the 7.5 x 20 m plan with a sustained-load-sensitive class.
+const long=E.generate({width:750,length:2000,garage:false,beds:2,floors:1}).plans[0];
+const heavy=S.calculate(long,{soil:150,extra:4});
 assert(heavy.common.slab.ratio>1&&heavy.common.slab.trialLength>0);
+assert(heavy.checks.some(x=>x.id==='S-DEFL'&&x.status==='fail'));
 assert.throws(()=>S.calculate(p,{sustained:101}));
 console.log('196: masonry sections, gross soil pressure, elastic reference, 20 cm lock, service limit and alternatives OK');

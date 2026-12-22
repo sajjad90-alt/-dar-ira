@@ -10,15 +10,15 @@ function review192(a){
   const issues=[];
   if(w.gap)issues.push('محور منقطع');
   else if(a.c.soil){
-   if(w.edge)issues.push('لا مركزي • تحقّق من شدّاد أو أساس مشترك');
-   if(w.overlap)issues.push('تداخل شريطين');
+   if(w.edge&&!w.strap?.ok)issues.push('طرفي لم يُحسم شدّاده');
+   if(w.overlap&&!w.combined?.ok)issues.push('تداخل لم يُحسم');
    if(!w.foot||w.foot.blocked)issues.push('تعذّر توحيد الأساس');
   }
   const failed=w.rows.filter(r=>!r.beam).map(r=>floor(r.i));
   if(failed.length)issues.push('رباط '+failed.join('، '));
   return issues.length?['<button type="button" data-check="'+i+'">ج'+(i+1)+' • '+issues.join(' / ')+'</button>']:[];
  });
- return (a.c.soil?'':note('أدخل تحمّل التربة الإجمالي المسموح لتفعيل فحص الأساسات.'))+
+ return (a.c.soil?'':note('أدخل تحمّل التربة المسموح من تقرير التربة لتفعيل فحص الأساسات.'))+
  (list.length?'<details><summary>محاور لم تُحسم بعد ('+list.length+')</summary>'+list.join('')+'</details>':'')+
  '<button type="button" id="jumpGrid192">عرض مسقط تسليح السقف</button>';
 }
@@ -26,25 +26,25 @@ function serviceReport(a,s){
  const d=s.service[0];
  const row=v=>'<p><b>'+esc(v.name)+' • '+floor(v.i)+'</b> • '+num(v.span/1000)+' م<br>الحي الآني '+num(v.live)+' مم • الإضافي طويل الأمد '+num(v.delayed)+' مم<br>'+ (v.postLimit?'بعد التركيب '+num(v.post)+' / '+num(v.postLimit):'الحي '+num(v.live)+' / '+num(v.liveLimit))+' مم • '+num(v.ratio*100,1)+'٪</p>';
  return '<h4>الترخيم الحاكم • ACI 24.2</h4>'+row(d)+
- (s.ratio>1?note('لم يكفِ الحديد المتاح عند ٢٠ سم. '+(s.trialLength?'جرّب تقصير البحر الحاكم إلى '+num(s.trialLength/1000)+' م أو أقل بمسند مصمم. هذا تقدير لشريحة واحدة يتطلب إعادة تحليل المنشأ.':'عدّل الإسناد وأعد التحليل.')):'<p>تحقق حد الترخيم في فحص الشرائح وحده.</p>')+
- '<details><summary>التفاصيل وفرضيات الحساب</summary><p>شرائح مترية بسيطة مستقلة للفحص الإضافي، والشرفة كابولي. طول الشريحة القصير مع سماكة الجدار، ولا يمثل محاكاة تشقق السقف المتصل. عزم التشقق '+num(d.Mcr)+' kN·m/m. استُعمل القصور الفعال حسب 24.2.3.5 ومعامل خمس سنوات فأكثر حسب 24.2.4.1، دون خصم أي هبوط سابق لتركيب التشطيبات. الحي المستمر '+num(a.c.sustained,0)+'٪.</p><p>فحص تباعد التشقق حسب 24.3.2 بفرض fs = 280 MPa • الحد '+num(S.crackLimit(a.c,a.c.cover+s.bar),1)+' مم.</p>'+s.service.slice(1).map(row).join('')+'</details>';
+ (s.ratio>1?note('لم يتحقق الترخيم عند ٢٠ سم. زيادة الحديد لا تعالجه وحدها. '+(s.trialLength?'تقدير تناسبي للبحر المقبول '+num(s.trialLength/1000)+' م. اضغط «معاينة الحل» لتجربة البدائل المحسوبة.':'اضغط «معاينة الحل».')):'<p>تحقق حد الترخيم على السقف المستمر.'+(s.restrained>1?' عند نقص عزم التشقق إلى الثلثين بفعل الانكماش ترتفع النسبة إلى '+num(s.restrained*100,0)+'٪. بحر حساس للتشقق.':'')+'</p>')+
+ '<details><summary>التفاصيل وفرضيات الحساب</summary><p>الترخيم المرن وعزوم الخدمة من شبكة السقف المستمر لحالة الدائم، ثم الدائم مع أسوأ نمط حي. كل قيمة تُضرب بنسبة القصور الكلي إلى الفعال حسب 24.2.3.5. عزم التشقق '+num(d.Mcr)+' kN·m/m والعزم الخدمي الحاكم '+num(d.MDL)+' kN·m/m'+(d.cracked?' • مقطع متشقق':' • مقطع غير متشقق')+'. معامل المدى الطويل '+num(d.lambda)+' حسب 24.2.4.1 مع حديد الوجه المقابل'+(a.c.attach?' وخصم ما يحدث قبل تركيب التشطيبات بعد '+a.c.attach+' أشهر':'')+'. الحي المستمر '+num(a.c.sustained,0)+'٪.</p><p>فحص تباعد التشقق حسب 24.3.2 بفرض fs = 280 MPa • الحد '+num(S.crackLimit(a.c,a.c.cover+s.bar),1)+' مم.</p>'+s.service.slice(1).map(row).join('')+'</details>';
 }
 function schedule(a){
  const {slab:s,beam:b,foot:f}=a.common;
  const line=(title,v,total,desc)=>'<p><strong>'+title+'</strong> • '+(v?.used||0)+' من '+total+'<br>'+(v?desc:'لا يوجد مقطع قابل للتوحيد')+'</p>';
  const critical=a.decks.reduce((x,y)=>Math.max(x.pos,x.neg)>=Math.max(y.pos,y.neg)?x:y);
  return card('حالة التحقق',note('الفحوص غير المكتملة تمنع اعتماد المخطط للتنفيذ.')+
- '<details><summary>ماذا يشمل الحساب؟</summary><p>حُسب اتزان الأحمال الرأسية وعزوم الشبكة وقص الشرائح وضغط التربة عند توفر التحمل. تظهر حالات التعذر منفصلة.</p><p>حساب الترخيم تقريبي على شرائح منفصلة. لم يُحسم سلوك البلاطة المتشققة ثنائية الاتجاه وعرض الشقوق والتثبيت والوصلات والالتواء وردود فعل الدرج وأمان الجدران والهبوط والرياح والزلازل. راجع المدونة النافذة للمشروع.</p></details>')+
+ '<details><summary>ماذا يشمل الحساب؟</summary><p>اتزان القوى والعزوم لكل سقف، تحميل حي متناوب، انحناء وقص وترخيم السقف المستمر، رباطات الجدران والدرج مع الالتواء، ضغط جدران الطابوق، والأسس الشريطية مع الشدّاد والأساس المشترك.</p><p>خارج النطاق • الرياح والزلازل بقرار المالك، والهبوط ما لم تُدخل بيانات التربة. النموذج بلا صلابة التواء للبلاطة فيعطي عزوماً وترخيماً أكبر من الواقع.</p></details>')+
  card('السقف الموحّد • كل الطوابق',
  '<strong class="big177">سمك ثابت '+a.roofH/10+' سم</strong><p>أكبر بحر قصير '+num(a.longest/100)+' م</p>'+
  (!s?note('تعذّر إيجاد شبكة مشتركة ضمن حدود الفحص. لم يُرفع السمك.'):'')+
  (s?serviceReport(a,s):note('تعذّر إيجاد شبكة ضمن القطر والغطاء والقص. اختبر إضافة جسر فعلي يقصّر البحر وأعد توزيع الأحمال.'))+
  (s?'<p>'+(s.ratio>1?'محاولة غير مستوفية للترخيم':'تسليح أولي للانحناء')+' • شبكتان علوية وسفلية بالاتجاهين<br><strong>'+spec(s.bar,s.pitch)+'</strong></p><p>العزم الحاكم • '+floor(critical.i)+' • '+num(s.M)+' kN·m/m</p>':'')+
- '<small>تحليل شبكة متعامدة لكل سقف مع فحص شرائح احتياطي. يلزم تفصيل الفتحات والحواف خارج هذا الحساب.</small>')+
+ local197(a)+'<small>شبكة متعامدة مستمرة لكل سقف بتحميل حي متناوب.</small>')+
  card('نطاق التوحيد • المشمول من الإجمالي',
  line('السقف · طوابق',s,a.decks.length,s&&('الوجهان والاتجاهان '+spec(s.bar,s.pitch)))+
  line('الأساس · مقاطع بارتفاع '+a.c.fh/10+' سم',f,a.walls.length,f&&('عرضي '+spec(f.bar,f.pitch)+'<br>طولي '+spec(f.bar,f.second)))+
- line('الرباط · ارتفاع '+a.bh/10+' سم',b,a.walls.flatMap(w=>w.rows).length+a.frames.length,b&&('سفلي '+b.count+'Ø'+b.bar+' • علوي على الجدران 2Ø'+b.bar+'<br>أتاري Ø10 كل '+Math.min(b.pitch,100)+' مم • لرباط الدرج نفس العدد السفلي في الأعلى أيضاً على طول الرباط'))+
+ line('الرباط · ارتفاع '+a.bh/10+' سم',b,a.walls.flatMap(w=>w.rows).length+a.frames.length,b&&('سفلي '+b.count+'Ø'+b.bar+' • العلوي محسوب لكل رباط في بطاقته<br>أتاري Ø10 كل '+Math.min(b.pitch,100)+' مم كحد أقصى • تباعد رباط الدرج من فحص الالتواء'))+
  '<small>التباعد حد أقصى من مركز إلى مركز. الأعداد تخص المقاطع المفحوصة عبر الطوابق. لا تعمّم الجدول على أي جزء مستبعد. افحص المساند والعزوم السالبة والتثبيت مستقلاً.</small>');
 }
 function mesh(W,H,cover,s,other,horiz,foot=false){
@@ -97,14 +97,14 @@ function slabPlan(a,i,mode='grid'){
  const svg='<svg viewBox="-8 -8 '+(W+16)+' '+(H+16)+'" style="width:100%;max-height:580px" aria-label="شبكة واحدة مستمرة فوق الرباطات"><defs><clipPath id="deck194"><path d="'+path+'"/></clipPath></defs><g clip-path="url(#deck194)"><rect width="100%" height="100%" fill="#f1f5ec"/>'+
  supports.map(t=>line(t,'#98b3ad',t.t)).join('')+balconies.map(b=>'<rect x="'+b.x+'" y="'+b.y+'" width="'+b.w+'" height="'+b.h+'" fill="#ffdeb4"/>').join('')+overlay+
  supports.map(t=>line(t,'#163e44',3,'10 8')).join('')+'</g>'+sides.filter(t=>!t.framed).map(t=>line(t,t.supported?'#087755':'#c36a1d',9,t.supported?'':'12 8')).join('')+
- (d.trimmers||[]).map(t=>line(t,'#7036a1',10)).join('')+
+ (d.trimmers||[]).map(t=>line({...t,at:t.g??t.at},'#7036a1',10)).join('')+(d.released||[]).map(q=>'<circle cx="'+q.x+'" cy="'+q.y+'" r="9" fill="#d8322a"/>').join('')+
  (d.st?'<text text-anchor="middle" font-size="'+Math.min(45,d.st.w/3)+'" x="'+(d.st.x+d.st.w/2)+'" y="'+(d.st.y+d.st.h/2)+'">درج</text>':'')+'</svg>';
  const cant=balconies.length>0;
  return '<h3>سقف '+floor(i)+' • '+num(d.area)+' م²</h3>'+options('layer194','عرض السقف',[['grid','التسليح المستمر'],['x','مواضع الشد • عرضي'],['y','مواضع الشد • طولي']],mode)+(mode==='grid'?'':'<p><b style="color:#be471b">برتقالي • شد علوي</b> | <b style="color:#096797">أزرق • شد سفلي</b></p><small>إشارة العزم في الشبكة لحالة 1.2D + 1.6L فقط. الفراغات بين الخطوط لا تمثّل قطع الحديد.</small>')+'<small>الشارع أعلى المسقط • خطوط الرباطات داكنة متقطعة</small>'+svg+
  (s&&mode==='grid'?'<p>شبكتان مستمرتان • '+spec(s.bar,s.pitch)+'<br>الأزرق طولي والبني عرضي في كل وجه. تمر القضبان فوق الرباط وتُربط بقفصه وفق تفاصيل التثبيت.</p>':'')+
- (d.st?'<p>الأخضر فوق جدار. البنفسجي رباط معلّق يمتد إلى مسنده بلا جدار أو أساس تحته. البرتقالي المتقطع حافة لم يتأكد إسنادها.</p>':'')+
- (d.trimmers||[]).map((t,j)=>'<div style="border-right:4px solid #7036a1;padding:0 10px"><b>رباط الدرج '+(j+1)+' • '+(t.axis==='x'?'طولي':'عرضي')+' • '+num(t.clear,3)+' م</b><p>العزم الموجب '+num(t.pos)+' والسالب −'+num(t.neg)+' kN·m<br>القص '+num(t.V)+' kN</p>'+(t.beam?'<p>ترخيم تقديري '+num(t.beam.movement.value)+' / '+num(t.beam.movement.limit)+' مم • مقاومة القص مع الأتاري '+num(t.beam.phiTotalV)+' kN</p><p>مقترح أولي لكل وجه علوي وسفلي <b dir="ltr">'+t.beam.count+'Ø'+t.beam.bar+'</b> • أتاري Ø10 كل '+t.beam.pitch+' مم</p>':note(a.bh===300?'جرّب قطاع ٤٠ سم وأعد الحساب. إذا بقي التعذر أضف مسنداً خارج مسار الدرج.':'عند ٤٠ سم يلزم اختبار زيادة العرض أو إضافة مسند فعلي خارج مسار الدرج وإعادة التحليل.'))+'</div>').join('')+
- (d.trimmers?.length?'<small>يشمل وزن الجزء النازل وتأثير صلابته. يلزم تدقيق اتصال الرباط والتواء المسند وأحمال قلبات الدرج والبسطات.</small>':'')+
+ (d.st||d.trimmers?.length?'<p><b style="color:#087755">أخضر</b> حافة على جدار حقيقي • <b style="color:#7036a1">بنفسجي</b> رباط معلّق بلا جدار أو أساس تحته • <b style="color:#c36a1d">برتقالي متقطع</b> حافة بلا إسناد مؤكد • الفراغ الأبيض فتحة فعلية.</p>':'')+(d.released?.length?'<p>النقاط الحمراء فقدت التلامس وأعيد التحليل دونها.</p>':'')+
+ (d.trimmers||[]).map((t,j)=>'<div style="border-right:4px solid #7036a1;padding:0 10px"><b>رباط الدرج '+(j+1)+' • '+(t.axis==='x'?'طولي':'عرضي')+' • '+num(t.clear,3)+' م</b><p>العزم الموجب '+num(t.pos)+' والسالب −'+num(t.neg)+' kN·m<br>القص '+num(t.V)+' kN</p>'+(t.beam?'<p>ترخيم تقديري '+num(t.beam.movement.value)+' / '+num(t.beam.movement.limit)+' مم • مقاومة القص مع الأتاري '+num(t.beam.phiTotalV)+' kN</p><p>'+t.b/10+' × '+t.beam.total/10+' سم كلي'+(t.beam.composite?' • مقطع مركب مع البلاطة':' • الجزء النازل وحده مقاوم')+' • العمق الفعال '+num(t.beam.d,0)+' مم</p><p>علوي وسفلي <b dir="ltr">'+t.beam.count+'Ø'+t.beam.bar+'</b> • أتاري مغلقة Ø10 كل '+t.beam.detail.torsion.pitch+' مم على كامل الطول • أول أتري على '+num(t.beam.detail.torsion.pitch/2,0)+' مم</p><p>التواء التوافق '+num(t.beam.detail.torsion.Tu)+' kN·m • إجهاد '+num(t.beam.detail.torsion.stress)+' من '+num(t.beam.detail.torsion.limit)+' MPa • حديد طولي إضافي للالتواء '+t.beam.detail.torsion.bars+'Ø'+t.beam.bar+' موزع على المحيط</p>'+t.beam.detail.ends.map(e=>'<p>'+(e.wall?'ارتكاز على جدار • رد '+num(e.R,1)+' kN'+(e.ratio!==null?' • إجهاد '+num(e.bearing)+' من '+num(e.allow)+' MPa':''):'معلّق على رباط آخر • رد '+num(e.R,1)+' kN • '+e.hangers+' أتاري تعليق Ø10 إضافية عند الاتصال')+'</p>').join('')+'<p>تثبيت القضبان '+t.beam.detail.ld.ld+' مم • خطاف '+t.beam.detail.ld.ldh+' مم</p>':note('لم يتحقق هذا القطاع. اضغط «معاينة الحل» لتجربة المقطع المركب والارتفاع والعرض آلياً.'))+'</div>').join('')+
+ (d.st&&d.stair?.parts?'<small>ردود الدرج المضافة • أعلى القلبة '+num(d.stair.top[0]+d.stair.top[1],1)+' kN وأسفل القلبة التالية '+num(d.stair.bottom[0]+d.stair.bottom[1],1)+' kN على حافة الفتحة، والبسطة '+num(d.stair.mid[0]+d.stair.mid[1],1)+' kN على جدار الطابق.</small>':'')+
  (d.transferred?'<details><summary>اتزان السقف وردود الأفعال</summary><p>الحمل الكلي ← المنقول للجدران (kN)</p><p>دائم '+num(d.total[0])+' ← '+num(d.transferred[0])+'<br>حي '+num(d.total[1])+' ← '+num(d.transferred[1])+'</p><p>أقصى إزاحة رأسية مرنة '+num(d.grossMM)+' مم. مقطع إجمالي غير متشقق تحت الحمل الخدمي الكامل. لا تثبت تحقق حد الترخيم بعد التشقق والزحف.</p></details>':'')+
  (cant?'<p>الشرفة باللون الرملي. الحديد العلوي يمتد داخل البحر الخلفي.</p>':'')+
  (d.error?note(esc(d.error)):'<p>غلاف العزوم لكل متر<br>موجب '+num(d.pos)+' • سالب −'+num(d.neg)+' kN·m/m</p>')+
@@ -211,7 +211,7 @@ const forces=s=>'<small dir="ltr">Mu = '+num(s.M)+' kN·m · ϕMn = '+num(s.phiM
 function report(w,a){
  const q=w.foot;
  const loads=w.rows.map(z=>'<tr><th>'+floor(z.i)+'</th>'+[z.wall,z.ring,z.parapet,z.slabD,z.slabL,z.D+z.L].map(v=>'<td>'+num(v,1)+'</td>').join('')+'</tr>').join('');
- let html=card('الحمل الخدمي على المتر', '<strong class="big177">'+num(w.D+w.L)+' كيلونيوتن/م</strong><p>دائم '+num(w.D)+' · حي '+num(w.L)+' · مصعّد '+num(S.strength(w.D,w.L))+'</p><div class="table188"><table><thead><tr><th>الطابق</th><th>جدار</th><th>رباط</th><th>ستارة</th><th>سقف دائم</th><th>حي</th><th>تراكمي</th></tr></thead><tbody>'+loads+'</tbody></table></div><small>من الأعلى إلى الأسفل. الجدران محسوبة مصمتة دون طرح الفتحات.</small>');
+ let html=card('الحمل الخدمي على المتر', '<strong class="big177">'+num(w.D+w.L)+' كيلونيوتن/م</strong><p>دائم '+num(w.D)+' · حي '+num(w.L)+' · مصعّد '+num(S.strength(w.D,w.L))+'</p><div class="table188"><table><thead><tr><th>الطابق</th><th>جدار</th><th>رباط</th><th>ستارة</th><th>سقف دائم</th><th>حي</th><th>تراكمي</th></tr></thead><tbody>'+loads+'</tbody></table></div><small>من الأعلى إلى الأسفل. وزن الجدار بعد طرح فتحات الأبواب والشبابيك. الحي الحاكم بالنمط المتناوب '+num(w.Lenv)+' kN/m.</small>')+wall197(w,a);
  if(w.gap)return html+note('المحور منقطع رأسياً. يلزم تحليل جسر ناقل قبل تحديد الأساس.');
  const title='الأساس الشريطي • لكل متر طولي';
  if(!a.c.soil)html+=note('أدخل ضغط التحمل الإجمالي المسموح من تقرير التربة لحساب الأساس.');
@@ -219,11 +219,11 @@ function report(w,a){
  else if(!q)html+=note(footingStatus(w,a));
  else{
   let msg='<p>أكبر حمل على المحور '+num(w.max)+' كيلونيوتن/م</p><strong>العرض × السمك النظري '+q.B/10+' × '+q.h/10+' سم</strong><p>متوسط الضغط الاسمي '+num(q.q)+' من '+num(q.qa)+' kPa مع وزن الأساس والردم.</p>';
-  msg+='<details><summary>كيف حُسب العرض؟</summary><p>حمل المقطع المختار '+num(w.D+w.L)+' كيلونيوتن/م. الحمل الحاكم للشريط '+num(w.max)+' كيلونيوتن/م.</p><p>التحمل الإجمالي '+num(q.qa)+' ناقص الردم '+num(a.c.surcharge)+' ووزن الأساس لكل متر مربع '+num(a.c.rc*q.h/1000)+' = '+num(q.qa-a.c.surcharge-a.c.rc*q.h/1000)+' kPa.</p><p>عرض الضغط المركزي '+num(100*w.max/(q.qa-a.c.surcharge-a.c.rc*q.h/1000),1)+' سم قبل التقريب للأعلى إلى ٥ سم. حد البرنامج الأدنى عرض الجدار زائد ٢٠ سم.</p><small>القيمة قبل اللامركزية والتداخل والهبوط. تحقّق من وحدة التحمل وأن التقرير يعطي قيمة إجمالية.</small></details>';
+  msg+='<details><summary>كيف حُسب العرض؟ • تتبّع كامل</summary><p>حمل هذا المقطع '+num(w.D+Math.max(0,w.Lenv))+' كيلونيوتن/م. بعد انتشاره على طول الجدار '+num(w.sD+w.sL)+'. الحاكم على الشريط المتصل بطول '+num((w.run[1]-w.run[0])/100)+' م هو '+num(w.max)+' كيلونيوتن/م'+(w.control!==undefined?' من مقطع يبدأ عند '+num(w.control/100)+' م':'')+'. دائم '+num(w.governing.sD)+' وحي '+num(w.governing.sL)+'.</p><p>التحمل المدخل '+num(a.c.soil)+' × '+num(a.c.unit,3)+' = '+num(a.c.soil*a.c.unit)+' kPa '+(a.c.soilNet?'صافٍ، يضاف له ضغط التربة المزاحة '+num(a.c.gs*a.c.df)+' kPa':'إجمالي')+'.</p><p>التحمل الإجمالي المكافئ '+num(q.qa)+' ناقص الردم '+num(a.c.surcharge)+' ووزن الأساس لكل متر مربع '+num(a.c.rc*q.h/1000)+' = '+num(q.qa-a.c.surcharge-a.c.rc*q.h/1000)+' kPa.</p><p>عرض الضغط المركزي '+num(100*w.max/(q.qa-a.c.surcharge-a.c.rc*q.h/1000),1)+' سم قبل التقريب للأعلى إلى ٥ سم. حد البرنامج الأدنى عرض الجدار زائد ٢٠ سم.</p><small>القيمة قبل اللامركزية والتداخل والهبوط. تحقّق من وحدة التحمل وأن التقرير يعطي قيمة إجمالية.</small></details>';
   if(q.blocked)msg+=note(footingStatus(w,a));
-  else if(w.edge)msg+=edgeInfo(w);
-  else if(w.overlap)msg+=note('يتداخل مع شريط موازٍ. توقّف التفصيل. افحص أساساً مشتركاً.');
-  else msg+=section(q.B,q.h,a.c.fcov,q.n,0,false)+'<p>سفلي عرضي رئيسي Ø'+q.bar+' كل '+q.pitch+' مم، تقريباً '+num(1000/q.pitch,1)+' قضيب/م. الطول المستقيم المتاح '+q.cut+' مم قبل التثبيت.</p><p>طولي توزيعي '+q.n+'Ø'+q.bar+' عبر العرض، تباعد '+num(q.spacing,0)+' مم.</p>'+forces(q)+'<small>القص باتجاه واحد. لا يشمل انحناء الشريط طولياً أو تصميم ميدة أو أتاري لها.</small>';
+  else if(w.edge)msg+=strap197(w,a)+'<details><summary>الشريط الطرفي دون شدّاد • للمقارنة</summary>'+edgeInfo(w)+'</details>';
+  else if(w.overlap)msg+=combined197(w,a);
+  else msg+=section(q.B,q.h,a.c.fcov,q.n,0,false)+'<p>سفلي عرضي رئيسي Ø'+q.bar+' كل '+q.pitch+' مم، تقريباً '+num(1000/q.pitch,1)+' قضيب/م. الطول المستقيم المتاح '+q.cut+' مم قبل التثبيت.</p><p>طولي توزيعي '+q.n+'Ø'+q.bar+' عبر العرض، تباعد '+num(q.spacing,0)+' مم.</p>'+forces(q)+(q.anchor?'<p>التثبيت من المقطع الحرج • المتاح '+num(q.anchor.avail,0)+' مم'+(q.anchor.nominal?' • الحديد اسمي لأن الخرسانة وحدها تحمل العزم':q.anchor.hook?' • يلزم خطاف قياسي '+num(q.anchor.hookLength,0)+' مم':' • مستقيم '+num(q.anchor.straight,0)+' مم')+'</p>':'')+'<small>القص باتجاه واحد حسب 13.2.7. لا يشمل انحناء الشريط طولياً.</small>';
   html+=card(title,msg);
  }
  for(const z of w.rows){
@@ -232,15 +232,118 @@ function report(w,a){
   msg+=z.clear?'<p>البحر الصافي المفحوص '+num(z.clear)+' م • أكبر فتحة أو البحر المدخل.</p>':'<p>ارتكاز مستمر على الجدار. التسليح موحّد للمقاطع المقبولة دون بحر حر.</p>';
   if(!s)msg+=note(z.trialSpan?'عند إعادة توزيع الإسناد جرّب فتحة صافية حتى '+num(z.trialSpan)+' م تحت نفس الحمل الموزع بالقطرين. أعد التحليل بعد التغيير.':'اختبر قطاعاً أعرض أو مسنداً إضافياً وتحقق من وصول الحمل للأساس.');
   else if(s.movement)msg+='<p>حد تقديري للترخيم '+num(s.movement.value)+' / '+num(s.movement.limit)+' مم • مقاومة القص مع الأتاري '+num(s.phiTotalV)+' kN</p>';
-  if(s)msg+=section(s.b,s.h,a.c.bc,s.count,2,true)+ring190(s,z.clear)+'<p>سفلي '+s.count+'Ø'+s.bar+' · علوي تجميعي 2Ø'+s.bar+' مم</p><p>أتاري مغلقة برجلين Ø10 مم، أبعاد خارجية '+s.sw+' × '+s.sh+' مم.</p><p>'+(z.clear?'من كل وجه مسند لمسافة '+num(s.zone/10,1)+' سم بتباعد '+s.edge+' مم، أول أتري على '+num(s.edge/2,0)+' مم.'+(s.zone*2<z.clear*1000?' الوسط كل '+s.pitch+' مم.':''):'تباعد مبدئي '+s.pitch+' مم.')+'</p>'+forces(s)+'<small>القص الظاهر للخرسانة وحدها. مساهمة الأتاري داخلة باختيار التباعد. لا يشمل العزم السالب والاستمرارية والتثبيت.</small>';
+  if(s)msg+=section(s.b,s.h,a.c.bc,s.count,s.detail.top||2,true)+ring190(s,z.clear)+'<p>'+s.b/10+' × '+s.total/10+' سم كلي • العمق الفعال '+num(s.d,0)+' مم'+(s.composite?' • مركب مع البلاطة':' • النازل وحده مقاوم')+'</p><p>سفلي '+s.count+'Ø'+s.bar+' · علوي '+(s.detail.top||2)+'Ø'+s.bar+(s.detail.neg?' لعزم سالب '+num(s.detail.neg)+' kN·m':'')+' • تثبيت '+s.detail.ld.ld+' مم</p><p>أتاري مغلقة برجلين Ø10 مم، أبعاد خارجية '+s.sw+' × '+s.sh+' مم.</p><p>'+(z.clear?'من كل وجه مسند لمسافة '+num(s.zone/10,1)+' سم بتباعد '+s.edge+' مم، أول أتري على '+num(s.edge/2,0)+' مم.'+(s.zone*2<z.clear*1000?' الوسط كل '+s.pitch+' مم.':''):'تباعد مبدئي '+s.pitch+' مم.')+'</p>'+forces(s)+'<small>القص الظاهر للخرسانة وحدها. مساهمة الأتاري داخلة باختيار التباعد. العزم السالب مغلّف بين الطرف البسيط والمثبت.</small>';
   html+=card('رباط '+floor(z.i),msg);
  }
  return html;
 }
+// ---------------------------------------------------------------- 1.9.7 views
+const badge=st=>({ok:'<b style="color:#087755">متحقق</b>',fail:'<b style="color:#c0281f">غير متحقق</b>',missing:'<b style="color:#a86a00">بيانات ناقصة</b>',excluded:'<b style="color:#666">مستبعد</b>',na:'<span style="color:#666">لا ينطبق</span>'}[st]);
+function local197(a){
+ const s=a.common.slab;if(!s)return '';
+ const ld=s.develop;
+ return '<h4>تفاصيل وتقويات موضعية</h4><p>تثبيت '+ld.ld+' مم • وصلة صنف B '+ld.splice+' مم بالتبادل بعيداً عن مواضع أقصى شد • خطاف قياسي '+ld.ldh+' مم عند الحواف غير المستمرة.</p>'+
+ (s.openings||[]).map(o=>'<p>فتحة درج سقف '+floor(o.i)+' • تتوقف القضبان عند الفراغ ويعوَّض المقطوع • '+o.alongY+'Ø'+o.bar+' طولي و'+o.alongX+'Ø'+o.bar+' عرضي لكل وجه على كل جانب من الفتحة، ممتدة '+o.extend+' مم بعد زاويتها.</p>').join('')+
+ a.decks.flatMap(d=>d.balconies.map(b=>'<p>شرفة سقف '+floor(d.i)+' • الحديد العلوي يمتد داخل البحر الخلفي '+Math.ceil(Math.max(ld.ld,1500*b.l)/50)*50+' مم من وجه الرباط وينتهي بخطاف عند الحافة الحرة.</p>')).join('');
+}
+function wall197(w,a){
+ return card('جدار الطابوق • TMS 402-13',w.rows.map(r=>{
+  const m=r.masonry;if(!m)return '';
+  return '<p><b>'+floor(r.i)+'</b> • '+(m.missing?esc(m.missing):'ضغط '+num(m.fa)+' من '+num(m.Fa)+' MPa • انحناء '+num(m.fb)+' من '+num(m.Fb)+' MPa • نحافة '+num(m.sl,0)+' • الاستغلال '+num(m.ratio*100,0)+'٪'+(m.ratio>1?' • <b style="color:#c0281f">غير متحقق</b>':''))+(r.net<1?' • الصافي بعد الفتحات '+num(r.net*100,0)+'٪':'')+'</p>';
+ }).join('')+'<small>'+esc(a.masonry.name)+' • مقاومة البناء المعتمدة '+num(a.masonry.fm)+' MPa'+(a.masonry.tested?'':' من جدول طريقة مقاومة الوحدة دون استكمال')+'.</small>');
+}
+function strap197(w,a){
+ const t=w.strap;
+ if(!t?.ok)return note(esc(t?.reason||'يلزم شدّاد أو أساس مشترك.'));
+ return '<h4>الحل المحسوب • شريط طرفي مع شدّاد</h4><p><b>عرض '+t.B/10+' × سمك '+a.c.fh/10+' سم</b> كله داخل الأرض والجدار عند طرفه.</p><p>لامركزية '+num(t.e/10,1)+' سم يزيلها شدّاد على كل جدار متعامد حتى المحور الداخلي على بعد '+num(t.Lc/1000)+' م. أكبر تباعد للشدّادات '+num(t.s/1000)+' م.</p><p>رد الشريط '+num(t.Rb)+' kN/m • ضغط منتظم '+num(t.q)+' من '+num(t.qa)+' kPa.</p><p>الشدّاد '+t.beam.b/10+' × '+t.beam.h/10+' سم • علوي '+t.beam.count+'Ø'+t.beam.bar+' وسفلي 2Ø'+t.beam.bar+' • أتاري Ø10 كل '+t.beam.pitch+' مم • عزم '+num(t.M)+' من '+num(t.beam.phiM)+' kN·m.</p><p>رفع عند المحور الداخلي '+num(t.relief,1)+' kN لكل شدّاد • '+num(t.reliefRatio*100,0)+'٪ من حمله الدائم.</p>'+(t.section?'<p>تسليح الشريط العرضي سفلي Ø'+t.section.bar+' كل '+t.section.pitch+' مم.</p>':'');
+}
+function combined197(w,a){
+ const t=w.combined;
+ if(!t?.ok)return note(esc(t?.reason||'يتداخل مع شريط موازٍ ولم يُحسم أساس مشترك.'));
+ return '<h4>الحل المحسوب • أساس مشترك تحت الجدارين</h4><p><b>عرض '+t.B/10+' × سمك '+a.c.fh/10+' سم</b> مركزه على محصلة الحملين '+num(t.P1)+' و'+num(t.P2)+' kN/m.</p><p>ضغط '+num(t.q)+' من '+num(t.qa)+' kPa.</p><p>سفلي Ø'+t.bottom.bar+' كل '+t.bottom.pitch+' مم لعزم '+num(t.Mbot)+' kN·m/m'+(t.Mtop>0&&t.top?' • علوي بين الجدارين Ø'+t.top.bar+' كل '+t.top.pitch+' مم لعزم '+num(t.Mtop)+' kN·m/m':'')+'.</p>';
+}
+function locate197(plan,x){
+ const el=x.el;if(!el||el.type==='all')return '';
+ const p=[plan,...plan.levels||[]][el.i||0]||plan,{width:W,length:H}=plan.config;
+ const rects=p.rooms.flatMap(r=>HouseOrthogonal.tiles(r).map(t=>'<rect x="'+t.x+'" y="'+t.y+'" width="'+t.w+'" height="'+t.h+'" fill="#fdf7ed"/>')).join('');
+ let mark='';
+ if(el.type==='wall'||el.type==='trimmer')mark='<line x1="'+(el.axis==='x'?el.at:el.lo)+'" y1="'+(el.axis==='x'?el.lo:el.at)+'" x2="'+(el.axis==='x'?el.at:el.hi)+'" y2="'+(el.axis==='x'?el.hi:el.at)+'" stroke="#d8322a" stroke-width="'+W/40+'" stroke-linecap="round"/>';
+ else if(el.type==='room'||el.type==='rect')mark='<rect x="'+el.x+'" y="'+el.y+'" width="'+el.w+'" height="'+el.h+'" fill="#d8322a" opacity=".45"/>';
+ else if(Number.isFinite(el.x))mark='<circle cx="'+el.x+'" cy="'+el.y+'" r="'+W/35+'" fill="#d8322a"/>';
+ else return '';
+ return '<svg viewBox="0 0 '+W+' '+H+'" style="height:190px" aria-label="موضع العنصر بالأحمر"><rect width="100%" height="100%" fill="#456266"/>'+rects+mark+'</svg><small>الأحمر موضع العنصر في مسقط '+floor(el.i||0)+' • الشارع أعلى المسقط</small>';
+}
+const pct=x=>Number.isFinite(x.ratio)?num(x.ratio*100,0)+'٪':'—';
+const refText=k=>{const r=S.REF[k];return r?r[0]+' • '+r[1]:''};
+function row197(x,j){
+ return '<tr data-row="'+j+'"><td>'+esc(x.name)+'</td><td dir="ltr">'+(x.demand!==undefined?num(x.demand)+' / '+num(x.capacity)+' '+esc(x.unit):'')+'</td><td>'+(x.demand!==undefined?pct(x):'')+'</td><td>'+esc(refText(x.ref))+'</td><td>'+badge(x.status)+'</td></tr>'+(x.note||x.fix||x.warn?'<tr><td colspan="5"><small>'+esc(x.status==='fail'&&x.fix?x.fix:x.note||x.warn||'')+'</small></td></tr>':'');
+}
+const tableHead='<thead><tr><th>الفحص والعنصر</th><th>المطلوب / المقاومة</th><th>الاستغلال</th><th>البند</th><th>الحالة</th></tr></thead>';
+function matrix197(a,full){
+ const groups=[...new Set(a.checks.map(x=>x.group))];
+ const open=a.checks.map((x,j)=>[x,j]).filter(([x])=>x.status==='fail'||x.status==='missing');
+ let html='';
+ if(open.length)html+='<h4>يتطلب تغييراً أو بيانات</h4><div class="table188"><table>'+tableHead+'<tbody>'+open.map(([x,j])=>row197(x,j)).join('')+'</tbody></table></div>'+(full?'':'<div id="spot197"></div><small>اضغط أي صف لإظهار العنصر على المسقط.</small>');
+ html+=groups.map(g=>{
+  const all=a.checks.map((x,j)=>[x,j]).filter(([x])=>x.group===g&&(x.status==='ok'||x.status==='na'||x.status==='excluded'));
+  if(!all.length)return '';
+  const rows=full?all:all.sort((p,q)=>(q[0].ratio||0)-(p[0].ratio||0)).slice(0,6);
+  const body='<div class="table188"><table>'+tableHead+'<tbody>'+rows.map(([x,j])=>row197(x,j)).join('')+'</tbody></table></div>'+(full||all.length<=6?'':'<small>الأشد استغلالاً من '+all.length+' فحصاً. القائمة الكاملة في التقرير.</small>');
+  return full?'<h4>'+g+'</h4>'+body:'<details><summary>'+g+' • '+all.length+' فحصاً متحققاً أو خارج النطاق</summary>'+body+'</details>';
+ }).join('');
+ return html;
+}
+function status197(a,undocumented){
+ const s=a.status,verdict=undocumented.length&&s.verdict==='تحقق حسابياً ضمن النطاق'?'بيانات ناقصة':s.verdict;
+ const color=verdict==='يتطلب تغييراً'?'#c0281f':verdict==='بيانات ناقصة'?'#a86a00':'#087755';
+ return card('نتيجة التحقق الحسابي','<strong class="big177" id="verdict197" style="color:'+color+'">'+verdict+'</strong><p>متحقق '+s.ok+' • غير متحقق '+s.fail+' • بيانات ناقصة '+(s.missing+undocumented.length)+' • مستبعد '+s.excluded+'</p>'+
+ (undocumented.length?note('وضع المشروع الموثّق • مدخلات لم تؤكَّد من مستند • '+undocumented.map(esc).join('، ')):'')+(a.c.mode?'':note('وضع تجريبي • القيم الافتراضية غير مؤكدة ولا تصلح لمشروع حقيقي.'))+
+ note('الاعتماد المهني للتنفيذ منفصل عن هذه النتيجة. لا يمنحه التطبيق، ويلزمه مهندس مسؤول يراجع الحساب والمخططات والموقع.')+
+ (a.migrated.length?a.migrated.map(note).join(''):''));
+}
+function compare197(list,active){
+ const cell=a=>{
+  if(a.error)return '<div style="padding:10px;border-radius:10px;background:#f4f5f4"><strong>'+a.c.fc+' MPa</strong><br>'+esc(a.error)+'</div>';
+  const s=a.common.slab,b=a.common.beam,f=a.common.foot;
+  return '<div style="padding:10px;border-radius:10px;background:'+(a.c.fc===active?'#dcf3ed':'#f4f5f4')+'"><strong>خرسانة '+a.c.fc+' MPa'+(a.c.fc===active?' • المعروض':'')+'</strong><br>'+a.status.verdict+' • غير متحقق '+a.status.fail+'<br>السقف '+(s?spec(s.bar,s.pitch)+' • ترخيم '+num(s.ratio*100,0)+'٪':'لا شبكة')+'<br>الرباط '+(b?b.count+'Ø'+b.bar+' • أتاري كل '+b.pitch+' مم':'—')+'<br>الأساس '+(f?spec(f.bar,f.pitch):'—')+' • أعرض شريط '+Math.max(0,...a.walls.map(w=>w.strap?.ok?w.strap.B:w.foot?.B||0))/10+' سم<br>حديد '+num(a.quantities.steel/1000,2)+' طن • خرسانة '+num(a.quantities.concrete,1)+' م³</div>';
+ };
+ return card('خياران للخرسانة • لكل خيار تصميمه','<div class="grid177">'+list.map(cell).join('')+'</div><button type="button" id="swapfc197">عرض تصميم '+(active===25?35:25)+' MPa بالتفصيل</button><small>الكميات تقريبية دون وصلات وخطافات وهدر، وتصلح للمقارنة فقط.</small>');
+}
+function preview197(r){
+ const d=(v,n=0)=>num(v[1]-v[0],n);
+ return card('معاينة الحل',(r.steps.length?r.steps.map((s,j)=>'<p><b>'+(j+1)+'. '+esc(s.label)+'</b><br>غير المتحقق من '+s.failsBefore+' إلى '+s.failsAfter+' • الحديد '+num(s.steel[0],0)+' ← '+num(s.steel[1],0)+' كغم ('+(s.steel[1]>=s.steel[0]?'+':'')+d(s.steel)+') • الخرسانة '+num(s.concrete[0],1)+' ← '+num(s.concrete[1],1)+' م³</p>'+(s.consent?note(esc(s.consent)):'')).join(''):'<p>لا يوجد بديل ضمن القيود يقلل الفحوص غير المتحققة.</p>')+
+ (r.remaining.length?'<h4>يبقى غير متحقق بعد استنفاد البدائل</h4>'+r.remaining.slice(0,12).map(x=>'<p><b>'+esc(x.name)+'</b><br>'+esc(x.note)+'</p>').join('')+note('لم تُغيَّر الأحمال ولا مقاومة المواد ولا فئة التشطيبات ولا التربة. القيد الواجب تغييره مذكور لكل عنصر.'):r.steps.length?'<p><b style="color:#087755">كل الفحوص المحسوبة تتحقق بعد هذه التغييرات.</b></p>':'')+
+ (r.steps.length?'<button type="button" class="hot" id="apply197">تطبيق وإعادة الحساب</button>':'')+'<button type="button" id="cancel197">إغلاق المعاينة</button>');
+}
+const confirmKeys=[['soil','تحمل التربة ونوعه ووحدته من تقرير التربة'],['fc','مقاومة الخرسانة من مواصفة المشروع'],['brick','صنف الطابوق والمونة أو فحص المنشور'],['loads','الأحمال الحية والدائمة حسب استعمال المبنى'],['layers','طبقات الأرضية والسطح'],['stair','سماكة بلاطة الدرج وحمله']];
+const confirmOf={soil:'soil',unit:'soil',soilNet:'soil',df:'soil',gs:'soil',ks:'soil',fc:'fc',brickClass:'brick',mortar:'brick',fmTest:'brick',live:'loads',roof:'loads',balLive:'loads',stairLive:'loads',extra:'loads',waist:'stair'};
+function report197(plan,a,ls,confirmed){
+ const c=a.c,s=a.common.slab,today=new Date().toISOString().slice(0,10);
+ const labels={soil:'تحمل التربة',unit:'معامل وحدة التحمل إلى kPa',soilNet:'نوع التحمل • 1 صافٍ 0 إجمالي',df:'عمق التأسيس م',gs:'وزن التربة kN/m³',ks:'معامل رد فعل التربة kN/m³',fc:'مقاومة الخرسانة MPa',fy:'إجهاد خضوع الحديد MPa',rc:'وزن الخرسانة kN/m³',brick:'وزن المباني kN/m³',brickClass:'صنف الطابوق • 1 أ 2 ب 3 ج',mortar:'المونة • 1 M/S 2 N',fmTest:'مقاومة منشور مفحوص MPa',live:'الحي للطابق kN/m²',roof:'الحي للسطح kN/m²',balLive:'حي الشرفة kN/m²',stairLive:'حي الدرج kN/m²',extra:'دائم إضافي kN/m²',edgeLoad:'حاجز الشرفة kN/m',sustained:'الحي المستمر ٪',damage:'حد العناصر غير الإنشائية L/',attach:'تأخير التشطيبات أشهر',slab:'سمك السقف مم',bh:'ارتفاع الرباط مم • 0 تلقائي',composite:'مقطع مركب',tb:'عرض الرباط المعلق مم • 0 سمك الجدار',fh:'سمك الأساس مم',waist:'سماكة بلاطة الدرج مم',cover:'غطاء السقف مم',bc:'غطاء الرباط مم',fcov:'غطاء الأساس مم',surcharge:'ردم فوق الأساس kPa',parapet:'ارتفاع الستارة م',tank:'وزن الخزان kN',roofStair:'فتحة درج إلى السطح'};
+ const inputs=Object.keys(labels).map(k=>'<tr><td>'+labels[k]+'</td><td dir="ltr">'+c[k]+'</td><td>'+(c.mode?(confirmOf[k]?(confirmed[confirmOf[k]]?'مؤكد من مستند':'مفترض'):'اختيار تصميمي'):'تجريبي')+'</td></tr>').join('');
+ const refs=Object.entries(S.REF).map(([k,r])=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td>'+esc(r[3])+'</td><td dir="ltr">'+esc(r[4])+'</td></tr>').join('');
+ const excluded=a.checks.filter(x=>x.status==='excluded'||x.status==='na'||x.status==='missing').map(x=>'<li>'+esc(x.name)+' • '+esc(x.note||'')+'</li>').join('');
+ const feet=a.walls.map((w,j)=>'<tr><td>ج'+(j+1)+' '+(w.axis==='x'?'رأسي':'أفقي')+' '+num(w.at/100)+' م</td><td>'+num(w.max||0,1)+'</td><td>'+(w.strap?.ok?w.strap.B/10+' مع شدّاد':w.combined?.ok?w.combined.B/10+' مشترك':w.foot?w.foot.B/10:'—')+'</td><td>'+(w.foot?.bar?'Ø'+w.foot.bar+'@'+w.foot.pitch:w.strap?.section?'Ø'+w.strap.section.bar+'@'+w.strap.section.pitch:w.combined?.bottom?'Ø'+w.combined.bottom.bar+'@'+w.combined.bottom.pitch:'—')+'</td></tr>').join('');
+ return '<div id="report197"><h2>تقرير الحساب الإنشائي • دار العراق '+S.VERSION+'</h2><p>'+today+' • أرض '+num(plan.config.width/100)+' × '+num(plan.config.length/100)+' م • '+a.n+' طابق • جدران طابوق حاملة • خرسانة '+c.fc+' MPa • '+(c.mode?'مدخلات مشروع':'وضع تجريبي')+'</p>'+
+ '<h3>النتيجة</h3><p><b>'+a.status.verdict+'</b> • متحقق '+a.status.ok+' • غير متحقق '+a.status.fail+' • بيانات ناقصة '+a.status.missing+'</p><p>هذا تحقق حسابي ضمن نطاق الجاذبية. ليس اعتماداً مهنياً للتنفيذ.</p>'+
+ '<h3>المدخلات</h3><table>'+inputs+'</table><h3>طبقات الأرضية والسطح</h3><table>'+ls.map(l=>'<tr><td>'+esc(l.name)+'</td><td>طابق '+l.floor+' مم</td><td>سطح '+l.roof+' مم</td><td>'+l.density+' kN/m³</td></tr>').join('')+'</table>'+
+ '<h3>سجل الحساب</h3>'+a.decks.map(d=>d.error?'<p>سقف '+floor(d.i)+' • '+esc(d.error)+'</p>':'<p><b>سقف '+floor(d.i)+'</b> • مساحة '+num(d.area)+' م² • دائم '+num(d.D)+' وحي '+num(d.L)+' kN/m² • مجموع الأحمال '+num(d.total[0]+d.total[1])+' kN ومجموع الردود '+num(d.sum[0]+d.sum[1])+' kN • باقي اتزان العزوم '+d.residual.toExponential(1)+' • درجات الحرية '+d.dof+' • أكبر عنصر '+num(d.hmax)+' م • عزم موجب '+num(d.pos)+' وسالب '+num(d.neg)+' kN·m/m • قص '+num(d.shear)+' kN/m • نقاط فقدت التلامس '+d.released.length+'</p>').join('')+
+ (s?'<p><b>شبكة السقف</b> Ø'+s.bar+' كل '+s.pitch+' مم علوي وسفلي بالاتجاهين • مقاومة الانحناء '+num(s.phiM)+' kN·m/m والقص '+num(s.phiV)+' kN/m • أشد ترخيم '+num(s.ratio*100,0)+'٪ • مع تشقق الانكماش '+num(s.restrained*100,0)+'٪</p>':'')+
+ '<h3>جدول الأسس</h3><table><tr><th>المحور</th><th>حمل الخدمة kN/m</th><th>العرض سم</th><th>العرضي</th></tr>'+feet+'</table>'+
+ '<h3>مصفوفة الفحوص</h3>'+matrix197(a,true)+
+ '<h3>المستبعد وغير المنطبق والناقص</h3><ul>'+excluded+'</ul>'+
+ '<h3>التنبيهات</h3><ul>'+a.issues.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>'+
+ '<h3>المراجع</h3><table><tr><th>المرجع</th><th>البند</th><th>الموضوع</th><th>شرط التطبيق</th><th>الرابط</th></tr>'+refs+'</table><p>أرقام البنود تُطابق مع النسخة المرخّصة قبل أي استعمال تنفيذي.</p></div>';
+}
 root.showStructure188=function(panel,plan,state){
- const saved=state.structure188||{},v={...S.defaults,...saved.settings},ls=S.layers();
+ const saved=state.structure188||{},v={...S.defaults,...saved.settings},ls=S.layers(),undo=[];
+ // Projects saved before 1.9.7. Slab is fixed at 200 mm and concrete is one of two grades.
+ if([0,180].includes(v.slab))v.slab=200;
+ if(![25,35].includes(v.fc))v.fc=v.fc<35?25:35;
+ let confirmed={...saved.confirmed};
  ls.forEach((l,i)=>{for(const k of ['floor','roof','density'])if(Number.isFinite(saved.layers?.[i]?.[k]))l[k]=saved.layers[i][k]});
  const fields=names=>names.map(([k,title])=>field(k,title,v[k])).join('');
+ const yes=[[0,'لا'],[1,'نعم']];
  const coverageKeys={};
  const extras=[plan,...plan.levels||[]].flatMap((p,i)=>p.rooms.map((r,j)=>{
   if(!S.openKinds.includes(r.kind))return '';
@@ -249,69 +352,124 @@ root.showStructure188=function(panel,plan,state){
   return '<label style="display:flex;align-items:center;gap:8px"><input style="width:auto" type="checkbox" data-cover="'+key+'" '+((saved.coverage?.[token]??r.covered===true)?'checked':'')+'>'+esc(floor(i)+' • '+r.name+' • '+num(r.w/100)+' × '+num(r.h/100)+' م')+'</label>';
  })).join('');
  const mat=ls.map((l,i)=>'<div class="layer188">'+esc(l.name)+['floor','roof','density'].map((k,j)=>field(k+i,['طابق مم','سطح مم','kN/m³'][j],l[k])).join('')+'</div>').join('');
- panel.innerHTML='<div id="struct188"><h2>تصميم إنشائي • ACI 318M-14</h2><p>جدران حاملة • '+plan.config.floors+' طابق • الخرسانة المسلحة</p>'+note('تحليل جاذبية أولي • غير تنفيذي. راجع التنبيهات وتقرير التربة قبل اعتماد أي مقطع.')+
- '<div class="grid177">'+field('soil','تحمّل التربة المسموح الإجمالي',v.soil||null)+options('unit','وحدة التحمل',[[1,'kPa • kN/m²'],[9.80665,'طن قوة/م²'],[98.0665,'كغم قوة/سم²']],v.unit)+
- options('fh','ارتفاع الأساس لكل المحاور',[[300,'٣٠ سم'],[400,'٤٠ سم']],v.fh)+options('slab','سمك السقف الثابت لكل الطوابق',[[200,'٢٠ سم ثابت']],200)+options('slabAuto','حديد السقف',[[0,'حسب اختيار الحديد الرئيسي'],[1,'تلقائي ١٢ أو ١٦ للسقف فقط']],v.slabAuto)+options('bar','حديد رئيسي مضلّع',[[0,'١٢ أو ١٦ مم'],[12,'Ø12'],[16,'Ø16']],v.bar)+
- field('sustained','الحي المستمر ٪ • قيمة افتراضية قابلة للتعديل',v.sustained)+options('damage','عناصر غير إنشائية متصلة',[[480,'حساسة للترخيم • L/480'],[240,'غير حساسة • L/240'],[0,'دون عناصر متصلة • آني']],v.damage)+
+ if(!document.getElementById('style197')){
+  const st=document.createElement('style');st.id='style197';
+  st.textContent='#report197{background:#000;color:#fff;padding:10px;border-radius:10px;overflow:auto;font-family:"Times New Roman",serif}#report197 table{border-collapse:collapse;width:100%}#report197 td,#report197 th{border:1px solid #777;padding:3px 5px;font-size:.85em;color:#fff}#report197 b{color:inherit}#struct188 tr[data-row]{cursor:pointer}@media print{body *{visibility:hidden!important}#report197,#report197 *{visibility:visible!important}#report197{position:absolute;top:0;right:0;left:0;background:#fff;color:#000}#report197 td,#report197 th{color:#000;font-size:9px}}';
+  document.head.appendChild(st);
+ }
+ panel.innerHTML='<div id="struct188"><h2>تصميم إنشائي • ACI 318M-14</h2><p>جدران طابوق حاملة • '+plan.config.floors+' طابق • خرسانة مسلحة • أحمال الجاذبية</p>'+
+ '<div class="grid177">'+options('mode','وضع المدخلات',[[0,'تجريبي • قيم افتراضية'],[1,'مشروع موثّق']],v.mode)+'</div>'+
+ '<details id="confirm197"'+(v.mode?' open':'')+'><summary>توثيق المدخلات • لوضع المشروع</summary><p>علّم ما أكدته من مستند. ما لا يُعلَّم يبقى «مفترضاً» ويمنع نتيجة «تحقق حسابياً».</p>'+confirmKeys.map(([k,t])=>'<label style="display:flex;align-items:center;gap:8px"><input style="width:auto" type="checkbox" data-confirm="'+k+'" '+(confirmed[k]?'checked':'')+'>'+esc(t)+'</label>').join('')+'</details>'+
+ '<h3>التربة</h3><div class="grid177">'+field('soil','تحمّل التربة المسموح من التقرير',v.soil||null)+options('unit','وحدة التحمل',[[1,'kPa • kN/m²'],[9.80665,'طن قوة/م²'],[98.0665,'كغم قوة/سم²']],v.unit)+options('soilNet','نوع التحمل في التقرير',[[0,'إجمالي'],[1,'صافٍ']],v.soilNet)+fields([['df','عمق التأسيس م • للتحمل الصافي'],['gs','وزن التربة kN/m³ • للتحمل الصافي'],['ks','معامل رد فعل التربة kN/m³ • صفر إن لم يتوفر']])+'</div><small id="unit197"></small>'+
+ '<h3>المواد</h3><div class="grid177">'+options('fc','مقاومة الخرسانة الأسطوانية',[[25,'٢٥ MPa'],[35,'٣٥ MPa']],v.fc)+options('brickClass','صنف الطابوق العراقي • م.ق.ع 25',[[1,'أ • 18 نيوتن/مم²'],[2,'ب • 13 نيوتن/مم²'],[3,'ج • 9 نيوتن/مم²']],v.brickClass)+options('mortar','مونة البناء',[[1,'سمنت ورمل قوية • M أو S'],[2,'اعتيادية • N']],v.mortar)+field('fmTest','مقاومة منشور بناء مفحوص MPa • صفر لاعتماد الصنف',v.fmTest)+'</div>'+
+ '<h3>القطاعات</h3><div class="grid177">'+options('fh','سمك الأساس لكل المحاور',[[300,'٣٠ سم'],[400,'٤٠ سم']],v.fh)+options('slab','سمك السقف الثابت لكل الطوابق',[[200,'٢٠ سم ثابت']],200)+options('slabAuto','حديد السقف',[[0,'حسب اختيار الحديد الرئيسي'],[1,'تلقائي ١٢ أو ١٦ للسقف فقط']],v.slabAuto)+options('bar','حديد رئيسي مضلّع',[[0,'١٢ أو ١٦ مم'],[12,'Ø12'],[16,'Ø16']],v.bar)+
+ options('bh','ارتفاع الرباط تحت البلاطة',[[0,'٣٠ لطابق أو طابقين، ٤٠ لثلاثة'],[300,'٣٠ سم'],[400,'٤٠ سم']],v.bh)+options('composite','صب الرباط مع البلاطة كمقطع مركب',yes,v.composite)+options('tb','عرض الرباط المعلّق',[[0,'بسمك الجدار'],[300,'٣٠ سم'],[350,'٣٥ سم'],[400,'٤٠ سم']],v.tb)+'</div>'+
+ '<h3>الخدمة</h3><div class="grid177">'+field('sustained','الحي المستمر ٪',v.sustained)+options('damage','عناصر غير إنشائية متصلة',[[480,'حساسة للترخيم • L/480'],[240,'غير حساسة • L/240'],[0,'دون عناصر متصلة • آني']],v.damage)+options('attach','تركيب القواطع والتشطيبات بعد فك القوالب',[[0,'مباشرة • لا خصم'],[3,'بعد ٣ أشهر'],[6,'بعد ٦ أشهر'],[12,'بعد سنة']],v.attach)+
  fields([['people','أشخاص على كامل السطح'],['mass','كتلة الشخص كغم']])+'</div>'+
  (extras?'<details><summary>تحديد المساحات المسقفة الإضافية</summary><p>الغرف والممرات الداخلية محسوبة تلقائياً. حدّد فقط المساحات المغطاة المستندة على جدران حاملة، واترك الكوابيل والفناء المفتوح دون تحديد. تُقرأ الشرفات الأمامية تلقائياً من بيانات الطابق الأعلى.</p>'+extras+'</details>':'')+
  '<details><summary>طبقات الأرضية والسطح</summary><p>السماكات بالملم، والصفر يستبعد المادة. القيم أمثلة قابلة للتعديل.</p>'+mat+'</details>'+
- '<details><summary>الأحمال والمواد والغطاء</summary><div class="grid177">'+
- fields([['balLive','حي الشرفة kN/m²'],['edgeLoad','وزن حاجز الشرفة الأمامي kN/m'],['fc','مقاومة أسطوانية MPa'],['rc','خرسانة kN/m³'],['brick','مباني kN/m³'],['finish','إكساء وجهي الجدار kN/m²'],['live','الحي للطابق kN/m²'],['roof','الحي للسطح kN/m²'],['extra','دائم إضافي لكل سقف kN/m²'],['parapet','ارتفاع الستارة م'],['surcharge','ضغط الردم فوق الأساس kPa'],['cover','غطاء السقف مم'],['bc','غطاء الرباط مم'],['fcov','غطاء الأساس مم'],['span','أدنى بحر حر مفروض للرباط م']])+
- options('bh','ارتفاع الرباط',[[0,'٣٠ لطابق أو طابقين، ٤٠ لثلاثة'],[300,'٣٠ سم'],[400,'٤٠ سم']],v.bh)+options('envelope','غلاف المقارنة للشرائح والرباطات',[[0,'باتجاه البحر القصير'],[1,'غلاف مستقل لكل جدار']],v.envelope)+'</div></details>'+
+ '<details><summary>الأحمال والدرج والخزان والأغطية</summary><div class="grid177">'+
+ fields([['live','الحي للطابق kN/m²'],['roof','الحي للسطح kN/m²'],['balLive','حي الشرفة kN/m²'],['stairLive','حي الدرج kN/m²'],['waist','سماكة بلاطة الدرج مم'],['edgeLoad','وزن حاجز الشرفة الأمامي kN/m'],['extra','دائم إضافي لكل سقف kN/m²'],['rc','خرسانة kN/m³'],['brick','مباني kN/m³'],['finish','إكساء وجهي الجدار kN/m²'],['parapet','ارتفاع الستارة م'],['surcharge','ضغط الردم فوق الأساس kPa'],['tank','وزن الخزان المملوء على السطح kN • صفر إن لم يوجد'],['tankX','مركز الخزان من اليسار م'],['tankY','مركز الخزان من الشارع م'],['tankA','ضلع قاعدة الخزان م'],['cover','غطاء السقف مم'],['bc','غطاء الرباط مم'],['fcov','غطاء الأساس مم'],['span','أدنى بحر حر مفروض للرباط م']])+
+ options('roofStair','فتحة درج في سقف الطابق الأخير',[[1,'نعم • درج إلى السطح'],[0,'لا • السقف مغلق فوق الدرج']],v.roofStair)+options('envelope','غلاف حمل الرباطات',[[0,'باتجاه البحر القصير'],[1,'غلاف مستقل لكل جدار']],v.envelope)+options('strip','حد أدنى احتياطي بشريحة بسيطة',[[0,'لا • السقف المستمر يحكم'],[1,'نعم • محافظ جداً']],v.strip)+'</div></details>'+
  '<button type="button" id="calc188" class="hot">احسب وحدّث النتائج</button><div id="results188" aria-live="polite"></div>'+
- '<details><summary>أساس الحساب وحدوده</summary><p>الأطوال بالسنتيمتر في البلان. يفترض كل جدار داخلي أو محيطي للغرف حاملاً، ويأخذ أشد مقطع في كل شريط متصل. تُنقل ردود أفعال الشبكة للأسس بمتوسط كل وجه دون جمع أغلفة مستقلة. يلزم تدقيق التركزات وتحميل البحور بالتناوب. تُحل الشرائح المتجاورة في اتجاه التحميل بمعادلة العزوم الثلاثة بصلابة ثابتة ونهايات بسيطة. يفحص المحرك تأثير توزيع الحمل الحي ويقارن مع غلاف الارتكاز البسيط. ردود الأفعال القصوى لا تُجمع كوزن كلي. شبكة واحدة للوجهين والاتجاهين حسب أشد عزم وقص وبالعمق الفعّال للطبقة الداخلية. السمك ثابت لكل الطوابق. يتناقص تباعد القضبان من ٣٠٠ إلى ٧٥ مم بخطوة ٥ مم لكل قطر مسموح. يُستخدم L/20 كفحص أولي محافظ للبحر القصير، دون حساب ترخيم تفصيلي. الغلاف بالاتجاهين يختبر كل اتجاه مستقلاً. لا يحاكي تفاعل البلاطة ثنائية الاتجاه أو الفتحات. تُحل شبكة متعامدة بانتقالات مشتركة واستمرار الدوران على كل محور، بإسناد رأسي عند محاور الرباطات. لا يشمل الحل صلابة الالتواء أو مرونة الجدار أو الترخيم المتشقق. تُضاف صلابة انحناء الجزء النازل لرباط الدرج على خط الشبكة. يُفحص القص بعرض متر خارج مقطع المسند على مسافة العمق الفعال التقريبي مع فصل الذروة الموضعية. الشرفات الأمامية من الطابق الأعلى تتصل بالسقف أدناه عند تطابق الجذر. راجع حمل الحاجز والحمل الحي. ضغط الأشخاص موزع على كامل السطح ويؤخذ الأكبر بينه وبين الحي المحدد.</p><p>الحديد fy = 420 MPa. فحوص مختارة وفق ACI 318M-14 للخرسانة الاعتيادية. الحمل الأكبر من 1.4D و1.2D + 1.6L. للعناصر البسيطة M = wL²/8 و V = wL/2. جرى فحص الترخيم على شرائح مستقلة. معامل الانحناء 0.90 والقص 0.75. As المطلوب ثم الموفّر. يبدأ ارتفاع الرباط التلقائي تحت البلاطة من ٣٠ سم لطابق أو طابقين و٤٠ لثلاثة، ولا يتغير إلا باختيارك. القطاع فوق الفتحة يفترض حملاً موزعاً. للرباط يقدّر الترخيم النسبي بحد أعلى من أقصى تقوس مضروباً بمربع البحر مقسوماً على ثمانية باستعمال القصور الفعال، مع إهمال مساهمة حديد الضغط.</p><p>تُزاح القاعدة عند الحد للداخل ويُحسب الضغط باتزان مقطع صلب دون شد للتربة، مع وزن الأساس والردم المنتظمين. لا يشمل الهبوط والتفاوت وضغط المياه واللكم والتواء الجسور واستمرارية الرباط والرياح والزلازل وفحص الجدران وردود الأفعال المركزة والخزانات والبروزات وأحمال الدرج الفعلية. لا تعتمد القيم الافتراضية دون تحقق. لا يغيّر الحساب النموذج المعماري.</p><p>مراجع للمراجعة • ACI 318M-14 • 5.3.1 لأحمال D وL فقط، 13.2.7 للأسس، 22.5 للقص، 24.2 للترخيم و24.3.2 لتباعد القضبان. يلزم تحديد الكود المحلي النافذ للمشروع.</p><p><a href="https://uomustansiriyah.edu.iq/media/lectures/5/5_2018_11_29%2101_47_39_AM.pdf" target="_blank" rel="noopener">ACI 318M-14 • النص المتري</a><br><a href="https://structurepoint.org/publication/pdf/DE-One-Way-Slab-ACI-14-spBeam-v1000.pdf" target="_blank" rel="noopener">مثال بلاطة مستمرة • StructurePoint</a><br><a href="https://www.fhwa.dot.gov/engineering/geotech/pubs/010943.pdf" target="_blank" rel="noopener">الأساسات السطحية • FHWA</a></p></details></div>';
- const box=document.getElementById('results188'),get=k=>{const el=document.getElementById(id(k));return el.value===''&&k!=='soil'?NaN:Number(el.value)};
- function run(){
-  try{
-   const key=w=>[w.axis,w.at,w.lo,w.hi].join('/');
-   const c={...S.defaults};for(const k in c)if(k!=='fy')c[k]=get(k);
-   ls.forEach((l,i)=>{for(const k of ['floor','roof','density'])l[k]=get(k+i)});
-   const coverage={},stored={};
-   panel.querySelectorAll('[data-cover]').forEach(el=>{coverage[el.dataset.cover]=stored[coverageKeys[el.dataset.cover]]=el.checked});
-   const a=S.calculate(plan,c,ls,coverage),alt=S.calculate(plan,{...c,fh:700-c.fh},ls,coverage);
-   if(!a.walls.length)throw Error('لا توجد محاور قابلة للفحص.');
-   state.structure188={coverage:stored,settings:c,layers:ls.map(l=>({...l}))};
-   const missing=x=>x.frames.concat(x.walls.flatMap(w=>w.rows)).filter(t=>!t.beam).length;
-   const deeper=a.bh===300&&missing(a)?S.calculate(plan,{...c,bh:400},ls,coverage):null;
-   const usable=x=>x.walls.filter(w=>w.foot&&!w.edge&&!w.overlap&&!w.foot.blocked).length;
-   const choices=(deeper&&missing(deeper)<missing(a)?'<button type="button" id="beam196">تجربة رباط ٤٠ سم • المقاطع غير المحسومة تنخفض من '+missing(a)+' إلى '+missing(deeper)+'</button>':'')+
-    (usable(alt)>usable(a)?'<button type="button" id="foot196">تجربة أساس '+alt.c.fh/10+' سم • المقاطع المركزية المفحوصة ترتفع من '+usable(a)+' إلى '+usable(alt)+'</button>':'')+
-    (c.bar?'<button type="button" id="bars196">اختبار Ø12 وØ16 لكل العناصر</button>':'');
-   box.innerHTML=choices+schedule(a)+review192(a)+[...a.issues].map(note).join('')+
-    '<h3>الأساس والرباط</h3>'+options('wall','المحاور حسب الحمل • الأعلى أولاً',a.walls.map((w,i)=>[i,'ج'+(i+1)+(w.edge?' • طرفي':'')+' • '+num(w.D+w.L,1)+' kN/m • '+(w.foot?(w.edge||w.overlap||w.foot.blocked?'تجريبي ':'')+w.foot.B/10+' × '+w.foot.h/10+' سم • ':'')+w.rows.at(-1).rooms.join(' / ')]),0)+
-    (a.common.foot?'<button type="button" id="steel190">عرض أول أساس له تسليح موحّد</button>':'')+'<div id="wall188"></div><h3>تسليح السقف المستمر</h3>'+options('room','اختر السقف',a.decks.map((z,i)=>[i,'سقف '+floor(i)]),0)+'<div class="card177" id="room188"></div>';
-   for(const [btn,key,val] of [['beam196','bh',400],['foot196','fh',alt.c.fh],['bars196','bar',0]]){
-    const el=document.getElementById(btn);if(el)el.onclick=()=>{document.getElementById(id(key)).value=val;run()};
-   }
-   const selector=document.getElementById(id('wall'));
-   selector.selectedIndex=Math.max(0,a.walls.findIndex(w=>key(w)===box.dataset.axis));
-   const wall=()=>{const w=a.walls[get('wall')];box.dataset.axis=key(w);document.getElementById('wall188').innerHTML=summary189(w,a)+'<p>محور '+(w.axis==='x'?'رأسي من اليسار':'أفقي من الشارع')+' '+num(w.at/100)+' م • من '+num(w.lo/100)+' إلى '+num(w.hi/100)+' م</p>'+draw(plan,w)+'<small>البرتقالي محور الجدار'+(w.foot?' والأخضر عرض الشريط داخل الأرض.':'.')+'</small>'+compare190(w,a,alt)+report(w,a);
-    for(const [btn,k,value] of [['trySteel191','slabAuto',1]]){
-     const el=document.getElementById(btn);
-     if(el)el.onclick=()=>{document.getElementById(id(k)).value=value;run();document.getElementById('foot189')?.scrollIntoView({block:'center'})};
-    }
-    const swap=document.getElementById('switch190');if(swap)swap.onclick=()=>{document.getElementById(id('fh')).value=alt.c.fh;run();document.getElementById('foot189').scrollIntoView({block:'center'})};
-    const jump=document.getElementById('soilJump189');
-    if(jump)jump.onclick=()=>{const soil=document.getElementById(id('soil'));soil.focus();soil.scrollIntoView({block:'center'})};
-   };
-   document.getElementById('jumpGrid192').onclick=()=>document.getElementById(id('room')).scrollIntoView({block:'center'});
-   box.querySelectorAll('[data-check]').forEach(el=>el.onclick=()=>{selector.selectedIndex=+el.dataset.check;wall();document.getElementById('foot189').scrollIntoView({block:'center'})});
-   const steel=document.getElementById('steel190');
-   if(steel)steel.onclick=()=>{
-    selector.selectedIndex=a.walls.findIndex(w=>w.foot&&!w.edge&&!w.overlap&&!w.foot.blocked);
-    wall();document.querySelector('#wall188 h4.mesh190').scrollIntoView({block:'center'});
-   };
-   const room=()=>{
-    const target=document.getElementById('room188'),i=get('room');
-    const mode=document.getElementById(id('layer194'))?.value||'grid';
-    target.innerHTML=slabPlan(a,i,mode);
-    document.getElementById(id('layer194')).onchange=room;
-   };
-   document.getElementById(id('wall')).onchange=wall;document.getElementById(id('room')).onchange=room;wall();room();
-  }catch(e){box.textContent=e.message}
+ '<details><summary>أساس الحساب وحدوده</summary><p>الأطوال تُقرأ من البلان بالسنتيمتر ويجري الحساب بدقة كاملة قبل التقريب. كل سقف متصل يُحل شبكةً متعامدة مستمرة بالاتجاهين فوق محاور الجدران. المنور والفناء غير المسقف وفتحة الدرج فراغات حقيقية. الرباط المعلّق يدخل بصلابته ووزنه ولا يُثبَّت رأسياً إلا عند مسنديه. الحمل الحي يُحل لكل غرفة منفردة ثم يُركَّب أسوأ نمط متزامن لكل مقطع. ردود الأفعال تنتقل طابقاً فطابقاً ويُكوَّن الغلاف عند المقطع. يُفحص اتزان القوى والعزوم لكل سقف، وتُحرَّر نقاط الارتكاز التي يتجاوز رفعها الوزن الواقع عليها ويعاد التحليل.</p><p>النموذج بلا صلابة التواء للبلاطة، فالعزوم والترخيم أكبر من الواقع. نهاية الجدار لا تثبّت الشريحة التي تتجاوزها. محاور الجدران مساند حدّية، وخطوط الشبكة داخل سمك الجدار تُضم إلى محوره.</p><p>الرياح والزلازل مستبعدة بقرار المالك. الهبوط يحتاج بيانات من تقرير التربة. مقاومة البناء من صنف الطابوق العراقي وجدول طريقة مقاومة الوحدة، أو من فحص منشور تدخله. طبقة السبيس ليست تقرير تحمل.</p><p>المراجع • ACI 318M-14 للخرسانة، ASCE 7-10 لمعاملات الأحمال، TMS 402-13 و602-13 لجدران الطابوق، والمواصفة العراقية 25/1988 لأصناف الطابوق. جدول البنود الكامل في التقرير.</p></details></div>';
+ const box=document.getElementById('results188');
+ const get=k=>{const el=document.getElementById(id(k));if(!el)return v[k];return el.value===''&&k!=='soil'?NaN:Number(el.value)};
+ const setFields=obj=>{for(const k in obj){v[k]=obj[k];const el=document.getElementById(id(k));if(el&&k!=='beams')el.value=obj[k]}if('beams' in obj&&!obj.beams?.length)delete v.beams};
+ const unitNote=()=>{
+  const soil=get('soil'),q=soil*get('unit'),el=document.getElementById('unit197');
+  el.textContent=soil?'التحمل المدخل يساوي '+num(q,1)+' kPa = '+num(q/9.80665,2)+' طن قوة/م² = '+num(q/98.0665,3)+' كغم قوة/سم².'+(q<40||q>600?' قيمة غير مألوفة. تحقق من الوحدة.':''):'لم يُدخل تحمل التربة. تبقى فحوص الأساس «بيانات ناقصة».';
+ };
+ function compute(){
+  const key=w=>[w.axis,w.at,w.lo,w.hi].join('/');
+  const c={...S.defaults};for(const k in c)if(k!=='fy')c[k]=get(k);
+  if(v.beams?.length)c.beams=v.beams;
+  ls.forEach((l,i)=>{for(const k of ['floor','roof','density'])l[k]=get(k+i)});
+  const coverage={},stored={};
+  panel.querySelectorAll('[data-cover]').forEach(el=>{coverage[el.dataset.cover]=stored[coverageKeys[el.dataset.cover]]=el.checked});
+  confirmed={};panel.querySelectorAll('[data-confirm]').forEach(el=>{confirmed[el.dataset.confirm]=el.checked});
+  const a=S.calculate(plan,c,ls,coverage),alt=S.calculate(plan,{...c,fh:700-c.fh},ls,coverage);
+  let other;try{other=S.calculate(plan,{...c,fc:c.fc===25?35:25},ls,coverage)}catch(e){other={error:e.message,c:{fc:c.fc===25?35:25}}}
+  if(!a.walls.length)throw Error('لا توجد محاور قابلة للفحص.');
+  Object.assign(v,c);
+  state.structure188={coverage:stored,settings:{...c},layers:ls.map(l=>({...l})),confirmed:{...confirmed},version:S.VERSION};
+  const undocumented=c.mode?confirmKeys.filter(([k])=>!confirmed[k]).map(([,t])=>t):[];
+  const pair=c.fc===25?[a,other]:[other,a];
+  box.innerHTML=status197(a,undocumented)+
+   (a.status.fail?'<button type="button" class="hot" id="solve197">معاينة الحل • تجربة البدائل آلياً</button>':'')+
+   (undo.length?'<button type="button" id="undo197">تراجع عن آخر تطبيق</button>':'')+'<div id="preview197"></div>'+
+   compare197(pair,c.fc)+schedule(a)+card('مصفوفة الفحوص',matrix197(a,false))+review192(a)+[...a.issues].map(note).join('')+
+   '<h3>الأساس والرباط</h3>'+options('wall','المحاور حسب الحمل • الأعلى أولاً',a.walls.map((w,i)=>[i,'ج'+(i+1)+(w.edge?' • طرفي':'')+' • '+num(w.D+w.L,1)+' kN/m • '+(w.strap?.ok?w.strap.B/10+' × '+c.fh/10+' سم مع شدّاد • ':w.combined?.ok?'مشترك '+w.combined.B/10+' سم • ':w.foot?(w.edge||w.overlap||w.foot.blocked?'غير محسوم ':'')+w.foot.B/10+' × '+w.foot.h/10+' سم • ':'')+w.rows.at(-1).rooms.join(' / ')]),0)+
+   (a.common.foot?'<button type="button" id="steel190">عرض أول أساس له تسليح موحّد</button>':'')+'<div id="wall188"></div><h3>تسليح السقف المستمر</h3>'+options('room','اختر السقف',a.decks.map((z,i)=>[i,'سقف '+floor(i)]),0)+'<div class="card177" id="room188"></div>'+
+   '<h3>التقرير والتحقق من النموذج</h3><button type="button" id="report197btn">إنشاء تقرير قابل للطباعة</button><button type="button" id="mesh197">فحص تقارب الشبكة • قد يستغرق وقتاً</button><div id="mesh197out"></div><div id="reportHost197"></div>';
+  const on=(name,fn)=>{const el=document.getElementById(name);if(el)el.onclick=fn};
+  on('swapfc197',()=>{document.getElementById(id('fc')).value=c.fc===25?35:25;run()});
+  on('undo197',()=>{setFields(undo.pop());run()});
+  on('solve197',()=>{
+   const host=document.getElementById('preview197');host.innerHTML='<p>جارٍ تجربة البدائل…</p>';
+   setTimeout(()=>{
+    try{
+     const r=S.solve(plan,c,ls,coverage);
+     host.innerHTML=preview197(r);
+     on('cancel197',()=>{host.innerHTML=''});
+     on('apply197',()=>{
+      if(r.steps.some(s=>s.consent)&&!confirm('الحل يتضمن بنداً يحتاج موافقتك\n'+r.steps.filter(s=>s.consent).map(s=>s.consent).join('\n')+'\n\nهل توافق على تطبيقه؟'))return;
+      const prev={};for(const k of Object.keys(r.settings))if(JSON.stringify(r.settings[k])!==JSON.stringify(c[k]))prev[k]=c[k]??null;undo.push(prev);setFields(r.settings);run();
+     });
+     host.scrollIntoView({block:'start'});
+    }catch(e){host.textContent=e.message}
+   },30);
+  });
+  on('report197btn',()=>{
+   const host=document.getElementById('reportHost197');
+   host.innerHTML='<button type="button" id="print197">طباعة أو حفظ PDF</button>'+report197(plan,a,ls,confirmed);
+   on('print197',()=>{if(typeof window.print==='function')window.print();else alert('الطباعة غير متاحة في هذا الجهاز. انسخ التقرير أو افتح التطبيق من المتصفح.')});
+   host.scrollIntoView({block:'start'});
+  });
+  on('mesh197',()=>{
+   const out=document.getElementById('mesh197out');out.innerHTML='<p>جارٍ إعادة الحل بشبكة ٣٠ سم…</p>';
+   setTimeout(()=>{
+    try{
+     const rows=S.convergence(plan,c,ls,coverage);
+     out.innerHTML='<div class="table188"><table><thead><tr><th>السقف</th><th>العنصر الأكبر م</th><th>درجات الحرية</th><th>عزم موجب</th><th>عزم سالب</th><th>ترخيم مرن مم</th></tr></thead><tbody>'+rows.map(r=>'<tr><th>'+floor(r.i)+' • ٦٠ سم</th><td>'+num(r.coarse.h)+'</td><td>'+r.coarse.dof+'</td><td>'+num(r.coarse.pos)+'</td><td>'+num(r.coarse.neg)+'</td><td>'+num(r.coarse.gross)+'</td></tr><tr><th>'+floor(r.i)+' • ٣٠ سم</th><td>'+num(r.fine.h)+'</td><td>'+r.fine.dof+'</td><td>'+num(r.fine.pos)+'</td><td>'+num(r.fine.neg)+'</td><td>'+num(r.fine.gross)+'</td></tr>').join('')+'</tbody></table></div><small>الفرق بين الشبكتين يقيس حساسية النتائج لحجم العنصر. ذروة العزم السالب عند نهايات الجدران موضعية وتتأثر بالشبكة أكثر من غيرها.</small>';
+    }catch(e){out.textContent=e.message}
+   },30);
+  });
+  box.querySelectorAll('tr[data-row]').forEach(tr=>tr.onclick=()=>{
+   const x=a.checks[+tr.dataset.row],spot=document.getElementById('spot197');
+   if(spot){spot.innerHTML='<p><b>'+esc(x.name)+'</b></p>'+locate197(plan,x);spot.scrollIntoView({block:'center'})}
+  });
+  const selector=document.getElementById(id('wall'));
+  selector.selectedIndex=Math.max(0,a.walls.findIndex(w=>key(w)===box.dataset.axis));
+  const wall=()=>{const w=a.walls[get('wall')];box.dataset.axis=key(w);document.getElementById('wall188').innerHTML=summary189(w,a)+'<p>محور '+(w.axis==='x'?'رأسي من اليسار':'أفقي من الشارع')+' '+num(w.at/100)+' م • من '+num(w.lo/100)+' إلى '+num(w.hi/100)+' م</p>'+draw(plan,w)+'<small>البرتقالي محور الجدار'+(w.foot?' والأخضر عرض الشريط داخل الأرض.':'.')+'</small>'+compare190(w,a,alt)+report(w,a);
+   const swap=document.getElementById('switch190');if(swap)swap.onclick=()=>{document.getElementById(id('fh')).value=alt.c.fh;run();document.getElementById('foot189')?.scrollIntoView({block:'center'})};
+   const jump=document.getElementById('soilJump189');
+   if(jump)jump.onclick=()=>{const soil=document.getElementById(id('soil'));soil.focus();soil.scrollIntoView({block:'center'})};
+   const trySteel=document.getElementById('trySteel191');if(trySteel)trySteel.onclick=()=>{document.getElementById(id('slabAuto')).value=1;run()};
+  };
+  on('jumpGrid192',()=>document.getElementById(id('room')).scrollIntoView({block:'center'}));
+  box.querySelectorAll('[data-check]').forEach(el=>el.onclick=()=>{selector.selectedIndex=+el.dataset.check;wall();document.getElementById('foot189').scrollIntoView({block:'center'})});
+  on('steel190',()=>{
+   selector.selectedIndex=a.walls.findIndex(w=>w.foot&&!w.edge&&!w.overlap&&!w.foot.blocked);
+   wall();document.querySelector('#wall188 h4.mesh190')?.scrollIntoView({block:'center'});
+  });
+  const room=()=>{
+   const target=document.getElementById('room188'),i=get('room');
+   const mode=document.getElementById(id('layer194'))?.value||'grid';
+   target.innerHTML=a.decks[i].error?note(esc(a.decks[i].error)):slabPlan(a,i,mode);
+   const layer=document.getElementById(id('layer194'));if(layer)layer.onchange=room;
+  };
+  document.getElementById(id('wall')).onchange=wall;document.getElementById(id('room')).onchange=room;wall();room();
  }
- panel.querySelectorAll('#struct188 input,#struct188 select').forEach(el=>el.oninput=()=>box.textContent='تغيّرت البيانات. اضغط احسب لتحديث النتائج.');
+ function run(){
+  // Old results are removed before the new run so nothing stale stays on screen.
+  box.removeAttribute('data-fresh');box.textContent='جارٍ الحساب…';unitNote();
+  setTimeout(()=>{try{compute();box.dataset.fresh=String(Date.now())}catch(e){box.textContent=e.message}},20);
+ }
+ panel.querySelectorAll('#struct188 input,#struct188 select').forEach(el=>el.oninput=()=>{
+  if(box.contains(el))return;
+  box.removeAttribute('data-fresh');box.textContent='تغيّرت البيانات. اضغط احسب لتحديث النتائج.';unitNote();
+ });
  document.getElementById('calc188').onclick=run;run();
 };
 })(globalThis);

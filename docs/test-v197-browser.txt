@@ -1,0 +1,19 @@
+PASS version label
+PASS engine version
+PASS old project migrates to 200 mm and 25 MPa
+PASS verdict shown • يتطلب تغييراً
+PASS no horizontal overflow at 390 px • 390
+PASS two concrete options shown
+PASS solve button present when checks fail
+PASS preview lists steps
+PASS after apply the verdict improved • بيانات ناقصة
+PASS settings changed by apply
+PASS undo offered
+PASS stale results cleared on input change
+PASS recalculated with weak soil
+PASS undo restores previous settings
+PASS restored project keeps settings
+PASS report has matrix and references
+PASS element located on plan
+PASS no page errors
+BROWSER OK
