@@ -88,7 +88,7 @@ function solve(n,bw,elements,rhs){
   return u.map((v,i)=>v/scale[i]);
  });
 }
-function analyse(deck,D,L,balLive,edgeLoad,depth=0){
+function analyse(deck,D,L,balLive,edgeLoad,depth=0,frame=null){
  const nodes=new Map(),members=new Map(),{X,Y,supports,cells,balconies}=deck;
  const coord=(x,y)=>x.toFixed(5)+'/'+y.toFixed(5);
  function point(x,y){
@@ -113,6 +113,42 @@ function analyse(deck,D,L,balLive,edgeLoad,depth=0){
   const a=point(x,y),b=point(x+w,y),c=point(x,y+h),d=point(x+w,y+h);
   side(a,b,'x',h/200,bal,'after');side(c,d,'x',h/200,bal,'before');side(a,c,'y',w/200,bal,'after');side(b,d,'y',w/200,bal,'before');
  }
+ // A trimmer shares mesh displacements and rotation along its axis.
+ // Only actual wall nodes have prescribed vertical displacement.
+ const trimmers=[];
+ if(deck.st&&frame){
+  const {b,h,slab,rc}=frame; // m, downstand below slab, kN/m3
+  const free=deck.sides.filter(s=>!s.supported);
+  const along=s=>s.axis==='x'?'y':'x';
+  const edges=[...members.values()];
+  const long=deck.st.h>=deck.st.w?'x':'y';
+  free.sort((a,b)=>(b.axis===long)-(a.axis===long));
+  function connect(s){
+   const k=along(s),row=edges.filter(e=>e.axis===k&&Math.abs(e.a[s.axis]-s.at)<1e-5)
+    .sort((a,b)=>a.a[k]-b.a[k]);
+   const stop=p=>p.walls.length||trimmers.some(t=>t.axis!==s.axis&&t.parts.some(e=>e.a===p||e.b===p));
+   let i=row.findIndex(e=>Math.abs(e.a[k]-s.lo)<1e-5);
+   if(i<0)return;
+   while(i>0&&!stop(row[i].a)&&row[i-1].b===row[i].a)i--;
+   if(!stop(row[i].a))return;
+   let j=i;
+   while(row[j].b[k]<s.hi-1e-5||!stop(row[j].b)){
+    if(row[j+1]?.a!==row[j].b)return;
+    j++;
+   }
+   const parts=row.slice(i,j+1);
+   if(parts.some(e=>e.trim))return;
+   const t={axis:s.axis,at:s.at,lo:parts[0].a[k],hi:parts.at(-1).b[k],parts,pos:0,neg:0,V:0};
+   // Incremental gross rectangular EI relative to a metre of slab.
+   for(const e of parts){
+    e.trim=t;e.extra=b*(((slab+h)/slab)**3-1);
+    e.q[0]+=b*h*rc;
+   }
+   trimmers.push(t);s.framed=true;
+  }
+  for(let pass=0;pass<2;pass++)for(const s of free)if(!s.framed)connect(s);
+  if(free.some(s=>!s.framed))deck.alerts.push('تعذر وصل بعض حواف الدرج بمسندين. يلزم تحديد مسار الرباط.');
+ }
  let n=0,bw=0;
  const order=X.length<Y.length?(a,b)=>a.y-b.y||a.x-b.x:(a,b)=>a.x-b.x||a.y-b.y;
  for(const p of [...nodes.values()].sort(order)){
@@ -125,7 +161,7 @@ function analyse(deck,D,L,balLive,edgeLoad,depth=0){
   if(axis==='x'&&balconies.some(r=>Math.abs(a.y-r.y)<.001&&a.x>=r.x-.001&&b.x<=r.x+r.w+.001))q[0]+=edgeLoad;
   e.l=l;e.d=[a.v,a.dirs[axis],b.v,b.dirs[axis]];
   const ids=e.d.filter(v=>v>=0);bw=Math.max(bw,Math.max(...ids)-Math.min(...ids));
-  e.K=[[12,6*l,-12,6*l],[6*l,4*l*l,-6*l,2*l*l],[-12,-6*l,12,-6*l],[6*l,2*l*l,-6*l,4*l*l]].map(r=>r.map(v=>t*v/l**3));
+  e.K=[[12,6*l,-12,6*l],[6*l,4*l*l,-6*l,2*l*l],[-12,-6*l,12,-6*l],[6*l,2*l*l,-6*l,4*l*l]].map(r=>r.map(v=>(t+(e.extra||0))*v/l**3));
   e.F=q.map((w,k)=>{
    total[k]+=w*l;
    return [l/2,l*l/12,l/2,-l*l/12].map((v,i)=>{if(e.d[i]>=0)rhs[k][e.d[i]]+=v*w;return v*w});
@@ -141,7 +177,14 @@ function analyse(deck,D,L,balLive,edgeLoad,depth=0){
   const R=U.map((u,k)=>K.map((row,i)=>row.reduce((v,c,j)=>v+c*(u[d[j]]||0),-F[k][i])));
   for(const k of [0,1]){a.reaction[k]-=R[k][0];b.reaction[k]-=R[k][2]}
   for(const [g,q] of [[1.4,0],[1.2,1.6]]){
-   const [v,m,r,end]=R[0].map((x,i)=>(x*g+R[1][i]*q)/t),w=(g*e.q[0]+q*e.q[1])/t;
+   if(e.trim){
+    // Envelope the entire composite mesh line for preliminary beam actions.
+    const [v,m,r,end]=R[0].map((x,i)=>x*g+R[1][i]*q),w=g*e.q[0]+q*e.q[1];
+    const z=Math.max(0,Math.min(l,-v/w)),t=e.trim;
+    t.pos=Math.max(t.pos,m,-end,m-v*z-w*z*z/2);
+    t.neg=Math.max(t.neg,-m,end);t.V=Math.max(t.V,Math.abs(v),Math.abs(r));
+   }
+   const [v,m,r,end]=R[0].map((x,i)=>(x*g+R[1][i]*q)/(t+(e.extra||0))),w=(g*e.q[0]+q*e.q[1])/(t+(e.extra||0));
    // Downward displacement positive. Internal sagging moment positive.
    const z=Math.max(0,Math.min(l,-v/w)),peak=m-v*z-w*z*z/2;
    if(q>0){
@@ -200,7 +243,13 @@ function analyse(deck,D,L,balLive,edgeLoad,depth=0){
   }
  }
  if(sum.some((v,k)=>Math.abs(v-total[k])>.00001*Math.max(1,total[k])))throw Error('فشل فحص اتزان الأحمال');
- return {tension,pos,neg,shear,localShear,top,bottom,total,sum,uplift};
+ for(const t of trimmers)delete t.parts;
+ let grossMM=0;
+ if(frame){
+  const EI=4700*Math.sqrt(frame.fc)*1000*frame.slab**3/12;
+  for(const p of nodes.values())if(p.v>=0)grossMM=Math.max(grossMM,Math.abs(U[0][p.v]+U[1][p.v])*1000/EI);
+ }
+ return {trimmers,grossMM,tension,pos,neg,shear,localShear,top,bottom,total,sum,uplift};
 }
 const api={geometry,analyse};if(typeof module==='object')module.exports=api;else root.Deck194=api;
 })(globalThis);

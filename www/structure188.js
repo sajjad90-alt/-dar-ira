@@ -72,10 +72,10 @@ function slab(c,ls,r,roof){
  }
  return trial;
 }
-function beam(c,b,h,clear,D,L){
+function beam(c,b,h,clear,D,L,actions=null){
  for(const bar of c.bar?[c.bar]:[12,16]){
-  const d=h-c.bc-10-bar/2,span=clear?clear+Math.min(.25,d/1000):0;
-  const U=strength(D,L),s=flex(c,b,h,d,U*span**2/8,U*span/2,bar,true);
+  const d=h-c.bc-10-bar/2,span=actions?clear:clear?clear+Math.min(.25,d/1000):0;
+  const U=strength(D,L),s=flex(c,b,h,d,actions?Math.max(actions.pos,actions.neg):U*span**2/8,actions?actions.V:U*span/2,bar,true);
   if(!s||span*1000>16*h)continue;
   const need=Math.max(0,s.V/.75-s.phiV/.75);
   if(need>.66*Math.sqrt(c.fc)*b*d/1000)continue;
@@ -130,7 +130,7 @@ function uniform(c,items,kind){
   const set=[];
   for(const obj of items){
    let s;
-   if(beamMode)s=beam({...c,bar},obj.b,obj.beam.h,obj.clear,obj.D,obj.L);
+   if(beamMode)s=beam({...c,bar},obj.b,obj.beam.h,obj.clear,obj.beamD??obj.D,obj.beamL??obj.L,obj.actions);
    else s=flex(c,1000,obj.h,obj.h-c.fcov-bar/2,obj.M,obj.V,bar);
    if(s)set.push({obj,s});
   }
@@ -251,7 +251,7 @@ function roofGrid(c,panels,h){
  return null;
 }
 const openKinds=['access','front','garage','yard','balcony','terrace'];
-function roofModel(c,ls,floors,coverage){
+function roofModel(c,ls,floors,coverage,bh){
  const entries=[];
  floors.forEach((p,i)=>p.rooms.forEach((r,j)=>{
   const optional=openKinds.includes(r.kind);
@@ -289,10 +289,11 @@ function roofModel(c,ls,floors,coverage){
   for(const p of areas)Object.assign(p,q);
   Object.assign(deck,q,{i});
   try{
-   const result=Grid.analyse(deck,q.D,q.L,Math.max(c.balLive,q.L),c.edgeLoad,Math.max(0,h-c.cover-24)/1000);
+   const result=Grid.analyse(deck,q.D,q.L,Math.max(c.balLive,q.L),c.edgeLoad,Math.max(0,h-c.cover-24)/1000,{b:floor.config.inner/100,h:bh/1000,slab:h/1000,rc:c.rc,fc:c.fc});
    Object.assign(deck,result);
    for(const s of deck.supports){
     const len=(s.hi-s.lo)/100;
+    s.f.serviceD=(s.dead||0)/len;s.f.serviceL=(s.live||0)/len;
     s.f.dead=Math.max(0,s.dead/len);s.f.live=Math.max(0,s.live/len);
    }
   }catch(e){deck.error=e.message;deck.alerts.push(e.message)}
@@ -342,7 +343,7 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
  const floors=[plan,...plan.levels||[]],n=floors.length,H=plan.stair?.height||324,bh=c.bh||(n>=3?400:300);
  if(n!==+plan.config.floors||n>3||plan.config.structure!=='masonry'&&plan.config.structure)throw Error('اختر مشروع جدران حاملة مع كل الطوابق المطلوبة.');
  const walls=[],issues=new Set();
- const {panels,lines,grid,decks,h:roofH,longest,minH}=roofModel(c,ls,floors,coverage);
+ const {panels,lines,grid,decks,h:roofH,longest,minH}=roofModel(c,ls,floors,coverage,bh);
  for(const deck of decks)for(const alert of deck.alerts)issues.add(alert);
  if(decks.some(d=>d.localShear>d.main?.phiV))issues.add('ذروة القص المحلية تتجاوز مقاومة الشريحة في النموذج. لم يثبت أمان القص الموضعي. يلزم تدقيق مناطق التركّز قبل الاعتماد.');
  if(decks.some(d=>d.st))issues.add('فُرّغ موضع الدرج من السقف. يلزم تدقيق أبعاد الفتحة وتسليح حوافها وردود فعل الدرج.');
@@ -354,7 +355,7 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
   for(let j=1;j<cuts.length;j++){
    const lo=cuts[j-1],hi=cuts[j],all=faces.filter(f=>f.lo<=lo&&f.hi>=hi);
    if(!all.length)continue;
-   const rows=[],failed=new Set();let D=0,L=0,gap=false,transfer=false;
+   let beamD=0,beamL=0;const rows=[],failed=new Set();let D=0,L=0,gap=false,transfer=false;
    for(let i=n-1;i>=0;i--){
     const side=all.filter(f=>f.i===i);
     if(!side.length){if(rows.length)gap=true;continue}
@@ -364,14 +365,18 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
     const wall=(wallHeight-(bh+h)/1000)*(t*c.brick+c.finish);
     const ring=bh/1000*t*c.rc;
     const parapet=roof&&side.length===1?c.parapet*(t*c.brick+c.finish):0;
-    const slabD=side.reduce((s,f)=>s+Math.max(f.width*f.panel.D,f.dead||0),0);
-    const slabL=side.reduce((s,f)=>s+Math.max(f.width*f.panel.L,f.live||0),0);
+    const envD=side.reduce((s,f)=>s+Math.max(f.width*f.panel.D,f.dead||0),0);
+    const envL=side.reduce((s,f)=>s+Math.max(f.width*f.panel.L,f.live||0),0);
+    // One equilibrium load case for soil. Independent maxima are not additive.
+    const slabD=side.reduce((a,f)=>a+f.serviceD,0),slabL=side.reduce((a,f)=>a+f.serviceL,0);
+    if(!Number.isFinite(slabD+slabL))throw Error('فشل نقل ردود أفعال السقف إلى الجدران. '+(decks[i].error||''));
+    beamD+=wall+ring+parapet+envD;beamL+=envL;
     const openings=floors[i].openings.filter(z=>z.axis===(axis==='x'?'v':'h')&&Math.abs(z.at+z.gap/2-at)<1&&z.start<hi&&z.start+z.size>lo);
     const clear=Math.max(c.span,...openings.map(z=>z.size/100));
     for(const f of side)if(!f.panel.main)failed.add(f.panel);
     if(gap||failed.size)transfer=true;
     D+=wall+ring+parapet+slabD;L+=slabL;
-    rows.push({i,b,wall,ring,parapet,slabD,slabL,D,L,clear,beam:transfer?null:beam(c,b,bh,clear,D,L),rooms:side.map(f=>f.panel.r.name),openings});
+    rows.push({i,b,wall,ring,parapet,slabD,slabL,D,L,clear,beamD,beamL,beam:transfer?null:beam(c,b,bh,clear,beamD,beamL),rooms:side.map(f=>f.panel.r.name),openings});
    }
    if(gap)issues.add('توجد محاور علوية لا تستمر إلى الأساس. يلزم تحديد مسار نقل الحمل.');
    walls.push({axis,at,lo,hi,rows,D,L,gap,transfer,failed:[...failed],foot:gap||transfer?null:footing(c,rows.at(-1).b,D,L)});
@@ -379,13 +384,17 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
  }
  // Continuous strip per axis, governed by the maximum local line load.
  for(const w of walls){
-  const run=walls.filter(v=>v.axis===w.axis&&v.at===w.at&&!v.gap);
+  const collinear=walls.filter(v=>v.axis===w.axis&&v.at===w.at&&!v.gap).sort((a,b)=>a.lo-b.lo);
+  let first=collinear.indexOf(w),last=first;
+  while(first>0&&collinear[first-1].hi===collinear[first].lo)first--;
+  while(last>=0&&last+1<collinear.length&&collinear[last].hi===collinear[last+1].lo)last++;
+  const run=collinear.slice(first,last+1);
   if(w.gap)continue;
   const worst=run.reduce((a,b)=>a.D+a.L>=b.D+b.L?a:b);
   if(worst!==w)w.control=worst.lo;
   const U=Math.max(...run.map(v=>strength(v.D,v.L)));
   w.blockers=[...new Set(run.flatMap(v=>v.failed))];
-  w.foot=run.some(v=>v.transfer)?null:footing(c,w.rows.at(-1).b,worst.D,worst.L,U);
+  w.foot=run.some(v=>v.transfer||v.D<=0||v.D+v.L<=0)?null:footing(c,w.rows.at(-1).b,worst.D,worst.L,U);
   if(w.foot){
    const limit=10*(w.axis==='x'?plan.config.width:plan.config.length);
    const q=w.foot,b=w.rows.at(-1).b;
@@ -405,7 +414,18 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
   w.max=worst.D+worst.L;
  }
  for(const w of walls)if(w.foot)w.overlap=walls.some(v=>v.foot&&v.axis===w.axis&&v.at!==w.at&&v.lo<w.hi&&v.hi>w.lo&&v.location.from<w.location.to&&w.location.from<v.location.to);
- const rows=walls.flatMap(w=>w.rows);
+ for(const deck of decks){
+  const rows=walls.flatMap(w=>w.rows.filter(r=>r.i===deck.i).map(r=>[r,(w.hi-w.lo)/100]));
+  deck.transferred=['slabD','slabL'].map(k=>rows.reduce((sum,[r,l])=>sum+r[k]*l,0));
+  if(deck.transferred.some((v,k)=>!Number.isFinite(v)||Math.abs(v-deck.total[k])>1e-5*Math.max(1,deck.total[k])))throw Error('اختلال اتزان حمل السقف مع المحاور.');
+ }
+ const frames=decks.flatMap(d=>d.trimmers.map(t=>{
+  t.b=floors[d.i].config.inner*10;t.clear=(t.hi-t.lo)/100;
+  t.actions={pos:t.pos,neg:t.neg,V:t.V};
+  t.beam=beam(c,t.b,bh,t.clear,0,0,t.actions);
+  return t;
+ }));
+ const rows=[...walls.flatMap(w=>w.rows),...frames];
  const common={
   slab:grid,
   beam:uniform(c,rows.filter(r=>r.beam),'beam'),
@@ -417,7 +437,8 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
    deeper.issues.unshift('زاد ارتفاع الرباط التلقائي إلى ٤٠ سم وأُعيد حساب الأحمال.');return deeper;
   }
  }
- return {common,decks,deflectionReview:roofH<minH,roofH,longest,minH,panels,walls:walls.sort((a,b)=>b.D+b.L-a.D-a.L),issues:[...issues],bh,n,c};
+ if(frames.some(f=>!f.beam))issues.add('لم يتحقق قطاع موحد لكل رباطات الدرج.');
+ return {frames,common,decks,deflectionReview:roofH<minH,roofH,longest,minH,panels,walls:walls.sort((a,b)=>b.D+b.L-a.D-a.L),issues:[...issues],bh,n,c};
 }
 const api={strip,openKinds,slabSteel,slab,locate,contact,calculate,defaults,layers,flex,beam,footing,loads,strength};
 if(node)module.exports=api;else root.Structure188=api;
