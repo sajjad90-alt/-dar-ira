@@ -3,7 +3,8 @@
 (function(root){
 'use strict';
 const node=typeof module!=='undefined'&&module.exports,G=node?require('./orthogonal'):root.HouseOrthogonal;
-const defaults={soil:0,unit:1,fc:25,fy:420,rc:25,brick:18,finish:.6,live:2,roof:2,people:0,mass:80,extra:0,slab:200,bar:0,bh:0,cover:25,bc:40,fcov:75,surcharge:10,parapet:1,fh:300,slabAuto:0,span:0,envelope:0};
+const Grid=node?require('./deck194'):root.Deck194;
+const defaults={balLive:3,edgeLoad:1,soil:0,unit:1,fc:25,fy:420,rc:25,brick:18,finish:.6,live:2,roof:2,people:0,mass:80,extra:0,slab:200,bar:0,bh:0,cover:25,bc:40,fcov:75,surcharge:10,parapet:1,fh:300,slabAuto:0,span:0,envelope:0};
 const materials=[['بلاط سيراميك',22,12],['مونة تثبيت',21,30],['رمل تسوية',18,50],['لياسة السقف',20,15],['عزل مائي',12,4],['عزل حراري',.35,50],['خرسانة ميول',22,60],['مرمر',27,20],['بورسلان',23,12],['طبقة إضافية',20,0]];
 const layers=()=>materials.map(([name,density,mm],i)=>({name,density,floor:i<4?mm:0,roof:[3,4,5,6].includes(i)?mm:0}));
 const area=d=>Math.PI*d*d/4,up=(v,s)=>Math.ceil(v/s)*s,down=(v,s)=>Math.floor(v/s)*s;
@@ -11,6 +12,7 @@ const strength=(D,L)=>Math.max(1.4*D,1.2*D+1.6*L);
 function check(c,layers){
  for(const k of Object.keys(defaults))if(!Number.isFinite(c[k])||c[k]<0)throw Error('أكمل الحقول بقيم موجبة أو صفر.');
  if(![0,1].includes(c.slabAuto)||![300,400].includes(c.fh)||![1,9.80665,98.0665].includes(c.unit)||![0,12,16].includes(c.bar)||![0,180,200].includes(c.slab)||![0,300,400].includes(c.bh))throw Error('راجع اختيارات القطاع.');
+ if(c.balLive<=0)throw Error('راجع حمل الشرفة الحي.');
  if(c.fc<20||c.fc>40||c.fy!==420||c.rc<22||c.rc>26||c.brick<5||c.brick>30||c.cover<20||c.bc<35||c.fcov<75||c.live<=0||c.roof<=0||c.mass<30||!Number.isInteger(c.people))throw Error('حدود النموذج خرسانة ٢٠–٤٠ MPa، حديد ٤٢٠، وزن الخرسانة ٢٢–٢٦ والمباني ٥–٣٠. راجع الأغطية والأحمال وعدد الأشخاص.');
  for(const l of layers)if(![l.floor,l.roof,l.density].every(x=>Number.isFinite(x)&&x>=0)||l.density<=0||l.density>40||l.floor>1000||l.roof>1000)throw Error('راجع سماكات الطبقات وأوزانها الحجمية.');
 }
@@ -280,34 +282,72 @@ function roofModel(c,ls,floors,coverage){
    lines.get(key).push(f);byFloor[i].push(f);
   }
  }
- byFloor.forEach(analyseBands);
+ const decks=floors.map((floor,i)=>{
+  const areas=panels.filter(p=>p.i===i);
+  const deck=Grid.geometry(floor,floors[i+1],areas,byFloor[i]);
+  const q=loads(ls,c,i===floors.length-1,Math.max(.01,deck.area),h);
+  for(const p of areas)Object.assign(p,q);
+  Object.assign(deck,q,{i});
+  try{
+   const result=Grid.analyse(deck,q.D,q.L,Math.max(c.balLive,q.L),c.edgeLoad,Math.max(0,h-c.cover-24)/1000);
+   Object.assign(deck,result);
+   for(const s of deck.supports){
+    const len=(s.hi-s.lo)/100;
+    s.f.dead=Math.max(0,s.dead/len);s.f.live=Math.max(0,s.live/len);
+   }
+  }catch(e){deck.error=e.message;deck.alerts.push(e.message)}
+  for(const b of deck.balconies){
+   const l=(b.root-b.y)/100,bLive=Math.max(q.L,c.balLive);
+   b.M=strength(q.D*l*l/2+c.edgeLoad*l,bLive*l*l/2);
+   b.V=strength(q.D*l+c.edgeLoad,bLive*l);
+   deck.neg=Math.max(deck.neg||0,b.M);
+   deck.shear=Math.max(deck.shear||0,b.V);
+   for(const s of deck.supports.filter(s=>s.axis==='y'&&s.at===b.root&&s.lo<b.x+b.w&&s.hi>b.x&& !s.f.sign)){
+    s.f.balD=Math.max(s.f.balD||0,q.D*l+c.edgeLoad);
+    s.f.balL=Math.max(s.f.balL||0,bLive*l);
+   }
+  }
+  return deck;
+ });
+ byFloor.forEach((faces,i)=>analyseBands(faces.filter(f=>!f.panel.stair)));
+ for(const row of byFloor)for(const f of row){
+  if(f.balD){f.dead=Math.max(f.dead||0,f.width*f.panel.D+f.balD);f.live=Math.max(f.live||0,f.width*f.panel.L+f.balL)}
+ }
  for(const p of panels){
   const L=p.span+Math.max(floors[p.i].config.outer,floors[p.i].config.inner)/100;
   p.pos=Math.max(p.pos,p.U*L*L/8);p.shear=Math.max(p.shear,p.U*L/2);
  }
- const grid=roofGrid(c,panels,h);
+ for(const d of decks){
+  const pp=panels.filter(p=>p.i===d.i);
+  d.pos=Math.max(d.pos||0,...pp.map(p=>p.pos));d.neg=Math.max(d.neg||0,...pp.map(p=>p.neg));d.shear=Math.max(d.shear||0,...pp.map(p=>p.shear));
+ }
+ const grid=decks.some(d=>d.error)?null:roofGrid(c,[...panels,...decks],h);
+ if(grid)grid.used=decks.length;
  for(const p of panels){
   p.deflectionReview=h<p.minimum;
   if(!grid){
    const bars=c.bar&&!c.slabAuto?[c.bar]:[12,16];
    const fitting=bars.filter(b=>h-2*c.cover-4*b>=Math.max(25,b));
    const capacity=Math.max(...fitting.map(b=>.75*.17*Math.sqrt(c.fc)*(h-c.cover-1.5*b)));
-   p.reason=!fitting.length?'الغطاء لا يسمح بتركيب الشبكتين':
+   p.reason=decks[p.i].error||((decks[p.i].shear>capacity&&fitting.length)?'غلاف القص للسقف يتجاوز المقاومة':null);
+   if(!p.reason)p.reason=!fitting.length?'الغطاء لا يسمح بتركيب الشبكتين':
     p.shear>capacity?'القص يتجاوز مقاومة الخرسانة':
     'لم تتحقق شبكة موحّدة لهذا السقف عند السمك الثابت';
   }
  }
- return {lines,panels,grid,h,longest,minH};
+ return {lines,panels,grid,h,longest,minH,decks};
 }
 function calculate(plan,settings={},ls=layers(),coverage={}){
  const c={...defaults,...settings};if(c.slab===0)c.slab=200;check(c,ls);
  const floors=[plan,...plan.levels||[]],n=floors.length,H=plan.stair?.height||324,bh=c.bh||(n>=3?400:300);
  if(n!==+plan.config.floors||n>3||plan.config.structure!=='masonry'&&plan.config.structure)throw Error('اختر مشروع جدران حاملة مع كل الطوابق المطلوبة.');
  const walls=[],issues=new Set();
- const {panels,lines,grid,h:roofH,longest,minH}=roofModel(c,ls,floors,coverage);
- if(panels.some(p=>p.stair||p.irregular))issues.add('يشمل الغلاف الأولي الهول والفضاءات غير المنتظمة. لم تُحلّل حواف فتحات الدرج أو تسليحها الموضعي.');
+ const {panels,lines,grid,decks,h:roofH,longest,minH}=roofModel(c,ls,floors,coverage);
+ for(const deck of decks)for(const alert of deck.alerts)issues.add(alert);
+ if(decks.some(d=>d.localShear>d.main?.phiV))issues.add('ذروة القص المحلية تتجاوز مقاومة الشريحة في النموذج. لم يثبت أمان القص الموضعي. يلزم تدقيق مناطق التركّز قبل الاعتماد.');
+ if(decks.some(d=>d.st))issues.add('فُرّغ موضع الدرج من السقف. يلزم تدقيق أبعاد الفتحة وتسليح حوافها وردود فعل الدرج.');
  if(panels.some(p=>p.optional))issues.add('المساحات المضافة تفترض إسناداً على جدران عند الحواف. لا ينطبق ذلك على الكوابيل أو الحواف الحرة.');
- if(panels.some(p=>p.uplift))issues.add('ظهرت ردود فعل سالبة. تحقق من الارتكاز والتثبيت قبل استخدام النتائج.');
+ if(decks.some(d=>d.uplift)||panels.some(p=>p.uplift))issues.add('ظهرت ردود فعل سالبة. تحقق من الارتكاز والتثبيت قبل استخدام النتائج.');
  if(!grid)for(const p of panels)issues.add(p.reason);
  for(const faces of lines.values()){
   const {axis,at}=faces[0],cuts=[...new Set(faces.flatMap(f=>[f.lo,f.hi]))].sort((a,b)=>a-b);
@@ -377,7 +417,7 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
    deeper.issues.unshift('زاد ارتفاع الرباط التلقائي إلى ٤٠ سم وأُعيد حساب الأحمال.');return deeper;
   }
  }
- return {common,deflectionReview:roofH<minH,roofH,longest,minH,panels,walls:walls.sort((a,b)=>b.D+b.L-a.D-a.L),issues:[...issues],bh,n,c};
+ return {common,decks,deflectionReview:roofH<minH,roofH,longest,minH,panels,walls:walls.sort((a,b)=>b.D+b.L-a.D-a.L),issues:[...issues],bh,n,c};
 }
 const api={strip,openKinds,slabSteel,slab,locate,contact,calculate,defaults,layers,flex,beam,footing,loads,strength};
 if(node)module.exports=api;else root.Structure188=api;

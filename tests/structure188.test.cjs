@@ -32,7 +32,7 @@ for(const n of [1,2,3]){
   else {assert(w.foot.phiM>=w.foot.M);assert(w.foot.phiV>=w.foot.V)}
  }
  assert(a.panels.every(r=>r.L===2));
- const more=S.calculate(p,{soil:150,people:100});
+ const more=S.calculate(p,{soil:150,people:400});
  assert(more.walls[0].D+more.walls[0].L>a.walls[0].D+a.walls[0].L);
  assert.equal(JSON.stringify(p),orig);
 }

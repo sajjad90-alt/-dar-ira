@@ -13,7 +13,7 @@ const a=S.calculate(p,{soil:150,slab:200});
 assert.equal(a.longest,495);assert.equal(a.roofH,200);
 assert(a.panels.every(t=>t.h===200&&t.main.pitch===a.common.slab.pitch&&t.main.phiM>=Math.max(t.neg,t.pos)&&t.main.phiV>=t.shear));
 assert(a.panels.some(t=>t.neg>0));assert(a.walls[0].foot);
-assert.equal(a.common.slab.used,a.panels.length);
+assert.equal(a.common.slab.used,a.decks.length);
 const j=p.rooms.findIndex(r=>r.kind==='front');
 const extra=S.calculate(p,{soil:150},undefined,{['0-'+j]:true});
 assert.equal(extra.panels.length,a.panels.length+1);
