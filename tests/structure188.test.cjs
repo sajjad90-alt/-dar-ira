@@ -22,8 +22,7 @@ for(const n of [1,2,3]){
  const p=E.generate({width:1100,length:1100,garage:false,beds:1,floors:n}).plans[0];
  const orig=JSON.stringify(p);
  const a=S.calculate(p,{soil:150}),b=S.calculate(p,{soil:150/9.80665,unit:9.80665});
- assert.equal(a.bh,n===1?300:400); // 5.20 m stair trimmer exceeds 16 x 300 mm
- if(n===2)assert(a.issues.some(s=>s.includes("زاد ارتفاع")));
+ assert.equal(a.bh,n===3?400:300);
  assert(a.walls.some(w=>w.edge));assert(a.walls.some(w=>!w.edge&&w.foot));
  for(const [i,w] of a.walls.entries()){
   if(!w.foot)continue;

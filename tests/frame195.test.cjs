@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),S=require('../www/structure188'),E=require('../www/engine');
 const p=E.generate({width:1100,length:1100,garage:false,beds:1,floors:2}).plans[0];
-const a=S.calculate(p,{soil:150}),d=a.decks[0];
+const a=S.calculate(p,{soil:150,bh:400}),d=a.decks[0];
 const [main,side]=d.trimmers;
 assert.equal(main.axis,'x');
 assert(main.lo<d.st.y&&main.hi>d.st.y+d.st.h);

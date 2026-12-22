@@ -169,12 +169,17 @@ function analyse(deck,D,L,balLive,edgeLoad,depth=0,frame=null){
  }
  if(!els.length)throw Error('لا يوجد مسطح متصل');
  const U=solve(n,bw,els,rhs);
- let pos=0,neg=0,shear=0,top=null,bottom=null,localShear=0;
+ let peakNode=null,lowNode=null,pos=0,neg=0,shear=0,top=null,bottom=null,localShear=0;
  const tension={x:[[],[]],y:[[],[]]};
  const sections=new Map();
  for(const e of els){
   const {a,b,t,l,d,K,F}=e;
   const R=U.map((u,k)=>K.map((row,i)=>row.reduce((v,c,j)=>v+c*(u[d[j]]||0),-F[k][i])));
+  if(e.trim)for(const k of [0,1]){
+   const [v,m,r,end]=R[k],w=e.q[k],z=w?Math.max(0,Math.min(l,-v/w)):0;
+   const key=k?'ML':'MD';
+   e.trim[key]=Math.max(e.trim[key]||0,Math.abs(m),Math.abs(end),Math.abs(m-v*z-w*z*z/2));
+  }
   for(const k of [0,1]){a.reaction[k]-=R[k][0];b.reaction[k]-=R[k][2]}
   for(const [g,q] of [[1.4,0],[1.2,1.6]]){
    if(e.trim){
@@ -197,7 +202,11 @@ function analyse(deck,D,L,balLive,edgeLoad,depth=0,frame=null){
    }
    if(Math.max(-m,end)>neg){neg=Math.max(-m,end);const p=-m>end?a:b;top={x:p.x,y:p.y,axis:e.axis}}
    if(peak>pos){pos=peak;bottom={x:a.x,y:a.y,axis:e.axis};bottom[e.axis]+=100*z}
-   localShear=Math.max(localShear,Math.abs(v),Math.abs(r));
+   if(Math.max(Math.abs(v),Math.abs(r))>localShear){
+    const node=Math.abs(v)>Math.abs(r)?a:b;
+    peakNode={x:node.x,y:node.y,axis:e.axis};
+    localShear=Math.max(Math.abs(v),Math.abs(r));
+   }
    // Face plus effective depth from line supports. Retain peak nodal shear separately.
    if(!e.ranges){
     e.ranges=[[0,e.l]];
@@ -236,7 +245,8 @@ function analyse(deck,D,L,balLive,edgeLoad,depth=0,frame=null){
  }
  const sum=[0,0];let uplift=false;
  for(const p of nodes.values())if(p.walls.length){
-  if(p.reaction[0]+p.reaction[1]<-.001)uplift=true;
+  const R=Math.min(p.reaction[0],p.reaction[0]+p.reaction[1]);
+  if(R<-.001){uplift=true;if(!lowNode||R<lowNode.R)lowNode={R,x:p.x,y:p.y}}
   for(const k of [0,1]){
    sum[k]+=p.reaction[k];
    for(const s of p.walls)s[k?'live':'dead']=(s[k?'live':'dead']||0)+p.reaction[k]/p.walls.length;
@@ -249,7 +259,7 @@ function analyse(deck,D,L,balLive,edgeLoad,depth=0,frame=null){
   const EI=4700*Math.sqrt(frame.fc)*1000*frame.slab**3/12;
   for(const p of nodes.values())if(p.v>=0)grossMM=Math.max(grossMM,Math.abs(U[0][p.v]+U[1][p.v])*1000/EI);
  }
- return {trimmers,grossMM,tension,pos,neg,shear,localShear,top,bottom,total,sum,uplift};
+ return {peakNode,lowNode,trimmers,grossMM,tension,pos,neg,shear,localShear,top,bottom,total,sum,uplift};
 }
 const api={geometry,analyse};if(typeof module==='object')module.exports=api;else root.Deck194=api;
 })(globalThis);
