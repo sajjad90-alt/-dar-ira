@@ -10,8 +10,8 @@ for(const w of [[4,0,13],[1,2,9],[0,0,0]]){
 }
 const p=E.generate({width:1100,length:1100,garage:false,beds:1,floors:2}).plans[0];
 const a=S.calculate(p,{soil:150,slab:200});
-assert.equal(a.longest,495);assert.equal(a.roofH,250);
-assert(a.panels.every(t=>t.h===250&&t.main.pitch===a.common.slab.pitch&&t.main.phiM>=Math.max(t.neg,t.pos)&&t.main.phiV>=t.shear));
+assert.equal(a.longest,495);assert.equal(a.roofH,200);
+assert(a.panels.every(t=>t.h===200&&t.main.pitch===a.common.slab.pitch&&t.main.phiM>=Math.max(t.neg,t.pos)&&t.main.phiV>=t.shear));
 assert(a.panels.some(t=>t.neg>0));assert(a.walls[0].foot);
 assert.equal(a.common.slab.used,a.panels.length);
 const j=p.rooms.findIndex(r=>r.kind==='front');
