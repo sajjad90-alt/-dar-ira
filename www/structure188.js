@@ -121,21 +121,19 @@ function contact(P,B,offset,uniform){
 }
 // Recheck the common layout at each member's own effective depth, not just at the governing member.
 function uniform(c,items,kind){
- const beamMode=kind==='beam',slabMode=kind==='slab';
+ const beamMode=kind==='beam';
  const trials=[];
- for(const bar of c.bar&&!(slabMode&&c.slabAuto)?[c.bar]:[12,16]){
+ for(const bar of c.bar?[c.bar]:[12,16]){
   const set=[];
   for(const obj of items){
    let s;
    if(beamMode)s=beam({...c,bar},obj.b,obj.beam.h,obj.clear,obj.D,obj.L);
-   else if(slabMode){
-    s=slabSteel(c,obj.h,obj.span,obj.U,bar).main;
-   }else s=flex(c,1000,obj.h,obj.h-c.fcov-bar/2,obj.M,obj.V,bar);
+   else s=flex(c,1000,obj.h,obj.h-c.fcov-bar/2,obj.M,obj.V,bar);
    if(s)set.push({obj,s});
   }
   if(!set.length)continue;
-  const pitch=Math.min(...set.map(x=>x.s.pitch)),count=Math.max(...set.map(x=>x.s.count));
-  const second=beamMode?0:down(Math.min(300,...set.map(x=>area(bar)/(.0018*x.obj.h))),10);
+  const pitch=Math.min(beamMode?100:300,...set.map(x=>x.s.pitch)),count=Math.max(...set.map(x=>x.s.count));
+  const second=beamMode?0:Math.min(pitch,down(Math.min(300,...set.map(x=>area(bar)/(.0018*x.obj.h))),10));
   if(!beamMode&&second<75)continue;
   const valid=[];
   for(const {obj,s} of set){
@@ -145,22 +143,20 @@ function uniform(c,items,kind){
     const Vs=2*area(10)*c.fy*s.d/(1000*pitch);
     if(Vs>.66*Math.sqrt(c.fc)*s.b*s.d/1000 && s.V>s.phiV+.75*.66*Math.sqrt(c.fc)*s.b*s.d/1000)continue;
     valid.push([obj,{...s,...f,pitch,edge:Math.min(100,pitch)}]);
-   }else if(slabMode)valid.push([obj,f]);
-   else{
+   }else{
     const clear=obj.B-2*c.fcov-bar;
     const n=Math.max(2,Math.ceil(.0018*obj.B*obj.h/area(bar)),1+Math.ceil(clear/second));
     const spacing=clear/(n-1);
     if(spacing>=75)valid.push([obj,{...f,n,spacing}]);
    }
   }
-  if(valid.length)trials.push({bar,pitch,count,second,valid,cost:area(bar)*(beamMode?count+2:1000/pitch+1000/second)});
+  if(valid.length&&valid.length===items.length)trials.push({bar,pitch,count,second,valid,cost:area(bar)*(beamMode?count+2:1000/pitch+1000/second)});
  }
  const best=trials.sort((x,y)=>y.valid.length-x.valid.length||x.cost-y.cost)[0];
  const accepted=new Map(best?.valid||[]);
  for(const obj of items){
   const steel=accepted.get(obj);
   if(beamMode)obj.beam=steel||null;
-  else if(slabMode){obj.main=steel||null;obj.secondary=best?.second}
   else if(steel)Object.assign(obj,steel,{longPitch:best.second});
   else obj.blocked=true;
  }
@@ -168,30 +164,145 @@ function uniform(c,items,kind){
  const {valid,cost,...result}=best;
  return {...result,used:valid.length};
 }
-function calculate(plan,settings={},ls=layers()){
- const c={...defaults,...settings};check(c,ls);
- const floors=[plan,...plan.levels||[]],n=floors.length,H=plan.stair?.height||324,bh=c.bh||(n>=3?400:300);
- if(n!==+plan.config.floors||n>3||plan.config.structure!=='masonry'&&plan.config.structure)throw Error('اختر مشروع جدران حاملة مع كل الطوابق المطلوبة.');
- const panels=[],lines=new Map(),walls=[],issues=new Set();
- floors.forEach((p,i)=>{
-  for(const r of p.rooms){
-   if(['access','front','garage','court','yard','balcony','terrace'].includes(r.kind))continue;
-   const a=slab(c,ls,r,i===n-1),stair=!!p.stair&&r.kind===(p.stair.host||'hall');
-   const panel={...a,i,r,stair};panels.push(panel);
-   if(!a.main||stair||a.irregular)issues.add('تحتاج المساحات غير المنتظمة وفتحات الدرج والبحور غير المجتازة إلى تحليل منفصل.');
+// Constant EI, zero end moments, no support settlement. Solve the three-moment
+// equations on each continuous band between successive support centrelines.
+function strip(L,w){
+ const n=L.length,m=Array(n+1).fill(0),u=[0];
+ for(let j=1;j<n;j++){
+  const a=L[j-1],b=L[j],pivot=2*(a+b)-a*u[j-1];
+  u[j]=b/pivot;
+  m[j]=(-(w[j-1]*a**3+w[j]*b**3)/4-a*m[j-1])/pivot;
+ }
+ for(let j=n-1;j>0;j--)m[j]-=u[j]*m[j+1];
+ return L.map((l,j)=>{
+  const left=w[j]*l/2+(m[j+1]-m[j])/l;
+  return {a:m[j],b:m[j+1],left,right:w[j]*l-left};
+ });
+}
+function band(group){
+ const L=group.map(o=>(o.end-o.start)/100);
+ const dead=strip(L,group.map(o=>o.p.D));
+ // Influence responses to independently present/absent live load per span.
+ const live=group.map((o,i)=>strip(L,L.map((_,j)=>i===j?o.p.L:0)));
+ for(const [i,{p,lo,hi}] of group.entries()){
+  const d=dead[i],loads=live.map(v=>v[i]);
+  const max=k=>loads.reduce((a,v)=>a+Math.max(0,v[k]),0);
+  const min=k=>loads.reduce((a,v)=>a+Math.min(0,v[k]),0);
+  for(const k of ['left','right']){
+   const face=k==='left'?lo:hi;
+   face.dead=Math.max(face.dead||0,d[k]);
+   face.live=Math.max(face.live||0,max(k));
+   p.shear=Math.max(p.shear,1.4*d[k],1.2*d[k]+1.6*max(k),-1.4*d[k],-1.2*d[k]-1.6*min(k));
+   if(d[k]+min(k)<-1e-7)p.uplift=true;
+  }
+  for(const k of ['a','b']){
+   p.neg=Math.max(p.neg,-1.4*d[k],-1.2*d[k]-1.6*min(k));
+  }
+  // Upper bound on field moment using independent upper bounds for both ends.
+  for(const [g,q] of [[1.4,0],[1.2,1.6]]){
+   const A=d.a*g+q*max('a'),B=d.b*g+q*max('b'),w=p.D*g+p.L*q,l=L[i];
+   const R=w*l/2+(B-A)/l,x=Math.min(l,Math.max(0,R/w));
+   p.pos=Math.max(p.pos,A+R*x-w*x*x/2);
+  }
+  p.chain=Math.max(p.chain,group.length);
+ }
+}
+function analyseBands(list){
+ for(const axis of ['x','y']){
+  const edges=list.filter(f=>f.axis===axis&&f.width>0);
+  const cuts=[...new Set(edges.flatMap(f=>[f.lo,f.hi]))].sort((a,b)=>a-b);
+  for(let j=1;j<cuts.length;j++){
+   const spans=[],open=new Map();
+   const active=edges.filter(f=>f.lo<=cuts[j-1]&&f.hi>=cuts[j]).sort((a,b)=>a.at-b.at);
+   for(const f of active){
+    if(!f.sign){open.set(f.panel,f);continue}
+    const lo=open.get(f.panel);if(!lo)continue;
+    open.delete(f.panel);
+    spans.push({start:lo.center,end:f.center,p:f.panel,lo,hi:f});
+   }
+   let group=[];
+   for(const sp of spans.sort((a,b)=>a.start-b.start)){
+    if(group.length&&Math.abs(group.at(-1).end-sp.start)>.001){band(group);group=[]}
+    group.push(sp);
+   }
+   if(group.length)band(group);
+  }
+ }
+}
+function roofGrid(c,panels,h){
+ // Same steel both ways and both faces. Check the innermost layer.
+ for(const bar of c.bar&&!c.slabAuto?[c.bar]:[12,16]){
+  const d=h-c.cover-1.5*bar;
+  if(h-2*c.cover-4*bar<Math.max(25,bar))continue;
+  const M=Math.max(...panels.map(p=>Math.max(p.pos,p.neg))),V=Math.max(...panels.map(p=>p.shear));
+  for(let pitch=300;pitch>=75;pitch-=5){
+   const check=flex(c,1000,h,d,M,V,bar,false,{count:0,pitch});
+   if(!check)continue;
+   for(const p of panels){
+    p.main=flex(c,1000,h,d,Math.max(p.pos,p.neg),p.shear,bar,false,{count:0,pitch});
+    p.secondary=pitch;
+   }
+   return {pitch,second:pitch,bar,used:panels.length,M,V};
+  }
+ }
+ return null;
+}
+const openKinds=['access','front','garage','yard','balcony','terrace'];
+function roofModel(c,ls,floors,coverage){
+ const entries=[];
+ floors.forEach((p,i)=>p.rooms.forEach((r,j)=>{
+  const optional=openKinds.includes(r.kind);
+  if(r.kind==='court'||(optional&&!(coverage[i+'-'+j]??r.covered===true)))return;
+  entries.push({p,i,r,optional});
+ }));
+ if(!entries.length)throw Error('لا توجد مساحات مسقفة.');
+ const longest=Math.max(...entries.map(e=>Math.min(e.r.w,e.r.h)));
+ const minH=Math.max(c.slab||180,Math.ceil(longest/2/10)*10);
+ let last;
+ for(let h=Math.min(minH,400);h<=400;h+=10){
+  const lines=new Map(),panels=[],byFloor=floors.map(()=>[]);
+  for(const {p,i,r,optional} of entries){
+   const span=Math.min(r.w,r.h)/100,space=G.area(r)/1e4;
+   const q=loads(ls,c,i===floors.length-1,space,h);
+   const stair=!!p.stair&&r.kind===(p.stair.host||'hall');
+   const panel={...q,i,r,h,span,space,optional,stair,irregular:G.area(r)!==r.w*r.h,
+    minimum:span*50,steps:[],pos:0,neg:0,shear:0,chain:0};
+   panels.push(panel);
    for(const axis of ['x','y'])for(const face of G.faces(r,axis)){
-    const limit=axis==='x'?plan.config.width:plan.config.length;
+    const limit=axis==='x'?p.config.width:p.config.length;
     const exterior=face.sign?limit-face.at===p.config.outer:face.at===p.config.outer;
     const thickness=exterior?p.config.outer:p.config.inner;
     const at=face.at+(face.sign?1:-1)*thickness/2;
     const key=axis+'/'+at;
     if(!lines.has(key))lines.set(key,[]);
     const short=r.w<=r.h?'x':'y';
-    const width=(!c.envelope&&!a.irregular&&axis!==short)?0:(axis==='x'?r.w:r.h)/200+thickness/200;
-    lines.get(key).push({...face,axis,at,i,thickness,panel,width});
+    const width=(!c.envelope&&axis!==short)?0:(axis==='x'?r.w:r.h)/200+thickness/200;
+    const f={...face,center:at,at,axis,i,thickness,panel,width};
+    lines.get(key).push(f);byFloor[i].push(f);
    }
   }
- });
+  byFloor.forEach(analyseBands);
+  for(const p of panels){
+   const L=p.span+Math.max(floors[p.i].config.outer,floors[p.i].config.inner)/100;
+   p.pos=Math.max(p.pos,p.U*L*L/8);p.shear=Math.max(p.shear,p.U*L/2);
+  }
+  const grid=minH<=400?roofGrid(c,panels,h):null;
+  last={lines,panels,grid,h,longest,minH};
+  if(grid)break;
+ }
+ if(!last.grid)for(const p of last.panels)p.reason=minH>400?'تجاوز السمك المطلوب نطاق البحث':'تعذّر توحيد الشبكة بعد فحص الانحناء والقص والغطاء حتى ٤٠ سم';
+ return last;
+}
+function calculate(plan,settings={},ls=layers(),coverage={}){
+ const c={...defaults,...settings};check(c,ls);
+ const floors=[plan,...plan.levels||[]],n=floors.length,H=plan.stair?.height||324,bh=c.bh||(n>=3?400:300);
+ if(n!==+plan.config.floors||n>3||plan.config.structure!=='masonry'&&plan.config.structure)throw Error('اختر مشروع جدران حاملة مع كل الطوابق المطلوبة.');
+ const walls=[],issues=new Set();
+ const {panels,lines,grid,h:roofH,longest,minH}=roofModel(c,ls,floors,coverage);
+ if(panels.some(p=>p.stair||p.irregular))issues.add('يشمل الغلاف الأولي الهول والفضاءات غير المنتظمة. لم تُحلّل حواف فتحات الدرج أو تسليحها الموضعي.');
+ if(panels.some(p=>p.optional))issues.add('المساحات المضافة تفترض إسناداً على جدران عند الحواف. لا ينطبق ذلك على الكوابيل أو الحواف الحرة.');
+ if(panels.some(p=>p.uplift))issues.add('ظهرت ردود فعل سالبة. تحقق من الارتكاز والتثبيت قبل استخدام النتائج.');
+ if(!grid)issues.add(panels[0].reason);
  for(const faces of lines.values()){
   const {axis,at}=faces[0],cuts=[...new Set(faces.flatMap(f=>[f.lo,f.hi]))].sort((a,b)=>a-b);
   for(let j=1;j<cuts.length;j++){
@@ -207,8 +318,8 @@ function calculate(plan,settings={},ls=layers()){
     const wall=(wallHeight-(bh+h)/1000)*(t*c.brick+c.finish);
     const ring=bh/1000*t*c.rc;
     const parapet=roof&&side.length===1?c.parapet*(t*c.brick+c.finish):0;
-    const slabD=side.reduce((s,f)=>s+f.width*f.panel.D,0);
-    const slabL=side.reduce((s,f)=>s+f.width*f.panel.L,0);
+    const slabD=side.reduce((s,f)=>s+Math.max(f.width*f.panel.D,f.dead||0),0);
+    const slabL=side.reduce((s,f)=>s+Math.max(f.width*f.panel.L,f.live||0),0);
     const openings=floors[i].openings.filter(z=>z.axis===(axis==='x'?'v':'h')&&Math.abs(z.at+z.gap/2-at)<1&&z.start<hi&&z.start+z.size>lo);
     const clear=Math.max(c.span,...openings.map(z=>z.size/100));
     for(const f of side)if(!f.panel.main)failed.add(f.panel);
@@ -250,12 +361,18 @@ function calculate(plan,settings={},ls=layers()){
  for(const w of walls)if(w.foot)w.overlap=walls.some(v=>v.foot&&v.axis===w.axis&&v.at!==w.at&&v.lo<w.hi&&v.hi>w.lo&&v.location.from<w.location.to&&w.location.from<v.location.to);
  const rows=walls.flatMap(w=>w.rows);
  const common={
-  slab:uniform(c,panels.filter(p=>p.main&&!p.stair&&!p.irregular),'slab'),
+  slab:grid,
   beam:uniform(c,rows.filter(r=>r.beam),'beam'),
   foot:uniform(c,walls.filter(w=>w.foot&&!w.edge&&!w.overlap).map(w=>w.foot),'foot')
  };
- return {common,panels,walls:walls.sort((a,b)=>b.D+b.L-a.D-a.L),issues:[...issues],bh,n,c};
+ if(!c.bh&&bh===300&&grid&&rows.some(r=>!r.beam)){
+  const deeper=calculate(plan,{...settings,bh:400},ls,coverage);
+  if((deeper.common.beam?.used||0)>(common.beam?.used||0)){
+   deeper.issues.unshift('زاد ارتفاع الرباط التلقائي إلى ٤٠ سم وأُعيد حساب الأحمال.');return deeper;
+  }
+ }
+ return {common,roofH,longest,minH,panels,walls:walls.sort((a,b)=>b.D+b.L-a.D-a.L),issues:[...issues],bh,n,c};
 }
-const api={slabSteel,slab,locate,contact,calculate,defaults,layers,flex,beam,footing,loads,strength};
+const api={strip,openKinds,slabSteel,slab,locate,contact,calculate,defaults,layers,flex,beam,footing,loads,strength};
 if(node)module.exports=api;else root.Structure188=api;
 })(globalThis);
