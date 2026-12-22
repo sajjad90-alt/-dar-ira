@@ -81,6 +81,12 @@ function geometry(floor,next,panels,faces,opt={}){
  const sy=snapper(supports.filter(s=>s.axis==='y').map(s=>({v:s.at,t:s.t})),[...[...rects,...voids,...patches].flatMap(r=>[r.y,r.y+r.h]),...extra.filter(b=>b.axis==='y').map(b=>b.at),...extra.filter(b=>b.axis==='x').flatMap(b=>[b.lo,b.hi])],H);
  for(const s of supports)s.g=(s.axis==='x'?sx:sy).at(s.at);
  for(const s of sides)s.g=(s.axis==='x'?sx:sy).at(s.at);
+ // The ring beam of a wall that reaches the balcony root runs on along the balcony side.
+ const arms=[];
+ for(const b of balconies)for(const x of [b.x,b.x+b.w]){
+  const g=sx.at(x);
+  if(supports.some(s=>s.axis==='x'&&Math.abs(s.g-g)<1e-5&&s.lo<=b.root+s.t&&s.hi>b.root)&&!arms.some(a=>a.g===g&&a.bal===b))arms.push({at:g,g,lo:b.y,hi:b.root,bal:b});
+ }
  const X=intervals(sx.list,step),Y=intervals(sy.list,step);
  // Classify cells against outlines moved onto the same grid lines.
  const fit=r=>{const x=sx.at(r.x),y=sy.at(r.y);return {x,y,w:sx.at(r.x+r.w)-x,h:sy.at(r.y+r.h)-y}};
@@ -115,7 +121,7 @@ function geometry(floor,next,panels,faces,opt={}){
   if(x<0||x>W||y<0||y>H||!rects.some(r=>inside(r,x,y))||voids.some(r=>inside(r,x,y)))continue;
   exact+=(ex[k]-ex[k-1])*(ey[j]-ey[j-1])/1e4;
  }
- return {X,Y,W,H,cells,supports,voids,st,sides,balconies,alerts,area:exact,mesh:area,lost:Math.max(0,exact-area),zones,wallZone,step,beams:extra,patches,snap:{x:sx.at,y:sy.at}};
+ return {X,Y,W,H,cells,supports,voids,st,sides,balconies,alerts,area:exact,mesh:area,lost:Math.max(0,exact-area),zones,wallZone,step,beams:extra,patches,arms,snap:{x:sx.at,y:sy.at}};
 }
 // Banded Cholesky with diagonal scaling. Reject mechanisms instead of adding springs.
 function solve(n,bw,elements,rhs){
@@ -253,6 +259,16 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
    s.g=sn(s.axis,s.at);s.framed=false;connect(s,true);
    if(!s.framed&&!s.warned){s.warned=true;deck.alerts.push('تعذر وصل الجسر المضاف بمسندين حقيقيين. عدّل موضعه.')}
   }
+ }
+ if(frame)for(const arm of deck.arms||[]){
+  const {b,h,slab,rc}=frame;
+  const parts=edges.filter(e=>e.axis==='y'&&!e.trim&&Math.abs(e.a.x-arm.g)<1e-5&&e.a.y>=sn('y',arm.lo)-1e-5&&e.b.y<=sn('y',arm.hi)+1e-5).sort((p,q)=>p.a.y-q.a.y);
+  if(!parts.length)continue;
+  const root=parts.at(-1).b;
+  const t={axis:'x',at:arm.at,g:arm.g,lo:parts[0].a.y,hi:root.y,parts,pos:0,neg:0,V:0,MD:0,ML:0,arm:true,Ra:0,Rb:0,ends:[{x:root.x,y:root.y,wall:root.sup}]};
+  for(const e of parts){e.trim=t;e.extra=b*(((slab+h)/slab)**3-1);e.q[0]+=b*h*rc}
+  parts.at(-1).endB=true;
+  trimmers.push(t);
  }
  for(const e of edges){
   // Both ends on rigid wall nodes. No bending model. Load goes straight to the wall.
@@ -453,6 +469,7 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
  }
  if(frame)for(const Z of zoneDef){Z.D*=1000/EI;Z.DL*=1000/EI;Z.all*=1000/EI}
  for(const t of trimmers){
+  if(t.arm)t.Ra=t.Rb;
   delete t.parts;
  }
  let hmax=0;for(const e of els)hmax=Math.max(hmax,e.l);

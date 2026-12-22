@@ -76,7 +76,7 @@ function strip(spans,zone){
  log.push('حمل خدمي 135.2 kN/m • العرض 105 سم عند 150 kPa إجمالي، 165 عند 100، 240 عند 75، و90 عند 150 صافٍ. العزم المصعّد يتغير من '+split.M.toFixed(2)+' إلى '+dead.M.toFixed(2)+' kN·m/m بتغيير نسبة الدائم إلى الحي.');}
 // 8. Torsion, development and masonry by hand.
 {const p=require('../www/engine').generate({width:1100,length:1100,garage:false,beds:1,floors:2}).plans[0];
- const t=S.calculate(p,{soil:150,bh:400}).frames.find(f=>f.beam).beam.detail.torsion;
+ const t=S.calculate(p,{soil:150,bh:400,torsion:1}).frames.find(f=>f.beam).beam.detail.torsion;
  close('التواء • Tcr لمقطع 250×400',t.Tcr,.33*5*100000**2/1300/1e6,1e-9);
  close('التواء • φTth',t.Tth,.75*.083*5*100000**2/1300/1e6,1e-9);
  const d=S.develop(c,12);assert.deepEqual([d.ld,d.ldh,d.splice],[480,250,630]);
