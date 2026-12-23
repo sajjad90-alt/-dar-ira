@@ -1,4 +1,4 @@
-/* Dar Iraq 2.2.0 structural engine. Gravity design of wall-bearing houses.
+/* Dar Iraq 2.3.0 structural engine. Gravity design of wall-bearing houses.
    Plan coordinates cm, loads kN, member calculations mm and MPa.
    Reference edition ACI 318M-14 with ASCE 7-10 load factors and TMS 402-13 ASD for
    unreinforced brick walls. Wind and seismic actions are excluded by owner decision.
@@ -1332,36 +1332,39 @@ function summary(a){
 function quantities(c,decks,walls,frames,common,bh,h){
  const kg=mm2=>mm2*7850/1e6; // kg per metre of bar area
  const area2=decks.reduce((s,d)=>s+d.area,0);
- let concrete=area2*h/1000,steel=0;
+ // parts: the same totals split by member, with the plan measures a cost sheet needs.
+ const P={slab:{concrete:area2*h/1000,steel:0,area:area2},ring:{concrete:0,steel:0,length:0},foot:{concrete:0,steel:0,length:0,area:0},frame:{concrete:0,steel:0,length:0}};
  const g=common.slab;
  if(g?.zoned){
   // Bottom mesh both ways, top bars with their tie bars over the strips, and the local bars.
-  steel+=2*kg(area(g.bar)*1000/g.pitch)*area2;
+  P.slab.steel+=2*kg(area(g.bar)*1000/g.pitch)*area2;
   for(const r of g.tops){
    // Tie bars only where no crossing top bars hold the strip.
    const crossed=Math.min(r.w*r.h,g.tops.reduce((t,q)=>t+(q.i===r.i&&q.axis!==r.axis?overlap(r,q):0),0));
-   steel+=kg(area(g.bar)*1000/g.top.pitch)*r.w*r.h/1e4+kg(area(g.bar)*1000/g.top.tie)*(r.w*r.h-crossed)/1e4;
+   P.slab.steel+=kg(area(g.bar)*1000/g.top.pitch)*r.w*r.h/1e4+kg(area(g.bar)*1000/g.top.tie)*(r.w*r.h-crossed)/1e4;
   }
-  for(const r of g.local)steel+=kg(area(r.bar)*1000/r.pitch)*r.w*r.h/1e4;
- }else if(g)steel+=4*kg(area(g.bar)*1000/g.pitch)*area2;
+  for(const r of g.local)P.slab.steel+=kg(area(r.bar)*1000/r.pitch)*r.w*r.h/1e4;
+ }else if(g)P.slab.steel+=4*kg(area(g.bar)*1000/g.pitch)*area2;
  for(const w of walls){
   const len=(w.hi-w.lo)/100;
   for(const r of w.rows){
-   concrete+=r.b/1000*bh/1000*len;
-   if(r.beam)steel+=kg((r.beam.count+(r.beam.detail?.top||2))*area(r.beam.bar))*len+kg(area(10))*2*(r.beam.sw+r.beam.sh)/1000*len*1000/r.beam.pitch;
+   P.ring.concrete+=r.b/1000*bh/1000*len;P.ring.length+=len;
+   if(r.beam)P.ring.steel+=kg((r.beam.count+(r.beam.detail?.top||2))*area(r.beam.bar))*len+kg(area(10))*2*(r.beam.sw+r.beam.sh)/1000*len*1000/r.beam.pitch;
   }
   const f=w.strap?.ok?{B:w.strap.B,h:c.fh}:w.combined?.ok?{B:w.combined.B/2,h:c.fh}:w.foot;
   if(f){
-   concrete+=f.B/1000*f.h/1000*len;
+   P.foot.concrete+=f.B/1000*f.h/1000*len;P.foot.length+=len;P.foot.area+=f.B/1000*len;
    const q=w.foot?.bar?w.foot:w.strap?.section||w.combined?.bottom;
-   if(q?.bar)steel+=(kg(area(q.bar)*1000/q.pitch)*f.B/1000+kg(.0018*f.B*f.h))*len;
+   if(q?.bar)P.foot.steel+=(kg(area(q.bar)*1000/q.pitch)*f.B/1000+kg(.0018*f.B*f.h))*len;
   }
  }
  for(const t of frames){
-  concrete+=t.b/1000*bh/1000*t.clear;
-  if(t.beam)steel+=kg((2*t.beam.count+(t.beam.detail?.torsion?.bars||0))*area(t.beam.bar))*t.clear+kg(area(10))*2*(t.beam.sw+t.beam.sh)/1000*t.clear*1000/(t.beam.detail?.torsion?.pitch||t.beam.pitch);
+  P.frame.concrete+=t.b/1000*bh/1000*t.clear;P.frame.length+=t.clear;
+  if(t.beam)P.frame.steel+=kg((2*t.beam.count+(t.beam.detail?.torsion?.bars||0))*area(t.beam.bar))*t.clear+kg(area(10))*2*(t.beam.sw+t.beam.sh)/1000*t.clear*1000/(t.beam.detail?.torsion?.pitch||t.beam.pitch);
  }
- return {concrete,steel};
+ const order=['slab','ring','foot','frame'];
+ // Summed in the order the single totals used, so earlier comparisons keep their numbers.
+ return {concrete:order.reduce((t,k)=>t+P[k].concrete,0),steel:order.reduce((t,k)=>t+P[k].steel,0),parts:P};
 }
 // Mesh refinement study. Compares the 60 cm grid with a 30 cm grid for one plan.
 function convergence(plan,settings={},ls=layers(),coverage={}){
@@ -1437,6 +1440,6 @@ function solve(plan,settings={},ls=layers(),coverage={}){
 function compare(plan,settings={},ls=layers(),coverage={}){
  return [25,35].map(fc=>{try{return calculate(plan,{...settings,fc},ls,coverage)}catch(e){return {error:e.message,c:{fc}}}});
 }
-const api={summary,bearing,PRESUMED,crackLimit,service196,deflect197,cracked,develop,masonry,wallCheck,stairParts,strip,openKinds,slabSteel,slab,locate,contact,calculate,solve,compare,convergence,defaults,layers,flex,beam,footing,loads,strength,REF,VERSION:'2.2.0'};
+const api={summary,bearing,PRESUMED,crackLimit,service196,deflect197,cracked,develop,masonry,wallCheck,stairParts,strip,openKinds,slabSteel,slab,locate,contact,calculate,solve,compare,convergence,defaults,layers,flex,beam,footing,loads,strength,REF,VERSION:'2.3.0'};
 if(node)module.exports=api;else root.Structure188=api;
 })(globalThis);

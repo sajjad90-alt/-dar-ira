@@ -48,6 +48,7 @@ window.DarPieces=(()=>{
   const row=(p=host,cls='pcPick')=>{let e=el('div',p);e.className=cls;return e};
   const button=(p,t,fn)=>{let b=el('button',p,t);b.onclick=fn;return b};
   host.replaceChildren();host.classList.add('measure174');
+  if(window.Dims230){try{const sheet=el('div');sheet.className='dims230';Dims230.mount(sheet,g);el('h3',host,'أبعاد القطع والتفاصيل الزخرفية')}catch(e){console.error(e)}}
   const pick=row(),floor=el('select',pick),item=el('select',pick);
   floor.setAttribute('aria-label','الطابق');item.setAttribute('aria-label','القطعة');
   floor.add(new Option('كل الطوابق','*'));

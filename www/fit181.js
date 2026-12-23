@@ -88,7 +88,7 @@ function openings(f,s,i,H,W,profile,classic,log){
    else R=Math.min(R,a.start-10)
   }
   const goal=i?Math.max(desired,Math.round(s.w*.49),pair?pair.size+130:144):Math.min(265,Math.max(Math.round(s.w*.52),145));
-  const size=Math.floor(Math.min(R-l-bar,goal-bar,classic?230:280));
+  const size=Math.floor(Math.min(R-l-bar,goal-bar,classic?230:240)); // 2.3.0: widest window 240 cm, was 280
   if(size>=o.size){
    const mid=win.length===1?(i?target:s.x+s.w*.5):o.start+o.size/2;
    const x=clamp(mid-(size+bar)/2,l,R-size-bar);
@@ -96,7 +96,7 @@ function openings(f,s,i,H,W,profile,classic,log){
    if(pair)pair.start=doorLeft?x:x+size+9
   }
   const kitchen=!i&&r.kind==='kit';
-  const sill=Math.min(o.sill??90,kitchen?90:i?(classic?18:26):45);
+  const sill=Math.min(o.sill??90,kitchen?90:i?60:45); // 2.3.0: upper sill 60 cm, was 26 (18 classic)
   const head=Math.min(H-(classic?68:61),kitchen?245:i?268:255);
   o.sill=sill;o.height=Math.max(o.height||150,head-sill);
   if(pair){

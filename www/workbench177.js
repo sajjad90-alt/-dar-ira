@@ -29,7 +29,7 @@ window.rank177=c=>{
  return {...first,plans:HouseEngine.variants.pick(ranked.map(row=>row.p)).map(p=>({...p,selection177:{tried:candidates.length,unique:ranked.length}}))}
 };
 $('resultSubtitle').parentElement.parentElement.insertAdjacentHTML('afterend','<div class="bench177" id="reason177"></div>');
-let rates={},city='ذي قار',brick=400,redo=[],prev=null,travel=false,dispose=()=>{},lastKey='',savedAt=0;
+let rates={},city='ذي قار',brick=400,waste230=7,floor230=100,redo=[],prev=null,travel=false,dispose=()=>{},lastKey='',savedAt=0;
 const pref=()=>Object.fromEntries([...$('iraqOptions').querySelectorAll('input,select')].filter(t=>t.id).map(t=>[t.id,t.type==='checkbox'?t.checked:t.value]));
 const snap=()=>({format:'dar177',state,facade:modern173.snapshot(),rates,city,brick,prefs:pref()});
 const db=new Promise((ok,no)=>{let r=indexedDB.open('dar-projects-177',1);r.onupgradeneeded=()=>r.result.createObjectStore('projects');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -107,16 +107,21 @@ function compare(){
  }
 }
 function cost(m){
- panel.innerHTML='<h2>حصر أولي • دينار عراقي</h2><p>أدخل أسعارك المحلية. حساب الطابوق من حجم الجدران في المجسم دون طرح الهيكل، والبلاطات من المساحات الصافية فقط. مساقط قطع الواجهة قد تتراكب مع الجدار. لا تجمع البندين لنفس الكسوة. لا تشمل الكلفة الأساسات والحديد والخدمات.</p><div class="grid177"><label>المحافظة<input id="city177"></label>'+fields('brick177','عدد الطابوق في المتر المكعب',brick,1,2000)+'</div><div id="items177"></div><div id="sum177"></div>'+btn('xls177','حفظ Excel');
+ const live=window.last188&&window.last188.plan===current()&&window.last188.result;
+ panel.innerHTML='<h2>الكميات والكلفة • دينار عراقي</h2><p>بنود الهيكل تُؤخذ من نتيجة التصميم الإنشائي لهذا المخطط: الحفر والحصى الخابط والخرسانة حسب العنصر والحديد والطابوق الصافي واللبخ الخارجي. أدخل أسعارك المحلية. لا تشمل الكلفة الكهرباء والماء والمجاري والأبواب الخارجية وأجور الإشراف.</p>'+(live?'':'<p class="warn177" id="need230">بنود الهيكل غير معروضة لأن التصميم الإنشائي لم يُحسب لهذا المخطط في هذه الجلسة. افتح «تصميم إنشائي» واضغط «احسب» ثم عد إلى هنا.</p>'+btn('go230','فتح التصميم الإنشائي'))+'<div class="grid177"><label>المحافظة<input id="city177"></label>'+fields('brick177','عدد الطابوق في المتر المكعب',brick,1,2000)+fields('waste230','تراكب وهدر الحديد ٪',waste230,0,30)+fields('floor230','سمك صبة الأرضية (ملم)',floor230,0,300)+'</div><div id="items177"></div><div id="sum177"></div>'+btn('xls177','حفظ Excel');
+ if(!live)act('go230',()=>go177('structure177'));
  $('city177').value=city;$('city177').onchange=e=>{city=e.target.value;auto()};
  $('brick177').onchange=()=>{brick=num('brick177');cost(m);auto()};
- const rows=K.quantities(m,brick),rate=k=>rates[city+'|'+k]||0;
- const table=()=>rows.map(([k,u,q])=>[k,u,q,rate(k),Math.round(q*rate(k))]);
+ $('waste230').onchange=()=>{waste230=num('waste230');cost(m)};$('floor230').onchange=()=>{floor230=num('floor230');cost(m)};
+ // The two old rows measured from the 3D model are replaced by the structural rows.
+ const finish=K.quantities(m,brick).slice(live?2:0).map(r=>[...r,'']);
+ const rows=[...(live?Cost230.rows(current(),live,{brick,waste:waste230,floor:floor230}):[]),...finish],rate=k=>rates[city+'|'+k]||0;
+ const table=()=>rows.map(([k,u,q,n])=>[k,u,q,rate(k),Math.round(q*rate(k)),n]);
  const total=()=>table().reduce((s,r)=>s+r[4],0);
  const update=()=>{$('sum177').textContent='المسعّر '+fmt(total())+' د.ع • '+rows.filter(([k])=>!rate(k)).length+' بنود بلا سعر '+(brief().budget?' • الرصيد مقابل الميزانية '+fmt(brief().budget-total()):'');auto()};
- $('items177').innerHTML=rows.map(([k,u,q],i)=>'<div class="grid177"><strong>'+esc(k)+'<br>'+fmt(q)+' '+u+'</strong>'+fields('price177'+i,'سعر الوحدة',rate(k))+'</div>').join('');
+ $('items177').innerHTML=rows.map(([k,u,q,n],i)=>'<div class="grid177"><strong>'+esc(k)+'<br>'+fmt(q)+' '+u+(n?'<br><small style="font-weight:400">'+esc(n)+'</small>':'')+'</strong>'+fields('price177'+i,'سعر الوحدة',rate(k))+'</div>').join('');
  rows.forEach(([k],i)=>$('price177'+i).oninput=()=>{rates[city+'|'+k]=num('price177'+i);update()});update();
- act('xls177',()=>out(formats.xlsx([['البند • '+city,'الوحدة','الكمية','سعر الوحدة','د.ع'],...table(),['مجموع المسعّر','','','',total()]]),'cost.xlsx'))
+ act('xls177',()=>out(formats.xlsx([['البند • '+city,'الوحدة','الكمية','سعر الوحدة','د.ع','ملاحظة'],...table(),['مجموع المسعّر','','','',total(),'']]),'cost.xlsx'))
 }
 function audit(m){
  panel.innerHTML='<h2>فحص هندسي مبدئي</h2><p class="warn177">نقاط تقريبية قرب أركان الغرف ومحاور مشتركة باللون الأخضر. العلامات البرتقالية للمراجعة. لا تمثّل تصميماً إنشائياً أو تحققاً من السلامة. حدود الفحص أدناه من اختيارك.</p><div class="grid177">'+fields('span177','تنبيه امتداد صافٍ فوق (سم)',500,100,5000)+fields('cant177','تنبيه بروز فوق (سم)',150,0,2000)+'</div><div id="axes177"></div><div id="checks177"></div>';
@@ -228,6 +233,7 @@ window.work177=async id=>{
  if(panel.hidden)return;
  try{
   if(id==='library177')return await library();
+  if(id==='claude177')return ClaudePlans230.mount(panel,config(),p=>{commitSmart(structuredClone(p));go177('plan')});
   if(!current()){panel.hidden=true;return}
   if(id==='structure177')return window.showStructure188(panel,current(),state);
   const m=K.model(current(),modern173.snapshot()?.g);

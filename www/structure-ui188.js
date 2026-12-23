@@ -518,6 +518,7 @@ root.showStructure188=function(panel,plan,state){
   let other;try{other=S.calculate(plan,{...c,fc:c.fc===25?35:25},ls,coverage)}catch(e){other={error:e.message,c:{fc:c.fc===25?35:25}}}
   if(!a.walls.length)throw Error('لا توجد محاور قابلة للفحص.');
   Object.assign(v,c);
+  window.last188={plan,result:a};
   state.structure188={coverage:stored,settings:{...c,auto:v.auto},layers:ls.map(l=>({...l})),confirmed:{...confirmed},version:S.VERSION};
   const undocumented=c.mode?confirmKeys.filter(([k])=>!confirmed[k]).map(([,t])=>t):[];
   const pair=c.fc===25?[a,other]:[other,a];
