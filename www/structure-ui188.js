@@ -92,17 +92,17 @@ function slabPlan(a,i,mode='grid'){
  const {W,H,cells,supports,sides,balconies}=d;
  const path=cells.map(t=>'M'+t.x+' '+t.y+'h'+t.w+'v'+t.h+'h-'+t.w+'Z').join('');
  const line=(t,color,w,dash='')=>'<path d="M'+(t.axis==='x'?t.at+' '+t.lo+'V':t.lo+' '+t.at+'H')+t.hi+'" stroke="'+color+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'"/>';
- const mesh=s?'<path stroke="#096c7d" stroke-width="2.1" d="'+Array.from({length:Math.ceil(W*10/s.pitch)},(_,j)=>'M'+(j+.5)*s.pitch/10+' 0V'+H).join('')+'"/><path stroke="#af5326" stroke-width="2.1" d="'+Array.from({length:Math.ceil(H*10/s.pitch)},(_,j)=>'M0 '+(j+.5)*s.pitch/10+'H'+W).join('')+'"/>':'';
+ const mesh=s?'<path stroke="#1c4fd8" stroke-width="1.7" d="'+Array.from({length:Math.ceil(W*10/s.pitch)},(_,j)=>'M'+(j+.5)*s.pitch/10+' 0V'+H).join('')+'"/><path stroke="#e8590c" stroke-width="1.7" d="'+Array.from({length:Math.ceil(H*10/s.pitch)},(_,j)=>'M0 '+(j+.5)*s.pitch/10+'H'+W).join('')+'"/>':'';
  const overlay=mode==='grid'?mesh:(d.tension?.[mode]||[]).map((paths,index)=>'<path d="'+paths.join('')+'" stroke="'+(index?'#096797':'#be471b')+'" fill="none" stroke-width="7"/>').join('');
- const svg='<svg viewBox="-8 -8 '+(W+16)+' '+(H+16)+'" style="width:100%;max-height:580px" aria-label="شبكة واحدة مستمرة فوق الرباطات"><defs><clipPath id="deck194"><path d="'+path+'"/></clipPath></defs><g clip-path="url(#deck194)"><rect width="100%" height="100%" fill="#f1f5ec"/>'+
+ const svg='<div class="zoom198"><svg viewBox="-8 -8 '+(W+16)+' '+(H+16)+'" style="width:100%;max-height:580px" aria-label="شبكة واحدة مستمرة فوق الرباطات"><defs><clipPath id="deck194"><path d="'+path+'"/></clipPath></defs><g clip-path="url(#deck194)"><rect x="-8" y="-8" width="200%" height="200%" fill="#ffffff"/>'+
  supports.map(t=>line(t,'#98b3ad',t.t)).join('')+balconies.map(b=>'<rect x="'+b.x+'" y="'+b.y+'" width="'+b.w+'" height="'+b.h+'" fill="#ffdeb4"/>').join('')+overlay+
  '</g>'+sides.filter(t=>!t.framed).map(t=>line(t,t.supported?'#087755':'#c36a1d',9,t.supported?'':'12 8')).join('')+
- (d.trimmers||[]).filter(t=>!t.arm).map(t=>line({...t,at:t.g??t.at},'#7036a1',10)).join('')+supports.map(t=>line({...t,at:t.g??t.at},'#163e44',4,'10 8')).join('')+(d.trimmers||[]).filter(t=>t.arm).map(t=>line({...t,at:t.g??t.at},'#163e44',4,'10 8')).join('')+(d.released||[]).map(q=>'<circle cx="'+q.x+'" cy="'+q.y+'" r="9" fill="#d8322a"/>').join('')+
- (d.st?'<text text-anchor="middle" font-size="'+Math.min(45,d.st.w/3)+'" x="'+(d.st.x+d.st.w/2)+'" y="'+(d.st.y+d.st.h/2)+'">درج</text>':'')+'</svg>';
+ supports.map(t=>line({...t,at:t.g??t.at},'#163e44',4,'10 8')).join('')+(d.trimmers||[]).map(t=>line({...t,at:t.g??t.at},'#7036a1',t.arm?7:10)).join('')+(d.released||[]).map(q=>'<circle cx="'+q.x+'" cy="'+q.y+'" r="9" fill="#d8322a"/>').join('')+
+ (d.st?'<text text-anchor="middle" font-size="'+Math.min(45,d.st.w/3)+'" x="'+(d.st.x+d.st.w/2)+'" y="'+(d.st.y+d.st.h/2)+'">درج</text>':'')+'</svg></div>';
  const cant=balconies.length>0;
  return '<h3>سقف '+floor(i)+' • '+num(d.area)+' م²</h3>'+options('layer194','عرض السقف',[['grid','التسليح المستمر'],['x','مواضع الشد • عرضي'],['y','مواضع الشد • طولي']],mode)+(mode==='grid'?'':'<p><b style="color:#be471b">برتقالي • شد علوي</b> | <b style="color:#096797">أزرق • شد سفلي</b></p><small>إشارة العزم في الشبكة لحالة 1.2D + 1.6L فقط. الفراغات بين الخطوط لا تمثّل قطع الحديد.</small>')+'<small>الشارع أعلى المسقط • خطوط الرباطات داكنة متقطعة</small>'+svg+
- (s&&mode==='grid'?'<p>شبكتان مستمرتان • '+spec(s.bar,s.pitch)+'<br>الأزرق طولي والبني عرضي في كل وجه. تمر القضبان فوق الرباط وتُربط بقفصه وفق تفاصيل التثبيت.</p>':'')+
- (d.st||d.trimmers?.length?'<p><b style="color:#087755">أخضر</b> حافة على جدار حقيقي • <b style="color:#7036a1">بنفسجي</b> رباط معلّق بلا جدار أو أساس تحته • <b style="color:#c36a1d">برتقالي متقطع</b> حافة بلا إسناد مؤكد • الفراغ الأبيض فتحة فعلية.</p>':'')+(d.released?.length?'<p>النقاط الحمراء فقدت التلامس وأعيد التحليل دونها.</p>':'')+
+ (s&&mode==='grid'?'<p>شبكتان مستمرتان • '+spec(s.bar,s.pitch)+'<br><b style="color:#1c4fd8">الأزرق قضبان طولية</b> • <b style="color:#e8590c">البرتقالي قضبان عرضية</b> في كل وجه. كبّر بإصبعين أو بالأزرار. تمر القضبان فوق الرباط وتُربط بقفصه وفق تفاصيل التثبيت.</p>':'')+
+ (d.st||d.trimmers?.length?'<p><b style="color:#087755">أخضر</b> حافة على جدار حقيقي • <b style="color:#7036a1">بنفسجي</b> رباط معلّق بلا جدار أو أساس تحته، ومنه رباط الشرفة البارز من جدار الغرفة • <b style="color:#c36a1d">برتقالي متقطع</b> حافة بلا إسناد مؤكد • الفراغ الأبيض فتحة فعلية.</p>':'')+(d.released?.length?'<p>النقاط الحمراء فقدت التلامس وأعيد التحليل دونها.</p>':'')+
  (d.trimmers||[]).map((t,j)=>'<div style="border-right:4px solid #7036a1;padding:0 10px"><b>'+(t.arm?'رباط حافة الشرفة':t.added?'جسر مضاف':'رباط الدرج')+' '+(j+1)+' • '+(t.axis==='x'?'طولي':'عرضي')+' • '+num(t.clear,3)+' م</b><p>العزم الموجب '+num(t.pos)+' والسالب −'+num(t.neg)+' kN·m<br>القص '+num(t.V)+' kN</p>'+(t.beam?'<p>ترخيم تقديري '+num(t.beam.movement.value)+' / '+num(t.beam.movement.limit)+' مم • مقاومة القص مع الأتاري '+num(t.beam.phiTotalV)+' kN</p><p>'+t.b/10+' × '+t.beam.total/10+' سم كلي'+(t.beam.composite?' • مقطع مركب مع البلاطة':' • الجزء النازل وحده مقاوم')+' • العمق الفعال '+num(t.beam.d,0)+' مم</p><p>علوي وسفلي <b dir="ltr">'+t.beam.count+'Ø'+t.beam.bar+'</b> • أتاري مغلقة Ø10 كل '+t.beam.detail.torsion.pitch+' مم على كامل الطول • أول أتري على '+num(t.beam.detail.torsion.pitch/2,0)+' مم</p><p>'+(t.beam.detail.torsion.off?'الالتواء مستبعد بقرار المالك • ':'التواء التوافق '+num(t.beam.detail.torsion.Tu)+' kN·m • إجهاد '+num(t.beam.detail.torsion.stress)+' من '+num(t.beam.detail.torsion.limit)+' MPa • ')+'حديد جانبي '+t.beam.detail.torsion.bars+'Ø'+t.beam.bar+' موزع على المحيط</p>'+t.beam.detail.ends.map(e=>'<p>'+(e.wall?'ارتكاز على جدار • رد '+num(e.R,1)+' kN'+(e.ratio!==null?' • إجهاد '+num(e.bearing)+' من '+num(e.allow)+' MPa':''):'معلّق على رباط آخر • رد '+num(e.R,1)+' kN • '+e.hangers+' أتاري تعليق Ø10 إضافية عند الاتصال')+'</p>').join('')+'<p>تثبيت القضبان '+t.beam.detail.ld.ld+' مم • خطاف '+t.beam.detail.ld.ldh+' مم</p>':note('لم يتحقق هذا القطاع. اضغط «معاينة الحل» لتجربة المقطع المركب والارتفاع والعرض آلياً.'))+'</div>').join('')+
  (d.st&&d.stair?.parts?'<small>ردود الدرج المضافة • أعلى القلبة '+num(d.stair.top[0]+d.stair.top[1],1)+' kN وأسفل القلبة التالية '+num(d.stair.bottom[0]+d.stair.bottom[1],1)+' kN على حافة الفتحة، والبسطة '+num(d.stair.mid[0]+d.stair.mid[1],1)+' kN على جدار الطابق.</small>':'')+
  (d.transferred?'<details><summary>اتزان السقف وردود الأفعال</summary><p>الحمل الكلي ← المنقول للجدران (kN)</p><p>دائم '+num(d.total[0])+' ← '+num(d.transferred[0])+'<br>حي '+num(d.total[1])+' ← '+num(d.transferred[1])+'</p><p>أقصى إزاحة رأسية مرنة '+num(d.grossMM)+' مم. مقطع إجمالي غير متشقق تحت الحمل الخدمي الكامل. لا تثبت تحقق حد الترخيم بعد التشقق والزحف.</p></details>':'')+
@@ -336,26 +336,94 @@ function report197(plan,a,ls,confirmed){
  '<h3>المراجع</h3><table><tr><th>المرجع</th><th>البند</th><th>الموضوع</th><th>شرط التطبيق</th><th>الرابط</th></tr>'+refs+'</table><p>أرقام البنود تُطابق مع النسخة المرخّصة قبل أي استعمال تنفيذي.</p></div>';
 }
 
-// 1.9.8 short result. Only what the site needs: slab mesh, ring beams, footings.
+// 1.9.9 short result. Three steps, each with a 3D sketch drawn from the computed values.
+const CX='#e8590c',CY='#1c4fd8',CT='#111'; // bars across the plot, bars along the plot, ties
+function iso(build){
+ const parts=[];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ const P=(x,y,z)=>{const u=(x-y)*.866,w=(x+y)*.5-z;x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,w);y1=Math.max(y1,w);return u.toFixed(1)+' '+w.toFixed(1)};
+ const api={
+  line:(a,b,c,w)=>parts.push('<path d="M'+P(...a)+'L'+P(...b)+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" fill="none"/>'),
+  face:(pts,fill,op=1)=>parts.push('<path d="M'+pts.map(p=>P(...p)).join('L')+'Z" fill="'+fill+'" fill-opacity="'+op+'" stroke="#3d5a57" stroke-width="3"/>'),
+  box:(a,b,fill,op)=>{const [x,y,z]=a,[X,Y,Z]=b;api.face([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],fill,op);api.face([[X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]],fill,op);api.face([[x,Y,z],[X,Y,z],[X,Y,Z],[x,Y,Z]],fill,op)},
+  loop:(x,a,b,c,w)=>parts.push('<path d="M'+[[x,a[0],a[1]],[x,b[0],a[1]],[x,b[0],b[1]],[x,a[0],b[1]]].map(p=>P(...p)).join('L')+'Z" stroke="'+c+'" stroke-width="'+w+'" fill="none"/>')
+ };
+ build(api);
+ const m=40;
+ return '<div class="zoom198"><svg viewBox="'+(x0-m)+' '+(y0-m)+' '+(x1-x0+2*m)+' '+(y1-y0+2*m)+'" style="width:100%;max-height:340px">'+parts.join('')+'</svg></div>';
+}
+const spread=(n,lo,hi)=>Array.from({length:n},(_,k)=>n>1?lo+(hi-lo)*k/(n-1):(lo+hi)/2);
+function slab3d(s,h,cover){
+ const L=1500,w=Math.max(6,s.bar*.7),zb=cover+s.bar/2,zt=h-cover-s.bar/2,n=Math.floor(L/s.pitch);
+ return iso(g=>{
+  for(const [z1,z2] of [[zb,zb+s.bar],[zt,zt-s.bar]]){
+   for(let k=0;k<=n;k++){const t=(L-n*s.pitch)/2+k*s.pitch;g.line([0,t,z1],[L,t,z1],CX,w)}
+   for(let k=0;k<=n;k++){const t=(L-n*s.pitch)/2+k*s.pitch;g.line([t,0,z2],[t,L,z2],CY,w)}
+  }
+  g.box([0,0,0],[L,L,h],'#c9d6d3',.28);
+ });
+}
+function beam3d(u){
+ const L=1400,c=u.cover+5,w=Math.max(7,u.bar*.8),ys=n=>spread(n,c+10,u.b-c-10);
+ return iso(g=>{
+  for(const y of ys(u.bottom))g.line([0,y,c+10],[L,y,c+10],CY,w);
+  for(const y of ys(u.top))g.line([0,y,u.total-c-10],[L,y,u.total-c-10],CX,w);
+  if(u.side)for(const z of spread(2,u.total*.36,u.total*.64))for(const y of [c+10,u.b-c-10])g.line([0,y,z],[L,y,z],'#7036a1',w*.8);
+  for(let x=u.stirrup/2;x<L;x+=u.stirrup)g.loop(x,[c,c],[u.b-c,u.total-c],CT,5);
+  g.box([0,0,0],[L,u.b,u.total],'#c9d6d3',.22);
+ });
+}
+function foot3d(f,k){
+ const L=1400,c=f.cover,w=Math.max(7,f.bar*.8),ys=spread(k.bottom,c+f.bar,k.B-c-f.bar),wy=(k.B-f.wall)/2;
+ return iso(g=>{
+  for(const y of ys)g.line([0,y,c+f.bar],[L,y,c+f.bar],CY,w);
+  for(const y of ys)g.line([0,y,f.h-c-f.bar],[L,y,f.h-c-f.bar],CX,w);
+  for(let x=f.tiePitch/2;x<L;x+=f.tiePitch)g.loop(x,[c,c],[k.B-c,f.h-c],CT,6);
+  g.box([0,0,0],[L,k.B,f.h],'#c9d6d3',.22);
+  g.box([0,wy,f.h],[L,wy+f.wall,f.h+350],'#e7c98f',.55);
+ });
+}
+const dot=(c,t)=>'<span style="display:inline-block;width:14px;height:6px;border-radius:3px;background:'+c+';margin:0 4px"></span>'+t;
 function summary198(a,applied){
- const m=S.summary(a),bars=b=>'<bdi dir="ltr">'+b.b/10+' × '+b.total/10+' cm</bdi> • سفلي <bdi dir="ltr">'+b.bottom+'Ø'+b.bar+'</bdi> • علوي <bdi dir="ltr">'+b.top+'Ø'+b.bar+'</bdi>'+(b.side?' • جانبي <bdi dir="ltr">'+b.side+'Ø'+b.bar+'</bdi>':'')+' • أتاري <bdi dir="ltr">Ø10 @ '+b.stirrup+' mm</bdi>';
- const tally=lines=>{const m=new Map();for(const l of lines)m.set(l,(m.get(l)||0)+1);return [...m].map(([l,n])=>l+(n>1?' • عدد '+n:'')).join('<br>')};
- const list=(title,items)=>items.length?'<p><b>'+title+'</b><br>'+tally(items.map(b=>b.failed?'بطول '+num(b.length)+' م • <b style="color:#c0281f">لم يتحقق</b>':'بطول '+num(b.length)+' م • '+bars(b)))+'</p>':'';
- // One row per footing type and steel. Widths of the individual axes are listed together.
- const kinds=new Map();
- for(const f of m.footings){
-  const key=[f.kind,f.h,f.bar,f.pitch].join('/'),k=kinds.get(key)||{...f,widths:new Set(),length:0,strap:null};
-  k.widths.add(f.B);k.length+=f.length;
-  if(f.strap&&(!k.strap||f.strap.h*f.strap.b*f.strap.count>k.strap.h*k.strap.b*k.strap.count))k.strap=f.strap;
-  kinds.set(key,k);
+ const m=S.summary(a),L=x=>'<bdi dir="ltr">'+x+'</bdi>',u=m.unifiedBeam,f=m.unifiedFoot;
+ const big=x=>'<strong class="big177">'+L(x)+'</strong>';
+ let slab=note('لم تتحقق شبكة للسقف.'),beam=note('لم يتحقق مقطع للرباط.'),foot=note('اختر صنف التربة لحساب الأساس.');
+ if(m.slab)slab='<p>شبكتان، علوية وسفلية. كل شبكة قضبان بالاتجاهين.</p><p>'+big('Ø'+m.slab.bar+' @ '+m.slab.pitch+' mm')+'<br>نفس القطر والمسافة بالاتجاهين وفي الشبكتين</p><p>حديد مضلّع إجهاد خضوعه '+m.fy+' ميغاباسكال • سمك السقف '+m.slab.h/10+' سم • الغطاء '+m.cover+' مم<br>وصلة التراكب '+m.slab.splice+' مم • التثبيت '+m.slab.anchor+' مم</p><p>هذا أقصى تسليح مطلوب، ويُعمَّم على كامل صبة كل طابق.</p>'+slab3d(m.slab,m.slab.h,m.cover)+'<p>'+dot(CX,'قضبان عرضية')+' '+dot(CY,'قضبان طولية')+'</p><small>مقطع متر ونصف من السقف. الشبكة السفلية قرب الأسفل والعلوية قرب الأعلى.</small>';
+ if(u)beam='<p>مقطع الرباط '+L(u.b/10+' × '+u.total/10+' cm')+' • منه '+u.down/10+' سم نازل تحت السقف</p><p>سفلي '+big(u.bottom+'Ø'+u.bar)+' • علوي '+big(u.top+'Ø'+u.bar)+'</p><p>أتاري مغلقة '+big('Ø10 @ '+u.stirrup+' mm')+'<br>طول الأتري '+u.tie+' مم مع العكفتين</p>'+(u.side?'<p>رباط الدرج المعلّق يُزاد له '+L(u.side+'Ø'+u.bar)+' جانبي، اثنان في كل وجه.</p>':'')+'<p>هذا أقصى تسليح مطلوب، ويُعمَّم على جميع الرباطات.</p>'+(m.ringFailed?note(m.ringFailed+' رباط فوق فتحة لم يتحقق. التفاصيل في الأسفل.'):'')+beam3d(u)+'<p>'+dot(CX,'علوي')+' '+dot(CY,'سفلي')+' '+dot(CT,'أتاري')+(u.side?' '+dot('#7036a1','جانبي'):'')+'</p>';
+ if(f){
+  const wide=f.classes.at(-1).B>2000&&f.classes.length>1?f.classes.at(-2):f.classes.at(-1);
+  foot='<p>ارتفاع الأساس '+big(f.h/10+' cm')+' لكل المحاور</p><p>أتاري مغلقة تحيط بالحديد الطولي '+big('Ø'+f.bar+' @ '+f.tiePitch+' mm')+'</p><p>الحديد الطولي '+L('Ø'+f.bar)+' علوي وسفلي، المسافة بين القضبان لا تزيد على '+big(f.long+' mm')+'</p><p>هذا أقصى تسليح مطلوب، ويُعمَّم على جميع الأسس. العرض وعدد القضبان حسب المحور •</p><div class="table188"><table><thead><tr><th>العرض</th><th>طولي علوي</th><th>طولي سفلي</th><th>طول الأتري</th><th>مجموع الأطوال</th></tr></thead><tbody>'+f.classes.map(k=>'<tr><td>'+k.B/10+' سم</td><td dir="ltr">'+k.top+'Ø'+f.bar+'</td><td dir="ltr">'+k.bottom+'Ø'+f.bar+'</td><td>'+k.tie+' مم</td><td>'+num(k.length,1)+' م</td></tr>').join('')+'</tbody></table></div>'+(f.strap?'<p>الأساس عند حدود الأرض يُربط بشدّاد على كل جدار متعامد '+L(f.strap.b/10+' × '+f.strap.h/10+' cm')+' • علوي '+L(f.strap.count+'Ø'+f.strap.bar)+' • سفلي '+L('2Ø'+f.strap.bar)+' • أتاري '+L('Ø10 @ '+f.strap.pitch+' mm')+'</p>':'')+(f.open?note(f.open+' محور لم يُحسم أساسه. التفاصيل في الأسفل.'):'')+foot3d(f,wide)+'<p>'+dot(CX,'طولي علوي')+' '+dot(CY,'طولي سفلي')+' '+dot(CT,'أتاري')+'</p><small>الرسم لأساس بعرض '+wide.B/10+' سم والجدار فوقه. عرض كل محور بعينه في «التفاصيل الهندسية الكاملة».</small><p><small>تحمل التربة '+num(m.soil,0)+' كيلوباسكال'+(m.soilAssumed?' • افتراضي حسب صنف التربة':'')+'</small></p>';
  }
- const feet=[...kinds.values()].map(f=>'<tr><td>'+esc(f.kind)+'</td><td>'+(f.bar?[...f.widths].sort((x,y)=>x-y).map(B=>B/10).join('، ')+' سم':'—')+'</td><td>'+f.h/10+' سم</td><td dir="ltr">'+(f.bar?'Ø'+f.bar+' @ '+f.pitch:'—')+'</td><td dir="ltr">'+(f.bar?'Ø'+f.bar+' @ '+m.longPitch:'—')+'</td><td>'+num(f.length,1)+' م</td></tr>'+(f.strap?'<tr><td colspan="6"><small>شدّاد على كل جدار متعامد، الأكبر <bdi dir="ltr">'+f.strap.b/10+' × '+f.strap.h/10+' cm</bdi> • علوي <bdi dir="ltr">'+f.strap.count+'Ø'+f.strap.bar+'</bdi> • سفلي <bdi dir="ltr">2Ø'+f.strap.bar+'</bdi> • أتاري <bdi dir="ltr">Ø10 @ '+f.strap.pitch+' mm</bdi></small></td></tr>':'')).join('');
- return card('نتائج التصميم • خرسانة '+m.fc+' MPa',
- (applied.length?'<p><small>طُبّق تلقائياً لتأمين المنشأ • '+applied.map(esc).join(' • ')+'</small></p>':'')+
- '<h4>السقف • كل الطوابق</h4>'+(m.slab?'<p>سمك '+m.slab.h/10+' سم • شبكتان علوية وسفلية بالاتجاهين<br><strong class="big177"><bdi dir="ltr">Ø'+m.slab.bar+' @ '+m.slab.pitch+' mm</bdi></strong><br>وصلة '+m.slab.splice+' مم • تثبيت '+m.slab.anchor+' مم</p>':note('لم تتحقق شبكة للسقف.'))+
- '<h4>الرباط</h4>'+(m.ring?'<p><b>رباط الجدران</b><br>'+bars(m.ring)+(m.ringFailed?'<br><b style="color:#c0281f">'+m.ringFailed+' رباط فوق فتحة لم يتحقق</b>':'')+'</p>':'')+list('رباط الدرج المعلّق',m.stair)+list('رباط حافة الشرفة',m.arms)+list('جسر مضاف',m.added)+
- '<h4>الأساس الشريطي</h4>'+(m.soil?'<p><small>تحمل التربة '+num(m.soil,0)+' كيلوباسكال'+(m.soilAssumed?' • افتراضي حسب صنف التربة':'')+'</small></p><div class="table188"><table><thead><tr><th>النوع</th><th>العرض حسب المحور</th><th>الارتفاع</th><th>عرضي سفلي</th><th>طولي</th><th>الطول</th></tr></thead><tbody>'+feet+'</tbody></table></div><small>عرض كل محور بعينه في «التفاصيل الهندسية الكاملة» ← الأساس والرباط.</small>':note('اختر صنف التربة لحساب الأساس.'))+
- (m.fail?note('بقي '+m.fail+' فحصاً غير متحقق. التفاصيل في الأسفل.'):''));
+ return card('نتائج التصميم • خرسانة '+m.fc+' MPa',(applied.length?'<p><small>طُبّق تلقائياً لتأمين المنشأ • '+applied.map(esc).join(' • ')+'</small></p>':'')+
+  '<h4>١ • تسليح السقف</h4>'+slab+'<h4>٢ • تسليح الرباط</h4>'+beam+'<h4>٣ • تسليح الأساس</h4>'+foot+
+  (m.fail?note('بقي '+m.fail+' فحصاً غير متحقق. التفاصيل في الأسفل.'):''));
+}
+// Two-finger zoom and one-finger pan on any drawing wrapped in .zoom198, plus buttons.
+function zoomable(root){
+ root.querySelectorAll('.zoom198').forEach(box=>{
+  if(box.dataset.ready)return;box.dataset.ready='1';
+  const svg=box.querySelector('svg');if(!svg)return;
+  box.style.cssText+='position:relative;overflow:hidden;border-radius:10px;background:#fff';
+  svg.style.transformOrigin='0 0';
+  let k=1,x=0,y=0,start=null;
+  const apply=()=>{k=Math.max(1,Math.min(8,k));const w=box.clientWidth,h=box.clientHeight;x=Math.min(0,Math.max(w-w*k,x));y=Math.min(0,Math.max(h-h*k,y));svg.style.transform='translate('+x+'px,'+y+'px) scale('+k+')'};
+  const at=t=>{const r=box.getBoundingClientRect();return [t.clientX-r.left,t.clientY-r.top]};
+  const zoom=(f,cx,cy)=>{const old=k;k=Math.max(1,Math.min(8,k*f));x=cx-(cx-x)*k/old;y=cy-(cy-y)*k/old;apply()};
+  box.addEventListener('touchstart',e=>{
+   if(e.touches.length===2){const [a,b]=[at(e.touches[0]),at(e.touches[1])];start={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k,x,y,c:[(a[0]+b[0])/2,(a[1]+b[1])/2]}}
+   else if(e.touches.length===1&&k>1)start={p:at(e.touches[0]),x,y};
+  },{passive:true});
+  box.addEventListener('touchmove',e=>{
+   if(!start)return;
+   if(e.touches.length===2&&start.d){e.preventDefault();const [a,b]=[at(e.touches[0]),at(e.touches[1])],d=Math.hypot(a[0]-b[0],a[1]-b[1]);k=Math.max(1,Math.min(8,start.k*d/start.d));x=start.c[0]-(start.c[0]-start.x)*k/start.k;y=start.c[1]-(start.c[1]-start.y)*k/start.k;apply()}
+   else if(e.touches.length===1&&start.p&&k>1){e.preventDefault();const p=at(e.touches[0]);x=start.x+p[0]-start.p[0];y=start.y+p[1]-start.p[1];apply()}
+  },{passive:false});
+  box.addEventListener('touchend',()=>{start=null});
+  const bar=document.createElement('div');bar.style.cssText='position:absolute;top:6px;left:6px;display:flex;gap:4px;z-index:2';
+  for(const [t,fn] of [['+',()=>zoom(1.6,box.clientWidth/2,box.clientHeight/2)],['−',()=>zoom(1/1.6,box.clientWidth/2,box.clientHeight/2)],['⟲',()=>{k=1;x=y=0;apply()}]]){
+   const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-label',t==='+'?'تكبير':t==='−'?'تصغير':'إعادة');b.style.cssText='width:36px;height:36px;padding:0;margin:0;border-radius:8px;font-size:18px;line-height:1';b.onclick=fn;bar.appendChild(b);
+  }
+  box.appendChild(bar);box.dataset.zoom='1';box._zoom=()=>k;
+ });
 }
 root.showStructure188=function(panel,plan,state){
  const saved=state.structure188||{},v={...S.defaults,...saved.settings},ls=S.layers(),undo=[];
@@ -495,8 +563,9 @@ root.showStructure188=function(panel,plan,state){
    const mode=document.getElementById(id('layer194'))?.value||'grid';
    target.innerHTML=a.decks[i].error?note(esc(a.decks[i].error)):slabPlan(a,i,mode);
    const layer=document.getElementById(id('layer194'));if(layer)layer.onchange=room;
+   zoomable(target);
   };
-  document.getElementById(id('wall')).onchange=wall;document.getElementById(id('room')).onchange=room;wall();room();
+  document.getElementById(id('wall')).onchange=wall;document.getElementById(id('room')).onchange=room;wall();room();zoomable(box);
  }
  function run(){
   // Old results are removed before the new run so nothing stale stays on screen.

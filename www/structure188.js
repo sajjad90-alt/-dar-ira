@@ -1,4 +1,4 @@
-/* Dar Iraq 1.9.8 structural engine. Gravity design of wall-bearing houses.
+/* Dar Iraq 1.9.9 structural engine. Gravity design of wall-bearing houses.
    Plan coordinates cm, loads kN, member calculations mm and MPa.
    Reference edition ACI 318M-14 with ASCE 7-10 load factors and TMS 402-13 ASD for
    unreinforced brick walls. Wind and seismic actions are excluded by owner decision.
@@ -1043,7 +1043,31 @@ function summary(a){
   if(old){old.count++;old.length+=w.combined?.ok?len/2:len;if(g.strap&&g.strap.h>old.strap.h)old.strap=g.strap}
   else groups.set(key,{...g,count:1,length:w.combined?.ok?len/2:len});
  }
- return {fc:a.c.fc,slab:s&&{h:a.roofH,bar:s.bar,pitch:s.pitch,splice:s.develop?.splice,anchor:s.develop?.ld},ring,
+ // One schedule for the whole house. The heaviest member of each kind governs every member.
+ const A=b=>Math.PI*b*b/4,every=[...rows,...a.frames.filter(t=>t.beam)];
+ let unifiedBeam=null;
+ if(every.length){
+  const bar=Math.max(...every.map(r=>r.beam.bar)),n=k=>Math.max(2,...every.map(r=>Math.ceil(k(r)*A(r.beam.bar)/A(bar)-1e-9)));
+  unifiedBeam={b:Math.max(...every.map(r=>r.beam.b)),total:Math.max(...every.map(r=>r.beam.total)),down:a.bh,bar,
+   bottom:n(r=>r.beam.count),top:n(r=>r.actions?r.beam.count:r.beam.detail.top||2),
+   stirrup:Math.min(...every.map(r=>Math.min(r.beam.pitch,r.beam.detail.torsion?.pitch||r.beam.pitch))),side:a.frames.some(t=>t.beam&&!t.arm)?4:0,cover:a.c.bc};
+  unifiedBeam.tie=2*(unifiedBeam.b-2*a.c.bc)+2*(unifiedBeam.total-2*a.c.bc)+2*Math.max(75,60);
+ }
+ let unifiedFoot=null;
+ const real=[...groups.values()].filter(g=>g.bar);
+ if(real.length){
+  const bar=Math.max(...real.map(g=>g.bar)),h=Math.max(...real.map(g=>g.h)),cov=a.c.fcov;
+  const tiePitch=Math.floor(Math.min(...real.map(g=>g.pitch),...a.walls.filter(w=>w.combined?.ok&&w.combined.top).map(w=>w.combined.top.pitch))/10)*10;
+  const long=Math.max(75,Math.floor(Math.min(a.common.foot?.second||300,...a.walls.filter(w=>w.foot?.spacing).map(w=>w.foot.spacing),A(bar)/(.0018*h))/10)*10);
+  const classes=[...new Set(real.map(g=>g.B))].sort((x,y)=>x-y).map(B=>{
+   const count=Math.max(2,Math.floor((B-2*cov-bar)/long+1e-9)+1);
+   return {B,bottom:count,top:count,tie:Math.round((2*(B-2*cov)+2*(h-2*cov)+2*Math.max(75,6*bar))/10)*10,length:real.filter(g=>g.B===B).reduce((s,g)=>s+g.length,0),kinds:[...new Set(real.filter(g=>g.B===B).map(g=>g.kind))]};
+  });
+  const straps=real.filter(g=>g.strap).map(g=>g.strap);
+  unifiedFoot={h,bar,tiePitch,long,cover:cov,classes,wall:a.walls[0].rows.at(-1).b,
+   strap:straps.length?straps.reduce((x,y)=>y.b*y.h*y.count*y.bar>x.b*x.h*x.count*x.bar?y:x):null,open:[...groups.values()].filter(g=>!g.bar).reduce((s,g)=>s+g.count,0)};
+ }
+ return {unifiedBeam,unifiedFoot,fc:a.c.fc,fy:a.c.fy,cover:a.c.cover,slab:s&&{h:a.roofH,bar:s.bar,pitch:s.pitch,splice:s.develop?.splice,anchor:s.develop?.ld},ring,
   stair:stair.map(t=>t.beam?beamOf(t):{failed:true,length:t.clear}),arms:arms.map(t=>t.beam?beamOf(t):{failed:true,length:t.clear}),added:added.map(t=>t.beam?beamOf(t):{failed:true,length:t.clear}),
   ringFailed:a.walls.flatMap(w=>w.rows).filter(r=>!r.beam&&(r.clear||r.openings.length)).length,
   // Longitudinal distribution steel. Never wider than the unified schedule or 0.0018 of the section.
@@ -1149,6 +1173,6 @@ function solve(plan,settings={},ls=layers(),coverage={}){
 function compare(plan,settings={},ls=layers(),coverage={}){
  return [25,35].map(fc=>{try{return calculate(plan,{...settings,fc},ls,coverage)}catch(e){return {error:e.message,c:{fc}}}});
 }
-const api={summary,PRESUMED,crackLimit,service196,deflect197,cracked,develop,masonry,wallCheck,stairParts,strip,openKinds,slabSteel,slab,locate,contact,calculate,solve,compare,convergence,defaults,layers,flex,beam,footing,loads,strength,REF,VERSION:'1.9.8'};
+const api={summary,PRESUMED,crackLimit,service196,deflect197,cracked,develop,masonry,wallCheck,stairParts,strip,openKinds,slabSteel,slab,locate,contact,calculate,solve,compare,convergence,defaults,layers,flex,beam,footing,loads,strength,REF,VERSION:'1.9.9'};
 if(node)module.exports=api;else root.Structure188=api;
 })(globalThis);

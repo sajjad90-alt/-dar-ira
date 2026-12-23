@@ -1,0 +1,26 @@
+PASS version label
+PASS engine version
+PASS old project migrates to 200 mm and 25 MPa
+PASS short result card first
+PASS details collapsed by default
+PASS solutions applied automatically
+PASS verdict shown • يتطلب تغييراً
+PASS no horizontal overflow at 390 px • 390
+PASS two concrete options shown
+PASS solve button present when checks fail
+PASS preview lists steps
+PASS after apply the verdict improved • تحقق حسابياً ضمن النطاق
+PASS settings changed by apply
+PASS undo offered
+PASS stale results cleared on input change
+PASS recalculated with weak soil
+PASS undo restores previous settings
+PASS restored project keeps settings
+PASS report has matrix and references
+PASS element located on plan
+PASS new project computes with no input
+PASS three numbered steps with 3D sketches
+PASS zoom buttons work
+PASS slab plan is zoomable
+PASS no page errors
+BROWSER OK
