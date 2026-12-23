@@ -1,4 +1,4 @@
-/* Dar Iraq 1.9.9 structural engine. Gravity design of wall-bearing houses.
+/* Dar Iraq 2.0.0 structural engine. Gravity design of wall-bearing houses.
    Plan coordinates cm, loads kN, member calculations mm and MPa.
    Reference edition ACI 318M-14 with ASCE 7-10 load factors and TMS 402-13 ASD for
    unreinforced brick walls. Wind and seismic actions are excluded by owner decision.
@@ -8,7 +8,7 @@
 const node=typeof module!=='undefined'&&module.exports,G=node?require('./orthogonal'):root.HouseOrthogonal;
 const Grid=node?require('./deck194'):root.Deck194;
 const defaults={sustained:25,damage:480,balLive:3,edgeLoad:1,soil:0,unit:1,fc:25,fy:420,rc:25,brick:20,finish:.6,live:2,roof:2,people:0,mass:80,extra:0,slab:200,bar:0,bh:0,cover:25,bc:40,fcov:75,surcharge:10,parapet:1,fh:300,slabAuto:0,span:0,envelope:0,
- strip:0,fmTest:0,tb:0,torsion:0,soilKind:0,roofStair:1,waist:150,stairLive:2,composite:0,attach:0,soilNet:0,df:1,gs:18,ks:0,brickClass:2,mortar:1,tank:0,tankX:0,tankY:0,tankA:1,mode:0};
+ strip:0,fmTest:0,tb:0,torsion:0,soilKind:0,eco:0,fenceH:2,fenceT:250,roofStair:1,waist:150,stairLive:2,composite:0,attach:0,soilNet:0,df:1,gs:18,ks:0,brickClass:2,mortar:1,tank:0,tankX:0,tankY:0,tankA:1,mode:0};
 const materials=[['بلاط سيراميك',22,12],['مونة تثبيت',21,30],['رمل تسوية',18,50],['لياسة السقف',20,15],['عزل مائي',12,4],['عزل حراري',.35,50],['خرسانة ميول',22,60],['مرمر',27,20],['بورسلان',23,12],['طبقة إضافية',20,0]];
 const layers=()=>materials.map(([name,density,mm],i)=>({name,density,floor:i<4?mm:0,roof:[3,4,5,6].includes(i)?mm:0}));
 const area=d=>Math.PI*d*d/4,up=(v,s)=>Math.ceil(v/s)*s,down=(v,s)=>Math.floor(v/s)*s;
@@ -16,7 +16,7 @@ const strength=(D,L)=>Math.max(1.4*D,1.2*D+1.6*L);
 function check(c,layers){
  for(const k of Object.keys(defaults))if(!Number.isFinite(c[k])||c[k]<0)throw Error('أكمل الحقول بقيم موجبة أو صفر.');
  if(![0,1].includes(c.slabAuto)||![300,400].includes(c.fh)||![1,9.80665,98.0665].includes(c.unit)||![0,12,16].includes(c.bar)||![0,180,200].includes(c.slab)||![0,300,400].includes(c.bh))throw Error('راجع اختيارات القطاع.');
- if(![0,1].includes(c.strip)||![0,1].includes(c.roofStair)||![0,1].includes(c.composite)||![0,3,6,12].includes(c.attach)||![0,1].includes(c.soilNet)||![1,2,3].includes(c.brickClass)||![1,2].includes(c.mortar)||![0,1].includes(c.mode)||![0,300,350,400].includes(c.tb)||![0,1].includes(c.torsion)||![0,1,2,3].includes(c.soilKind))throw Error('راجع اختيارات النموذج الجديدة.');
+ if(![0,1].includes(c.strip)||![0,1].includes(c.roofStair)||![0,1].includes(c.composite)||![0,3,6,12].includes(c.attach)||![0,1].includes(c.soilNet)||![1,2,3].includes(c.brickClass)||![1,2].includes(c.mortar)||![0,1].includes(c.mode)||![0,300,350,400].includes(c.tb)||![0,1].includes(c.torsion)||![0,1].includes(c.eco)||c.fenceH>4||(c.fenceH>0&&(c.fenceT<100||c.fenceT>400))||![0,1,2,3].includes(c.soilKind))throw Error('راجع اختيارات النموذج الجديدة.');
  if(c.waist<100||c.waist>300||c.stairLive<=0||c.gs<10||c.gs>24||c.df>5||(c.tank>0&&c.tankA<=0))throw Error('راجع سماكة الدرج وحمله ووزن التربة وعمق التأسيس وأبعاد الخزان.');
  if(c.sustained>100||![0,240,480].includes(c.damage))throw Error('راجع نسبة الحمل الحي المستمر وفئة التشطيبات.');
  if(c.balLive<=0)throw Error('راجع حمل الشرفة الحي.');
@@ -36,7 +36,9 @@ function flex(c,b,h,d,M,V,bar,beam=false,fixed=null){
  const As=area(bar),min=beam?Math.max(.25*Math.sqrt(c.fc),1.4)*b*d/c.fy:.0018*b*h;
  const disc=d*d-2*M*1e6/(.9*.85*c.fc*b);
  if(disc<0)return null;
- const req=Math.max(min,(d-Math.sqrt(disc))*.85*c.fc*b/c.fy);
+ const calc=(d-Math.sqrt(disc))*.85*c.fc*b/c.fy;
+ // Economy option, beams only. 9.6.1.3: the minimum need not exceed four thirds of the analysis steel.
+ const req=beam&&c.eco?Math.max(calc,Math.min(min,4*calc/3)):Math.max(min,calc);
  const spacingLimit=crackLimit(c,h-d-bar/2);
  if(spacingLimit<=0)return null;
  const count=fixed?.count??(beam?Math.max(2,Math.ceil(req/As),1+Math.ceil((b-2*(c.bc+10)-bar)/spacingLimit)):0);
@@ -115,7 +117,8 @@ function beam(c,b,h,clear,D,L,actions=null){
   if(need>.66*Math.sqrt(c.fc)*b*d/1000)continue;
   const av=2*area(10),limit=Math.min(300,d/(need>.33*Math.sqrt(c.fc)*b*d/1000?4:2),
    av*c.fy/(Math.max(.062*Math.sqrt(c.fc),.35)*b),need?av*c.fy*d/(need*1000):Infinity);
-  const pitch=down(limit,10),edge=Math.min(100,pitch);
+  // 9.6.3.1: no shear steel is required up to half the concrete strength. Nominal ties then.
+  const pitch=c.eco&&s.V<=.5*s.phiV?250:down(limit,10),edge=Math.min(100,pitch);
   if(pitch<70||b-2*c.bc<80)continue;
   return {...s,b,h,span,pitch,edge,zone:Math.min(2*d,clear*500),sw:b-2*c.bc,sh:h-2*c.bc};
  }
@@ -359,8 +362,10 @@ function develop(c,bar,top=false,close=false){
  const ldh=Math.max(150,8*bar,.24*c.fy/root*bar);
  return {bar,ld:up(ld,10),splice:up(Math.max(300,1.3*ld),10),ldh:up(ldh,10),top,close};
 }
-function roofGrid(c,decks,panels,h){
- const M=Math.max(...decks.map(d=>Math.max(d.pos||0,d.neg||0))),V=Math.max(...decks.map(d=>d.shear||0));
+function roofGrid(c,decks,panels,h,force=false){
+ const full=Math.max(...decks.map(d=>Math.max(d.pos||0,d.neg||0))),V=Math.max(...decks.map(d=>d.shear||0));
+ const sag=Math.max(...decks.map(d=>Math.max(d.env?.x.pos||0,d.env?.y.pos||0,...(c.strip?[d.pos||0]:[]))));
+ const M=c.eco&&!force?sag:full;
  const zones=decks.flatMap(d=>d.zoneList||[]);
  let best=null;
  for(const bar of c.bar&&!c.slabAuto?[c.bar]:[12,16]){
@@ -376,13 +381,41 @@ function roofGrid(c,decks,panels,h){
    if(ratio<=1)break;
   }
  }
+ if(best&&c.eco&&!force){
+  // Every hogging peak above the base mesh gets extra top bars laid between the mesh bars.
+  const {pitch,bar,d}=best,ld=develop(c,bar).ld,local=[];
+  const cap=b2=>{const As=(area(bar)+area(b2))*1000/pitch,a=As*c.fy/(.85*c.fc*1000),beta=Math.max(.65,.85-.05*Math.max(0,c.fc-28)/7);return .003*(beta*d/a-1)<.005?0:.9*As*c.fy*(d-a/2)/1e6};
+  let failed=false;
+  for(const dk of decks){
+   const pts=(dk.hot||[]).filter(q=>q.neg>best.phiM+1e-9).map(q=>({...q}));
+   for(const b of dk.balconies||[])if(b.M>best.phiM)pts.push({x:b.x,y:b.root,axis:'y',neg:b.M,x1:b.x+b.w});
+   for(const axis of ['x','y']){
+    const groups=[];
+    for(const q of pts.filter(q=>q.axis===axis)){
+     const box={x0:q.x,y0:q.y,x1:q.x1??q.x,y1:q.y,M:q.neg};
+     let g=groups.find(g=>box.x0<=g.x1+150&&box.x1>=g.x0-150&&box.y0<=g.y1+150&&box.y1>=g.y0-150);
+     if(g){g.x0=Math.min(g.x0,box.x0);g.x1=Math.max(g.x1,box.x1);g.y0=Math.min(g.y0,box.y0);g.y1=Math.max(g.y1,box.y1);g.M=Math.max(g.M,box.M)}else groups.push(box);
+    }
+    for(const g of groups){
+     const b2=[12,16].find(b=>cap(b)>=g.M);
+     if(!b2){failed=true;continue}
+     const ext=Math.max(ld,1000)/10,side=30;
+     local.push({i:dk.i,axis,M:g.M,bar:b2,pitch,phiM:cap(b2),ld,
+      x:(axis==='x'?g.x0-ext:g.x0-side),y:(axis==='y'?g.y0-ext:g.y0-side),w:(g.x1-g.x0)+2*(axis==='x'?ext:side),h:(g.y1-g.y0)+2*(axis==='y'?ext:side)});
+    }
+   }
+  }
+  // A peak no added bar can carry. Fall back to a mesh sized for the peak itself.
+  if(failed)return roofGrid(c,decks,panels,h,true);
+  best.local=local;best.base=true;
+ }
  if(best){
-  const {pitch,bar}=best;
+  const {pitch,bar}=best,own=m=>best.local?Math.min(m,best.M):m; // peaks above the base mesh are carried by the local bars
   for(const p of panels){
-   p.main=flex(c,1000,h,h-c.cover-1.5*bar,Math.max(p.pos,p.neg),p.shear,bar,false,{count:0,pitch});
+   p.main=flex(c,1000,h,h-c.cover-1.5*bar,own(Math.max(p.pos,p.neg)),p.shear,bar,false,{count:0,pitch});
    p.secondary=pitch;
   }
-  for(const d of decks)d.main=flex(c,1000,h,h-c.cover-1.5*bar,Math.max(d.pos,d.neg),d.shear,bar,false,{count:0,pitch});
+  for(const d of decks)d.main=flex(c,1000,h,h-c.cover-1.5*bar,own(Math.max(d.pos,d.neg)),d.shear,bar,false,{count:0,pitch});
   // Sensitivity only. Restraint cracking taken as two thirds of the cracking moment.
   best.restrained=Math.max(0,...zones.map(z=>deflect197(c,h,bar,pitch,z,2/3).ratio));
   if(best.ratio>1){
@@ -716,7 +749,7 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
     const sides=side.map(f=>f.serviceD+Math.max(0,f.patternL||0));
     const unbalanced=side.length===1?sides[0]:Math.max(...sides)-Math.min(...side.map(f=>f.serviceD+Math.min(0,f.patternMin||0)));
     rows.push({i,b,wall,ring,parapet,slabD,slabL,stairD,stairL,D,L,Lenv,clear,beamD,beamL,wallT:b,clearH,net:Math.max(.05,1-openLen/segment),unbalanced,
-     beam:transfer?null:beam(c,b,c.composite?bh+h:bh,clear,beamD,beamL),rooms:side.map(f=>f.panel.r.name),openings});
+     beam:transfer?null:c.eco?(beam(c,b,bh,clear,beamD,beamL)||(c.composite?beam(c,b,bh+h,clear,beamD,beamL):null)):beam(c,b,c.composite?bh+h:bh,clear,beamD,beamL),rooms:side.map(f=>f.panel.r.name),openings});
    }
    if(gap)issues.add('يوجد جدار علوي منقطع. حاذِه مع جدار حامل بالأسفل أو صمّم له جسراً ناقلاً وحمّل مسنديه بردود أفعاله.');
    walls.push({axis,at,lo,hi,rows,D,L,Lenv,gap,transfer,failed:[...failed],foot:gap||transfer?null:footing(c,rows.at(-1).b,D,L)});
@@ -862,6 +895,32 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
   out.reason=out.ok?'':!out.inside?'الأساس المشترك يتجاوز حدود الأرض.':'مقطع الأساس المشترك لا يتحقق عند هذا السمك.';
   a.combined=z.combined=out;merged.add(a);merged.add(z);out.pair=[a,z];
  }
+ // Boundary fence on every stretch of the plot perimeter not already carried by a house wall.
+ // Gates count as wall. Gravity only: wind on the fence is outside this design.
+ let fence=null;
+ if(qa&&c.fenceH>0){
+  const PW=plan.config.width,PL=plan.config.length,sides=[];
+  for(const [axis,far,len,name] of [['x',false,PL,'يسار'],['x',true,PL,'يمين'],['y',false,PW,'الشارع'],['y',true,PW,'الخلف']]){
+   const limit=axis==='x'?PW:PL;
+   const on=walls.filter(w=>w.axis===axis&&!w.gap&&w.rows.at(-1).i===0&&(far?limit-w.at:w.at)<=w.rows.at(-1).b/20+1).map(w=>[w.lo,w.hi]).sort((a,b)=>a[0]-b[0]);
+   let covered=0,end=0;
+   for(const [lo,hi] of on){const a=Math.max(lo,end);if(hi>a){covered+=hi-a;end=hi}}
+   sides.push({name,length:Math.max(0,len-covered)/100});
+  }
+  const length=sides.reduce((t,v)=>t+v.length,0),b=c.fenceT,t=b/1000;
+  if(length>0){
+   const P=c.fenceH*(t*c.brick+c.finish)+.2*t*c.rc,g=c.surcharge+c.rc*c.fh/1000; // wall plus a 20 cm tie beam
+   let pick=null;
+   for(let B=b+200;B<=1500;B+=50){
+    const pr=contact(P,B,(B-b)/2,g);
+    if(pr.max<=qa+over+1e-9&&(!pick||pr.full)){pick={B,pressure:pr};if(pr.full)break}
+   }
+   if(pick){
+    const section=edgeSection(c,b,pick.B,c.fh,1.4*P,pick.B-b);
+    fence={length,sides,P,b,H:c.fenceH,B:pick.B,h:c.fh,pressure:pick.pressure,section,ok:!!section};
+   }else fence={length,sides,P,b,H:c.fenceH,ok:false};
+  }
+ }
  for(const deck of decks){
   if(deck.error)continue;
   const rows=walls.flatMap(w=>w.rows.filter(r=>r.i===deck.i).map(r=>[r,(w.hi-w.lo)/100]));
@@ -878,8 +937,9 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
  const rows=[...walls.flatMap(w=>w.rows),...frames];
  const common={
   slab:grid,
-  beam:uniform(c,walls.flatMap(w=>w.rows).filter(r=>r.beam),'beam'),
-  frame:uniform(c,frames.filter(r=>r.beam),'beam'),
+  // Economy: each ring beam keeps its own design and the schedule is unified per class.
+  beam:c.eco?null:uniform(c,walls.flatMap(w=>w.rows).filter(r=>r.beam),'beam'),
+  frame:c.eco?null:uniform(c,frames.filter(r=>r.beam),'beam'),
   foot:uniform(c,walls.filter(w=>w.foot&&!w.edge&&!w.overlap).map(w=>w.foot),'foot')
  };
  for(const row of rows){
@@ -887,7 +947,7 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
    const f=row.beam;
    f.phiTotalV=f.phiV+.75*Math.min(.66*Math.sqrt(c.fc)*f.b*f.d/1000,2*area(10)*c.fy*f.d/(1000*f.pitch));
    f.detail=detail(c,row,f,roofH,Mas);
-   f.total=c.composite?f.h:f.h+roofH;f.composite=!!c.composite;
+   f.composite=f.h>bh;f.total=f.composite?f.h:f.h+roofH;
   }else if(!row.actions&&!row.beam&&!row.openings?.length&&row.clear===0)continue;
   else if(!row.actions&&row.clear){
    for(let span=Math.floor(row.clear*20-1e-6)/20;span>=.5;span-=.05){
@@ -903,9 +963,10 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
    const el={type:'deck',i:d.i};
    for(const [axis,label] of [['x','عرضي'],['y','طولي']]){
     add('S-FLEX+','سقف','انحناء موجب '+label+' • سقف '+floorName(d.i),{type:'point',i:d.i,...(d.env[axis].posAt||{})},d.env[axis].pos,grid.phiM,'kN·m/m','flex');
-    add('S-FLEX-','سقف','انحناء سالب '+label+' • سقف '+floorName(d.i),{type:'point',i:d.i,...(d.env[axis].negAt||{})},d.env[axis].neg,grid.phiM,'kN·m/m','flex');
+    const extra=(grid.local||[]).filter(r=>r.i===d.i&&r.axis===axis).sort((p,q)=>q.M-p.M)[0];
+    add('S-FLEX-','سقف','انحناء سالب '+label+' • سقف '+floorName(d.i)+(extra?' • مع الإضافي الموضعي':''),{type:'point',i:d.i,...(d.env[axis].negAt||{})},d.env[axis].neg,extra?extra.phiM:grid.phiM,'kN·m/m','flex');
    }
-   for(const b of d.balconies)add('S-CANT','سقف','جذر الشرفة • سقف '+floorName(d.i),{type:'rect',i:d.i,...b},b.M,grid.phiM,'kN·m/m','flex');
+   for(const b of d.balconies)add('S-CANT','سقف','جذر الشرفة • سقف '+floorName(d.i),{type:'rect',i:d.i,...b},b.M,Math.max(grid.phiM,...(grid.local||[]).filter(r=>r.i===d.i&&r.axis==='y'&&r.M>=b.M-1e-9).map(r=>r.phiM)),'kN·m/m','flex');
    add('S-SHEAR','سقف','قص باتجاه واحد • سقف '+floorName(d.i),el,d.shear,grid.phiV,'kN/m','shear1');
   }
   add('S-MIN','سقف','أدنى تسليح',{type:'all'},.0018*1000*roofH,grid.steel,'mm²/m','minSlab');
@@ -1017,12 +1078,16 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
  else if(c.soilAssumed)flag('F-SOIL','أساس','تحمل التربة',{type:'all'},'ok','قيمة افتراضية '+c.soil+' كيلوباسكال حسب صنف التربة. تقرير التربة يبقى المرجع.','soilTable');
  if(!c.torsion)flag('B-TORS','رباط','التواء الرباط المعلّق',{type:'all'},'excluded','مستبعد بقرار المالك. الأتاري مغلقة بتباعد لا يزيد على 100 مم مع أربعة قضبان جانبية.','torsion');
  flag('G-LATERAL','عام','الرياح والزلازل',{type:'all'},'excluded','مستبعدة من هذا التصميم بقرار المالك. لا يغطيها أي فحص هنا.');
+ if(fence){
+  if(fence.ok)add('F-FENCE','أساس','ضغط التربة • أساس السياج الخارجي',{type:'all'},fence.pressure.max,qa+over,'kPa','footBase',{warn:fence.pressure.full?'':'تلامس جزئي تحت الأساس اللامركزي.'});
+  else flag('F-FENCE','أساس','أساس السياج الخارجي',{type:'all'},'fail','لم يتحقق عرض حتى 150 سم عند هذا التحمل.','footBase');
+ }
  flag('F-SLIDE','أساس','الانزلاق والانقلاب الكلي',{type:'all'},'na','لا قوى أفقية في نطاق الجاذبية. اللامركزية مفحوصة بضغط التلامس.');
  const count=k=>checks.filter(x=>x.status===k).length;
  const status={ok:count('ok'),fail:count('fail'),missing:count('missing'),excluded:count('excluded'),na:count('na')};
  status.verdict=status.fail?'يتطلب تغييراً':status.missing?'بيانات ناقصة':'تحقق حسابياً ضمن النطاق';
  return {frames,common,decks,deflectionReview:roofH<minH,roofH,longest,minH,panels,walls:walls.sort((a,b)=>b.D+b.L-a.D-a.L),issues:[...issues],bh,n,c,
-  checks,status,masonry:Mas,migrated,quantities:quantities(c,decks,walls,frames,common,bh,roofH)};
+  checks,status,masonry:Mas,migrated,fence,quantities:quantities(c,decks,walls,frames,common,bh,roofH)};
 }
 // Short construction schedule. Slab mesh, ring beams and strip footings only.
 function summary(a){
@@ -1043,31 +1108,42 @@ function summary(a){
   if(old){old.count++;old.length+=w.combined?.ok?len/2:len;if(g.strap&&g.strap.h>old.strap.h)old.strap=g.strap}
   else groups.set(key,{...g,count:1,length:w.combined?.ok?len/2:len});
  }
- // One schedule for the whole house. The heaviest member of each kind governs every member.
- const A=b=>Math.PI*b*b/4,every=[...rows,...a.frames.filter(t=>t.beam)];
- let unifiedBeam=null;
- if(every.length){
-  const bar=Math.max(...every.map(r=>r.beam.bar)),n=k=>Math.max(2,...every.map(r=>Math.ceil(k(r)*A(r.beam.bar)/A(bar)-1e-9)));
-  unifiedBeam={b:Math.max(...every.map(r=>r.beam.b)),total:Math.max(...every.map(r=>r.beam.total)),down:a.bh,bar,
+ // Heaviest member of each class governs that class only.
+ const A=b=>Math.PI*b*b/4,cls=(kind,list)=>{
+  if(!list.length)return null;
+  const bar=Math.max(...list.map(r=>r.beam.bar)),n=k=>Math.max(2,...list.map(r=>Math.ceil(k(r)*A(r.beam.bar)/A(bar)-1e-9)));
+  const u={kind,count:list.length,b:Math.max(...list.map(r=>r.beam.b)),total:Math.max(...list.map(r=>r.beam.total)),down:a.bh,composite:list.some(r=>r.beam.composite),bar,
    bottom:n(r=>r.beam.count),top:n(r=>r.actions?r.beam.count:r.beam.detail.top||2),
-   stirrup:Math.min(...every.map(r=>Math.min(r.beam.pitch,r.beam.detail.torsion?.pitch||r.beam.pitch))),side:a.frames.some(t=>t.beam&&!t.arm)?4:0,cover:a.c.bc};
-  unifiedBeam.tie=2*(unifiedBeam.b-2*a.c.bc)+2*(unifiedBeam.total-2*a.c.bc)+2*Math.max(75,60);
- }
+   stirrup:Math.min(...list.map(r=>Math.min(r.beam.pitch,r.beam.detail.torsion?.pitch||r.beam.pitch))),side:list.some(r=>r.actions&&!r.arm)?4:0,cover:a.c.bc,
+   length:list.reduce((t,r)=>t+(r.actions?r.clear:0),0)};
+  u.depth=u.composite?u.total:u.down; // steel cage depth
+  u.tie=Math.round((2*(u.b-2*a.c.bc)+2*(u.depth-2*a.c.bc)+150)/10)*10;
+  return u;
+ };
+ const beams=[cls('رباط جالس على جدار',rows.filter(r=>!r.clear&&!r.openings.length)),cls('رباط فوق فتحة',rows.filter(r=>r.clear||r.openings.length)),cls('رباط معلّق • الدرج والشرفة',a.frames.filter(t=>t.beam))].filter(Boolean);
+ const unifiedBeam=beams.length?beams.reduce((x,y)=>(y.bottom+y.top)*A(y.bar)>(x.bottom+x.top)*A(x.bar)?y:x):null;
+ // Footing cage per type. Closed ties are the main steel. Top bars only hold the ties.
  let unifiedFoot=null;
  const real=[...groups.values()].filter(g=>g.bar);
+ if(a.fence?.ok)real.push({kind:'سياج خارجي',B:a.fence.B,h:a.fence.h,bar:a.fence.section.bar,pitch:a.fence.section.pitch,count:1,length:a.fence.length});
  if(real.length){
-  const bar=Math.max(...real.map(g=>g.bar)),h=Math.max(...real.map(g=>g.h)),cov=a.c.fcov;
-  const tiePitch=Math.floor(Math.min(...real.map(g=>g.pitch),...a.walls.filter(w=>w.combined?.ok&&w.combined.top).map(w=>w.combined.top.pitch))/10)*10;
-  const long=Math.max(75,Math.floor(Math.min(a.common.foot?.second||300,...a.walls.filter(w=>w.foot?.spacing).map(w=>w.foot.spacing),A(bar)/(.0018*h))/10)*10);
-  const classes=[...new Set(real.map(g=>g.B))].sort((x,y)=>x-y).map(B=>{
-   const count=Math.max(2,Math.floor((B-2*cov-bar)/long+1e-9)+1);
-   return {B,bottom:count,top:count,tie:Math.round((2*(B-2*cov)+2*(h-2*cov)+2*Math.max(75,6*bar))/10)*10,length:real.filter(g=>g.B===B).reduce((s,g)=>s+g.length,0),kinds:[...new Set(real.filter(g=>g.B===B).map(g=>g.kind))]};
+  const h=Math.max(...real.map(g=>g.h)),cov=a.c.fcov;
+  const kinds=[...new Set(real.map(g=>g.kind))].map(kind=>{
+   const list=real.filter(g=>g.kind===kind),bar=Math.max(...list.map(g=>g.bar));
+   const tops=kind==='مشترك تحت جدارين'?a.walls.filter(w=>w.combined?.ok&&w.combined.top).map(w=>w.combined.top.pitch):[];
+   const tiePitch=Math.floor(Math.min(...list.map(g=>g.pitch*A(bar)/A(g.bar)),...tops)/10)*10;
+   const long=Math.min(250,Math.floor(A(bar)/(.0018*h)/10)*10);
+   const classes=[...new Set(list.map(g=>g.B))].sort((x,y)=>x-y).map(B=>({B,
+    bottom:Math.max(2,Math.floor((B-2*cov-bar)/long+1e-9)+1,Math.ceil(.0018*B*h/A(bar)-1e-9)),top:2+Math.floor((B-2*cov)/700),
+    tie:Math.round((2*(B-2*cov)+2*(h-2*cov)+2*Math.max(75,6*bar))/10)*10,length:list.filter(g=>g.B===B).reduce((t,g)=>t+g.length,0)}));
+   return {kind,bar,tiePitch,long,classes};
   });
   const straps=real.filter(g=>g.strap).map(g=>g.strap);
-  unifiedFoot={h,bar,tiePitch,long,cover:cov,classes,wall:a.walls[0].rows.at(-1).b,
-   strap:straps.length?straps.reduce((x,y)=>y.b*y.h*y.count*y.bar>x.b*x.h*x.count*x.bar?y:x):null,open:[...groups.values()].filter(g=>!g.bar).reduce((s,g)=>s+g.count,0)};
+  unifiedFoot={h,cover:cov,kinds,wall:a.walls[0].rows.at(-1).b,
+   strap:straps.length?straps.reduce((x,y)=>y.b*y.h*y.count*y.bar>x.b*x.h*x.count*x.bar?y:x):null,open:[...groups.values()].filter(g=>!g.bar).reduce((t,g)=>t+g.count,0)};
  }
- return {unifiedBeam,unifiedFoot,fc:a.c.fc,fy:a.c.fy,cover:a.c.cover,slab:s&&{h:a.roofH,bar:s.bar,pitch:s.pitch,splice:s.develop?.splice,anchor:s.develop?.ld},ring,
+ const local=(s?.local||[]).map(r=>({...r}));
+ return {beams,local,fence:a.fence,unifiedBeam,unifiedFoot,fc:a.c.fc,fy:a.c.fy,cover:a.c.cover,slab:s&&{h:a.roofH,bar:s.bar,pitch:s.pitch,splice:s.develop?.splice,anchor:s.develop?.ld},ring,
   stair:stair.map(t=>t.beam?beamOf(t):{failed:true,length:t.clear}),arms:arms.map(t=>t.beam?beamOf(t):{failed:true,length:t.clear}),added:added.map(t=>t.beam?beamOf(t):{failed:true,length:t.clear}),
   ringFailed:a.walls.flatMap(w=>w.rows).filter(r=>!r.beam&&(r.clear||r.openings.length)).length,
   // Longitudinal distribution steel. Never wider than the unified schedule or 0.0018 of the section.
@@ -1173,6 +1249,6 @@ function solve(plan,settings={},ls=layers(),coverage={}){
 function compare(plan,settings={},ls=layers(),coverage={}){
  return [25,35].map(fc=>{try{return calculate(plan,{...settings,fc},ls,coverage)}catch(e){return {error:e.message,c:{fc}}}});
 }
-const api={summary,PRESUMED,crackLimit,service196,deflect197,cracked,develop,masonry,wallCheck,stairParts,strip,openKinds,slabSteel,slab,locate,contact,calculate,solve,compare,convergence,defaults,layers,flex,beam,footing,loads,strength,REF,VERSION:'1.9.9'};
+const api={summary,PRESUMED,crackLimit,service196,deflect197,cracked,develop,masonry,wallCheck,stairParts,strip,openKinds,slabSteel,slab,locate,contact,calculate,solve,compare,convergence,defaults,layers,flex,beam,footing,loads,strength,REF,VERSION:'2.0.0'};
 if(node)module.exports=api;else root.Structure188=api;
 })(globalThis);

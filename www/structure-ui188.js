@@ -97,7 +97,7 @@ function slabPlan(a,i,mode='grid'){
  const svg='<div class="zoom198"><svg viewBox="-8 -8 '+(W+16)+' '+(H+16)+'" style="width:100%;max-height:580px" aria-label="شبكة واحدة مستمرة فوق الرباطات"><defs><clipPath id="deck194"><path d="'+path+'"/></clipPath></defs><g clip-path="url(#deck194)"><rect x="-8" y="-8" width="200%" height="200%" fill="#ffffff"/>'+
  supports.map(t=>line(t,'#98b3ad',t.t)).join('')+balconies.map(b=>'<rect x="'+b.x+'" y="'+b.y+'" width="'+b.w+'" height="'+b.h+'" fill="#ffdeb4"/>').join('')+overlay+
  '</g>'+sides.filter(t=>!t.framed).map(t=>line(t,t.supported?'#087755':'#c36a1d',9,t.supported?'':'12 8')).join('')+
- supports.map(t=>line({...t,at:t.g??t.at},'#163e44',4,'10 8')).join('')+(d.trimmers||[]).map(t=>line({...t,at:t.g??t.at},'#7036a1',t.arm?7:10)).join('')+(d.released||[]).map(q=>'<circle cx="'+q.x+'" cy="'+q.y+'" r="9" fill="#d8322a"/>').join('')+
+ supports.map(t=>line({...t,at:t.g??t.at},'#163e44',4,'10 8')).join('')+(d.trimmers||[]).map(t=>line({...t,at:t.g??t.at},'#7036a1',t.arm?7:10)).join('')+(d.released||[]).map(q=>'<circle cx="'+q.x+'" cy="'+q.y+'" r="9" fill="#d8322a"/>').join('')+(s?.local||[]).filter(r=>r.i===i).map(r=>'<rect x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'" fill="#d8322a" fill-opacity=".25" stroke="#d8322a" stroke-width="5"/>').join('')+
  (d.st?'<text text-anchor="middle" font-size="'+Math.min(45,d.st.w/3)+'" x="'+(d.st.x+d.st.w/2)+'" y="'+(d.st.y+d.st.h/2)+'">درج</text>':'')+'</svg></div>';
  const cant=balconies.length>0;
  return '<h3>سقف '+floor(i)+' • '+num(d.area)+' م²</h3>'+options('layer194','عرض السقف',[['grid','التسليح المستمر'],['x','مواضع الشد • عرضي'],['y','مواضع الشد • طولي']],mode)+(mode==='grid'?'':'<p><b style="color:#be471b">برتقالي • شد علوي</b> | <b style="color:#096797">أزرق • شد سفلي</b></p><small>إشارة العزم في الشبكة لحالة 1.2D + 1.6L فقط. الفراغات بين الخطوط لا تمثّل قطع الحديد.</small>')+'<small>الشارع أعلى المسقط • خطوط الرباطات داكنة متقطعة</small>'+svg+
@@ -366,17 +366,18 @@ function beam3d(u){
  const L=1400,c=u.cover+5,w=Math.max(7,u.bar*.8),ys=n=>spread(n,c+10,u.b-c-10);
  return iso(g=>{
   for(const y of ys(u.bottom))g.line([0,y,c+10],[L,y,c+10],CY,w);
-  for(const y of ys(u.top))g.line([0,y,u.total-c-10],[L,y,u.total-c-10],CX,w);
-  if(u.side)for(const z of spread(2,u.total*.36,u.total*.64))for(const y of [c+10,u.b-c-10])g.line([0,y,z],[L,y,z],'#7036a1',w*.8);
-  for(let x=u.stirrup/2;x<L;x+=u.stirrup)g.loop(x,[c,c],[u.b-c,u.total-c],CT,5);
+  const H=u.depth||u.total;
+  for(const y of ys(u.top))g.line([0,y,H-c-10],[L,y,H-c-10],CX,w);
+  if(u.side)for(const z of spread(2,H*.36,H*.64))for(const y of [c+10,u.b-c-10])g.line([0,y,z],[L,y,z],'#7036a1',w*.8);
+  for(let x=u.stirrup/2;x<L;x+=u.stirrup)g.loop(x,[c,c],[u.b-c,H-c],CT,5);
   g.box([0,0,0],[L,u.b,u.total],'#c9d6d3',.22);
  });
 }
 function foot3d(f,k){
- const L=1400,c=f.cover,w=Math.max(7,f.bar*.8),ys=spread(k.bottom,c+f.bar,k.B-c-f.bar),wy=(k.B-f.wall)/2;
+ const L=1400,c=f.cover,w=Math.max(7,f.bar*.8),ys=spread(k.bottom,c+f.bar,k.B-c-f.bar),yt=spread(k.top,c+f.bar,k.B-c-f.bar),wy=f.edge?0:(k.B-f.wall)/2;
  return iso(g=>{
   for(const y of ys)g.line([0,y,c+f.bar],[L,y,c+f.bar],CY,w);
-  for(const y of ys)g.line([0,y,f.h-c-f.bar],[L,y,f.h-c-f.bar],CX,w);
+  for(const y of yt)g.line([0,y,f.h-c-f.bar],[L,y,f.h-c-f.bar],CX,w);
   for(let x=f.tiePitch/2;x<L;x+=f.tiePitch)g.loop(x,[c,c],[k.B-c,f.h-c],CT,6);
   g.box([0,0,0],[L,k.B,f.h],'#c9d6d3',.22);
   g.box([0,wy,f.h],[L,wy+f.wall,f.h+350],'#e7c98f',.55);
@@ -384,14 +385,25 @@ function foot3d(f,k){
 }
 const dot=(c,t)=>'<span style="display:inline-block;width:14px;height:6px;border-radius:3px;background:'+c+';margin:0 4px"></span>'+t;
 function summary198(a,applied){
- const m=S.summary(a),L=x=>'<bdi dir="ltr">'+x+'</bdi>',u=m.unifiedBeam,f=m.unifiedFoot;
+ const m=S.summary(a),L=x=>'<bdi dir="ltr">'+x+'</bdi>',f=m.unifiedFoot;
  const big=x=>'<strong class="big177">'+L(x)+'</strong>';
- let slab=note('لم تتحقق شبكة للسقف.'),beam=note('لم يتحقق مقطع للرباط.'),foot=note('اختر صنف التربة لحساب الأساس.');
- if(m.slab)slab='<p>شبكتان، علوية وسفلية. كل شبكة قضبان بالاتجاهين.</p><p>'+big('Ø'+m.slab.bar+' @ '+m.slab.pitch+' mm')+'<br>نفس القطر والمسافة بالاتجاهين وفي الشبكتين</p><p>حديد مضلّع إجهاد خضوعه '+m.fy+' ميغاباسكال • سمك السقف '+m.slab.h/10+' سم • الغطاء '+m.cover+' مم<br>وصلة التراكب '+m.slab.splice+' مم • التثبيت '+m.slab.anchor+' مم</p><p>هذا أقصى تسليح مطلوب، ويُعمَّم على كامل صبة كل طابق.</p>'+slab3d(m.slab,m.slab.h,m.cover)+'<p>'+dot(CX,'قضبان عرضية')+' '+dot(CY,'قضبان طولية')+'</p><small>مقطع متر ونصف من السقف. الشبكة السفلية قرب الأسفل والعلوية قرب الأعلى.</small>';
- if(u)beam='<p>مقطع الرباط '+L(u.b/10+' × '+u.total/10+' cm')+' • منه '+u.down/10+' سم نازل تحت السقف</p><p>سفلي '+big(u.bottom+'Ø'+u.bar)+' • علوي '+big(u.top+'Ø'+u.bar)+'</p><p>أتاري مغلقة '+big('Ø10 @ '+u.stirrup+' mm')+'<br>طول الأتري '+u.tie+' مم مع العكفتين</p>'+(u.side?'<p>رباط الدرج المعلّق يُزاد له '+L(u.side+'Ø'+u.bar)+' جانبي، اثنان في كل وجه.</p>':'')+'<p>هذا أقصى تسليح مطلوب، ويُعمَّم على جميع الرباطات.</p>'+(m.ringFailed?note(m.ringFailed+' رباط فوق فتحة لم يتحقق. التفاصيل في الأسفل.'):'')+beam3d(u)+'<p>'+dot(CX,'علوي')+' '+dot(CY,'سفلي')+' '+dot(CT,'أتاري')+(u.side?' '+dot('#7036a1','جانبي'):'')+'</p>';
+ let slab=note('لم تتحقق شبكة للسقف.'),beam=note('لم يتحقق مقطع للرباط.'),foot=note('اختر صنف التربة أو أدخل مقاومتها لحساب الأساس.');
+ if(m.slab){
+  const where=r=>'سقف '+floor(r.i)+' • على بعد '+num((r.x+r.w/2)/100,1)+' م من اليسار و'+num((r.y+r.h/2)/100,1)+' م من الشارع';
+  slab='<p>شبكتان، علوية وسفلية. كل شبكة قضبان بالاتجاهين.</p><p>'+big('Ø'+m.slab.bar+' @ '+m.slab.pitch+' mm')+'<br>نفس القطر والمسافة بالاتجاهين وفي الشبكتين، على كامل صبة كل طابق</p><p>حديد مضلّع إجهاد خضوعه '+m.fy+' ميغاباسكال • سمك السقف '+m.slab.h/10+' سم • الغطاء '+m.cover+' مم<br>وصلة التراكب '+m.slab.splice+' مم • التثبيت '+m.slab.anchor+' مم</p>'+
+  (m.local.length?'<p><b>حديد علوي إضافي موضعي</b> يوضع بين قضبان الشبكة العلوية •<br>'+m.local.map(r=>where(r)+' • '+L('Ø'+r.bar+' @ '+r.pitch+' mm')+' '+(r.axis==='x'?'عرضي':'طولي')+' • بطول '+num((r.axis==='x'?r.w:r.h)/100,1)+' م على عرض '+num((r.axis==='x'?r.h:r.w)/100,1)+' م').join('<br>')+'</p><small>مواضعه مؤشرة بالأحمر على مخطط السقف في التفاصيل.</small>':'')+
+  slab3d(m.slab,m.slab.h,m.cover)+'<p>'+dot(CX,'قضبان عرضية')+' '+dot(CY,'قضبان طولية')+'</p>';
+ }
+ if(m.beams.length){
+  const u=m.unifiedBeam;
+  beam='<div class="table188"><table><thead><tr><th>الصنف</th><th>المقطع</th><th>سفلي</th><th>علوي</th><th>الأتاري</th><th>طول الأتري</th></tr></thead><tbody>'+m.beams.map(b=>'<tr><td>'+esc(b.kind)+(b.side?'<br><small>مع '+b.side+'Ø'+b.bar+' جانبي للدرج</small>':'')+'</td><td dir="ltr">'+b.b/10+' × '+b.total/10+'</td><td dir="ltr">'+b.bottom+'Ø'+b.bar+'</td><td dir="ltr">'+b.top+'Ø'+b.bar+'</td><td dir="ltr">Ø10 @ '+b.stirrup+'</td><td>'+b.tie+' مم</td></tr>').join('')+'</tbody></table></div><p>المقطع بالسنتيمتر ويشمل سمك السقف. النازل تحت السقف '+a.bh/10+' سم. أقصى تسليح في كل صنف معمَّم على رباطات ذلك الصنف.</p>'+(m.ringFailed?note(m.ringFailed+' رباط فوق فتحة لم يتحقق. التفاصيل في الأسفل.'):'')+beam3d(u)+'<p>'+dot(CX,'علوي')+' '+dot(CY,'سفلي')+' '+dot(CT,'أتاري')+(u.side?' '+dot('#7036a1','جانبي'):'')+'</p><small>الرسم لأثقل صنف • '+esc(u.kind)+'.</small>';
+ }
  if(f){
-  const wide=f.classes.at(-1).B>2000&&f.classes.length>1?f.classes.at(-2):f.classes.at(-1);
-  foot='<p>ارتفاع الأساس '+big(f.h/10+' cm')+' لكل المحاور</p><p>أتاري مغلقة تحيط بالحديد الطولي '+big('Ø'+f.bar+' @ '+f.tiePitch+' mm')+'</p><p>الحديد الطولي '+L('Ø'+f.bar)+' علوي وسفلي، المسافة بين القضبان لا تزيد على '+big(f.long+' mm')+'</p><p>هذا أقصى تسليح مطلوب، ويُعمَّم على جميع الأسس. العرض وعدد القضبان حسب المحور •</p><div class="table188"><table><thead><tr><th>العرض</th><th>طولي علوي</th><th>طولي سفلي</th><th>طول الأتري</th><th>مجموع الأطوال</th></tr></thead><tbody>'+f.classes.map(k=>'<tr><td>'+k.B/10+' سم</td><td dir="ltr">'+k.top+'Ø'+f.bar+'</td><td dir="ltr">'+k.bottom+'Ø'+f.bar+'</td><td>'+k.tie+' مم</td><td>'+num(k.length,1)+' م</td></tr>').join('')+'</tbody></table></div>'+(f.strap?'<p>الأساس عند حدود الأرض يُربط بشدّاد على كل جدار متعامد '+L(f.strap.b/10+' × '+f.strap.h/10+' cm')+' • علوي '+L(f.strap.count+'Ø'+f.strap.bar)+' • سفلي '+L('2Ø'+f.strap.bar)+' • أتاري '+L('Ø10 @ '+f.strap.pitch+' mm')+'</p>':'')+(f.open?note(f.open+' محور لم يُحسم أساسه. التفاصيل في الأسفل.'):'')+foot3d(f,wide)+'<p>'+dot(CX,'طولي علوي')+' '+dot(CY,'طولي سفلي')+' '+dot(CT,'أتاري')+'</p><small>الرسم لأساس بعرض '+wide.B/10+' سم والجدار فوقه. عرض كل محور بعينه في «التفاصيل الهندسية الكاملة».</small><p><small>تحمل التربة '+num(m.soil,0)+' كيلوباسكال'+(m.soilAssumed?' • افتراضي حسب صنف التربة':'')+'</small></p>';
+  const mid=f.kinds.find(k=>k.kind==='وسطي')||f.kinds[0],wide=mid.classes.at(-1);
+  foot='<p>ارتفاع الأساس '+big(f.h/10+' cm')+' لكل المحاور. الأتاري المغلقة هي التسليح الرئيسي، والحديد العلوي لتثبيتها فقط.</p>'+f.kinds.map(k=>'<p><b>'+esc(k.kind)+'</b> • أتاري '+big('Ø'+k.bar+' @ '+k.tiePitch+' mm')+' • الطولي السفلي كل '+k.long+' مم كحد أقصى</p><div class="table188"><table><thead><tr><th>العرض</th><th>طولي سفلي</th><th>طولي علوي</th><th>طول الأتري</th><th>الطول</th></tr></thead><tbody>'+k.classes.map(c=>'<tr><td>'+c.B/10+' سم</td><td dir="ltr">'+c.bottom+'Ø'+k.bar+'</td><td dir="ltr">'+c.top+'Ø'+k.bar+'</td><td>'+c.tie+' مم</td><td>'+num(c.length,1)+' م</td></tr>').join('')+'</tbody></table></div>').join('')+
+  (f.strap?'<p>الأساس عند حدود الأرض يُربط بشدّاد على كل جدار متعامد، الأكبر '+L(f.strap.b/10+' × '+f.strap.h/10+' cm')+' • علوي '+L(f.strap.count+'Ø'+f.strap.bar)+' • سفلي '+L('2Ø'+f.strap.bar)+' • أتاري '+L('Ø10 @ '+f.strap.pitch+' mm')+'</p>':'')+
+  (m.fence?.ok?'<p><small>السياج الخارجي • طول '+num(m.fence.length,1)+' م بارتفاع '+num(m.fence.H,1)+' م وسمك '+m.fence.b/10+' سم. الأبواب الخارجية محسوبة جداراً. الأساس لامركزي والجدار عند طرفه. الرياح على السياج خارج الحساب.</small></p>':'')+
+  (f.open?note(f.open+' محور لم يُحسم أساسه. التفاصيل في الأسفل.'):'')+foot3d({...f,bar:mid.bar,tiePitch:mid.tiePitch},wide)+'<p>'+dot(CX,'طولي علوي')+' '+dot(CY,'طولي سفلي')+' '+dot(CT,'أتاري')+'</p><small>الرسم لأساس وسطي بعرض '+wide.B/10+' سم والجدار فوقه.</small><p><small>مقاومة التربة '+num(m.soil,0)+' كيلوباسكال'+(m.soilAssumed?' • افتراضية حسب صنف التربة':' • مدخلة كرقم')+'</small></p>';
  }
  return card('نتائج التصميم • خرسانة '+m.fc+' MPa',(applied.length?'<p><small>طُبّق تلقائياً لتأمين المنشأ • '+applied.map(esc).join(' • ')+'</small></p>':'')+
   '<h4>١ • تسليح السقف</h4>'+slab+'<h4>٢ • تسليح الرباط</h4>'+beam+'<h4>٣ • تسليح الأساس</h4>'+foot+
@@ -430,6 +442,7 @@ root.showStructure188=function(panel,plan,state){
  // Projects saved before 1.9.7. Slab is fixed at 200 mm and concrete is one of two grades.
  if([0,180].includes(v.slab))v.slab=200;
  if(![25,35].includes(v.fc))v.fc=v.fc<35?25:35;
+ if(saved.settings?.eco===undefined)v.eco=1; // class-based economy schedule unless the project turned it off
  if(!saved.settings)v.soilKind=1; // new project: presumptive clay until a soil report is entered
  let confirmed={...saved.confirmed};
  ls.forEach((l,i)=>{for(const k of ['floor','roof','density'])if(Number.isFinite(saved.layers?.[i]?.[k]))l[k]=saved.layers[i][k]});
@@ -449,11 +462,11 @@ root.showStructure188=function(panel,plan,state){
   document.head.appendChild(st);
  }
  panel.innerHTML='<div id="struct188"><h2>تصميم إنشائي • ACI 318M-14</h2><p>جدران طابوق حاملة • '+plan.config.floors+' طابق • خرسانة مسلحة • أحمال الجاذبية</p>'+
- '<div class="grid177">'+options('soilKind','التربة',[[1,'طينية أو غرينية • 72 كيلوباسكال'],[2,'رملية • 96 كيلوباسكال'],[3,'حصى رملي • 144 كيلوباسكال'],[0,'قيمة من تقرير التربة']],v.soilKind)+options('fc','الخرسانة',[[25,'٢٥ MPa'],[35,'٣٥ MPa']],v.fc)+'</div>'+
+ '<div class="grid177">'+options('soilKind','التربة',[[1,'طينية أو غرينية • 72 كيلوباسكال'],[2,'رملية • 96 كيلوباسكال'],[3,'حصى رملي • 144 كيلوباسكال'],[0,'قيمة من تقرير التربة']],v.soilKind)+options('fc','الخرسانة',[[25,'٢٥ MPa'],[35,'٣٥ MPa']],v.fc)+field('soil','مقاومة التربة كرقم • كيلوباسكال • اختياري',v.soil||null)+'</div><small id="unit197"></small>'+
  '<button type="button" id="calc188" class="hot">احسب</button><div id="results188" aria-live="polite"></div>'+
- '<details><summary>إعدادات إضافية • اختيارية</summary><div class="grid177">'+options('mode','وضع المدخلات',[[0,'تجريبي • قيم افتراضية'],[1,'مشروع موثّق']],v.mode)+options('auto','تطبيق الحلول المحسوبة تلقائياً',[[1,'نعم'],[0,'لا • أعاينها أولاً']],v.auto??1)+options('torsion','فحص التواء الرباط المعلّق',[[0,'مستبعد'],[1,'مفعّل']],v.torsion)+'</div>'+
+ '<details><summary>إعدادات إضافية • اختيارية</summary><div class="grid177">'+options('mode','وضع المدخلات',[[0,'تجريبي • قيم افتراضية'],[1,'مشروع موثّق']],v.mode)+options('auto','تطبيق الحلول المحسوبة تلقائياً',[[1,'نعم'],[0,'لا • أعاينها أولاً']],v.auto??1)+options('torsion','فحص التواء الرباط المعلّق',[[0,'مستبعد'],[1,'مفعّل']],v.torsion)+options('eco','تعميم أقصى تسليح',[[1,'ضمن كل صنف • اقتصادي'],[0,'على كل العناصر']],v.eco)+fields([['fenceH','ارتفاع السياج الخارجي م • صفر لإلغائه'],['fenceT','سمك السياج مم']])+'</div>'+
  '<details id="confirm197"'+(v.mode?' open':'')+'><summary>توثيق المدخلات • لوضع المشروع</summary><p>علّم ما أكدته من مستند. ما لا يُعلَّم يبقى «مفترضاً» ويمنع نتيجة «تحقق حسابياً».</p>'+confirmKeys.map(([k,t])=>'<label style="display:flex;align-items:center;gap:8px"><input style="width:auto" type="checkbox" data-confirm="'+k+'" '+(confirmed[k]?'checked':'')+'>'+esc(t)+'</label>').join('')+'</details>'+
- '<h3>التربة</h3><div class="grid177">'+field('soil','تحمّل التربة المسموح من التقرير • يلغي الصنف أعلاه',v.soil||null)+options('unit','وحدة التحمل',[[1,'kPa • kN/m²'],[9.80665,'طن قوة/م²'],[98.0665,'كغم قوة/سم²']],v.unit)+options('soilNet','نوع التحمل في التقرير',[[0,'إجمالي'],[1,'صافٍ']],v.soilNet)+fields([['df','عمق التأسيس م • للتحمل الصافي'],['gs','وزن التربة kN/m³ • للتحمل الصافي'],['ks','معامل رد فعل التربة kN/m³ • صفر إن لم يتوفر']])+'</div><small id="unit197"></small>'+
+ '<h3>التربة</h3><div class="grid177">'+options('unit','وحدة التحمل',[[1,'kPa • kN/m²'],[9.80665,'طن قوة/م²'],[98.0665,'كغم قوة/سم²']],v.unit)+options('soilNet','نوع التحمل في التقرير',[[0,'إجمالي'],[1,'صافٍ']],v.soilNet)+fields([['df','عمق التأسيس م • للتحمل الصافي'],['gs','وزن التربة kN/m³ • للتحمل الصافي'],['ks','معامل رد فعل التربة kN/m³ • صفر إن لم يتوفر']])+'</div>'+
  '<h3>المواد</h3><div class="grid177">'+options('brickClass','صنف الطابوق العراقي • م.ق.ع 25',[[1,'أ • 18 نيوتن/مم²'],[2,'ب • 13 نيوتن/مم²'],[3,'ج • 9 نيوتن/مم²']],v.brickClass)+options('mortar','مونة البناء',[[1,'سمنت ورمل قوية • M أو S'],[2,'اعتيادية • N']],v.mortar)+field('fmTest','مقاومة منشور بناء مفحوص MPa • صفر لاعتماد الصنف',v.fmTest)+'</div>'+
  '<h3>القطاعات</h3><div class="grid177">'+options('fh','سمك الأساس لكل المحاور',[[300,'٣٠ سم'],[400,'٤٠ سم']],v.fh)+options('slab','سمك السقف الثابت لكل الطوابق',[[200,'٢٠ سم ثابت']],200)+options('slabAuto','حديد السقف',[[0,'حسب اختيار الحديد الرئيسي'],[1,'تلقائي ١٢ أو ١٦ للسقف فقط']],v.slabAuto)+options('bar','حديد رئيسي مضلّع',[[0,'١٢ أو ١٦ مم'],[12,'Ø12'],[16,'Ø16']],v.bar)+
  options('bh','ارتفاع الرباط تحت البلاطة',[[0,'٣٠ لطابق أو طابقين، ٤٠ لثلاثة'],[300,'٣٠ سم'],[400,'٤٠ سم']],v.bh)+options('composite','صب الرباط مع البلاطة كمقطع مركب',yes,v.composite)+options('tb','عرض الرباط المعلّق',[[0,'بسمك الجدار'],[300,'٣٠ سم'],[350,'٣٥ سم'],[400,'٤٠ سم']],v.tb)+'</div>'+

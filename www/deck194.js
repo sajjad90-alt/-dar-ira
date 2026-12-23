@@ -307,7 +307,7 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
  if(!edges.length)throw Error('لا يوجد مسطح متصل');
  const U=n?solve(n,bw,els,rhs):rhs;
  let peakNode=null,pos=0,neg=0,shear=0,top=null,bottom=null,localShear=0;
- const env={x:{pos:0,neg:0},y:{pos:0,neg:0}};
+ const env={x:{pos:0,neg:0},y:{pos:0,neg:0}},hot=[]; // hot: every hogging peak above 8 kN·m/m with its place
  const zr=Array.from({length:nz},()=>({x:{pos:0,neg:0,sD:0,sDL:0,nD:0,nDL:0},y:{pos:0,neg:0,sD:0,sDL:0,nD:0,nDL:0},shear:0}));
  const tension={x:[[],[]],y:[[],[]]};
  const sections=new Map();
@@ -389,6 +389,7 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
   if(eNeg>neg){neg=eNeg;top={x:a.x,y:a.y,axis:e.axis};top[e.axis]+=100*negAt}
   if(ePos>pos){pos=ePos;bottom={x:a.x,y:a.y,axis:e.axis};bottom[e.axis]+=100*posAt}
   if(eLocal>localShear){localShear=eLocal;peakNode={x:a.x,y:a.y,axis:e.axis}}
+  if(eNeg>8){const h={x:a.x,y:a.y,axis:e.axis,neg:eNeg};h[e.axis]+=100*negAt;hot.push(h)}
   for(const z of e.zs){
    const Z=zr[z][e.axis];
    Z.pos=Math.max(Z.pos,ePos);Z.neg=Math.max(Z.neg,eNeg);
@@ -474,7 +475,7 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
  }
  let hmax=0;for(const e of els)hmax=Math.max(hmax,e.l);
  return {peakNode,lowNode,trimmers,grossMM,tension,pos,neg,shear,localShear,top,bottom,total:tot,sum,uplift,
-  env,zoneEnv:zr,zoneDef,residual,nodes:list,dof:n,hmax,stairZone:lines.length?stairZone:-1,lostLines:lines.filter(l=>l.lost).length};
+  env,hot,zoneEnv:zr,zoneDef,residual,nodes:list,dof:n,hmax,stairZone:lines.length?stairZone:-1,lostLines:lines.filter(l=>l.lost).length};
 }
 const api={geometry,analyse,SNAP};if(typeof module==='object')module.exports=api;else root.Deck194=api;
 })(globalThis);
