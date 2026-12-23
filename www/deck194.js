@@ -175,7 +175,9 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
  for(const t of deck.sides||[])t.framed=false;
  const nodes=new Map(),members=new Map(),{X,Y,supports,cells,balconies}=deck;
  const lines=opt.lines||[];
- const nz=Math.max(deck.zones?.length||0,1+Math.max(0,...cells.map(c=>c.z||0)))+(lines.length?1:0),stairZone=nz-1,NC=1+nz;
+ const nz=Math.max(deck.zones?.length||0,1+Math.max(0,...cells.map(c=>c.z||0)))+(lines.length?1:0),stairZone=nz-1;
+ // 2.2.0: ACI 318M-14 6.4.3.3. Live load not above three quarters of dead load may act on all panels at once.
+ const LZ=opt.single?1:nz,lz=z=>opt.single?0:z,NC=1+LZ;
  const coord=(x,y)=>x.toFixed(5)+'/'+y.toFixed(5);
  const sg=s=>s.g??s.at,sn=(axis,v)=>deck.snap?deck.snap[axis](v):v;
  function point(x,y){
@@ -194,7 +196,7 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
   if(!members.has(key))members.set(key,{a,b,axis,t:0,q:new Float64Array(NC),zs:new Set()});
   const e=members.get(key),z=cell.z||0;
   e[sign]=t;e.zs.add(z);
-  e.t+=t;e.q[0]+=(D+(cell.pD||0))*t/2;e.q[1+z]+=(cell.bal?balLive:L)*t/2;
+  e.t+=t;e.q[0]+=(D+(cell.pD||0))*t/2;e.q[1+lz(z)]+=(cell.bal?balLive:L)*t/2;
  }
  for(const cell of cells){
   const {x,y,w,h}=cell,a=point(x,y),b=point(x+w,y),c=point(x,y+h),d=point(x+w,y+h);
@@ -210,7 +212,7 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
   const row=edges.filter(e=>e.axis===k&&Math.abs(e.a[line.axis]-at)<1e-5).map(e=>[e,Math.min(hi,e.b[k])-Math.max(lo,e.a[k])]).filter(x=>x[1]>1e-6);
   const len=row.reduce((s,x)=>s+x[1],0);
   if(!len){line.lost=true;continue}
-  for(const [e,o] of row){const l=(e.b[k]-e.a[k])/100;e.q[0]+=line.D*o/len/l;e.q[1+stairZone]+=line.L*o/len/l;e.zs.add(stairZone)}
+  for(const [e,o] of row){const l=(e.b[k]-e.a[k])/100;e.q[0]+=line.D*o/len/l;e.q[1+lz(stairZone)]+=line.L*o/len/l;e.zs.add(stairZone)}
  }
  // Parapet line load on the free front edge of each balcony. Total kept exact after snapping.
  for(const r of balconies){
@@ -282,6 +284,18 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
   for(const k of ['x','y'])p.dirs[k]=p.use[k]?n++:-1;
  }
  const rhs=Array.from({length:NC},()=>new Float64Array(n)),els=edges.filter(e=>e.on),total=new Float64Array(NC);
+ // 2.2.0 twisting stiffness. A strip along x twists when the slope across it changes between
+ // its ends. Torsion constant h^3/6 per unit width in each direction, G = E/2(1+nu), nu = 0.2,
+ // so GJ = EI/(1+nu) with EI normalised to 1 per unit width. Stair beams keep no torsion.
+ const twists=[];
+ if(opt.twist)for(const e of edges){
+  if(e.trim||!(e.t>0))continue;
+  const o=e.axis==='x'?'y':'x',da=e.a.dirs[o],db=e.b.dirs[o],l=(e.b[e.axis]-e.a[e.axis])/100;
+  if(da<0||db<0||!(l>0))continue;
+  const k=e.t/1.2/l;
+  twists.push({e,d:[da,-1,db,-1],K:[[k,0,-k,0],[0,0,0,0],[-k,0,k,0],[0,0,0,0]],k});
+  bw=Math.max(bw,Math.abs(da-db));
+ }
  const moment=[[0,0],[0,0]]; // load first moments about the origin: [case D, case L][x,y]
  for(const e of edges){
   const {a,b,axis,t,q}=e,l=(b[axis]-a[axis])/100;
@@ -305,7 +319,13 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
   }
  }
  if(!edges.length)throw Error('لا يوجد مسطح متصل');
- const U=n?solve(n,bw,els,rhs):rhs;
+ const U=n?solve(n,bw,[...els,...twists],rhs):rhs;
+ for(const w of twists){
+  // Twisting moment per metre width for the factored cases. Added to both faces, Wood and Armer.
+  const T=k=>w.k*(U[k][w.d[2]]-U[k][w.d[0]])/w.e.t;
+  let live=0;for(let k=1;k<NC;k++)live+=Math.abs(T(k));
+  w.e.mxy=Math.max(1.4*Math.abs(T(0)),Math.abs(1.2*T(0))+1.6*live);
+ }
  let peakNode=null,pos=0,neg=0,shear=0,top=null,bottom=null,localShear=0;
  const env={x:{pos:0,neg:0},y:{pos:0,neg:0}},hot=[],field=[]; // hot: every hogging peak above 8 kN·m/m with its place
  const zr=Array.from({length:nz},()=>({x:{pos:0,neg:0,sD:0,sDL:0,nD:0,nDL:0},y:{pos:0,neg:0,sD:0,sDL:0,nD:0,nDL:0},shear:0}));
@@ -342,12 +362,13 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
    const w=wAll(g),v0=vAll(g);
    if(w>0){const z=-v0/w;if(z>0&&z<l)stations.push(z)}
   }
-  let ePos=0,eNeg=0,eV=0,eLocal=0,posAt=0,negAt=0;
+  let ePos=0,eNeg=0,eV=0,eLocal=0,posAt=0,negAt=0,rawPos=-Infinity,rawNeg=-Infinity;
   for(const g of [[1.4,0],[1.2,1.6]]){
    for(const x of stations){
     const hi=g[0]*M(0,x)+g[1]*sum(M,x,1),lo=g[0]*M(0,x)+g[1]*sum(M,x,-1);
     if(hi>ePos){ePos=hi;posAt=x}
     if(-lo>eNeg){eNeg=-lo;negAt=x}
+    rawPos=Math.max(rawPos,hi);rawNeg=Math.max(rawNeg,-lo);
    }
    for(const x of [0,l])eLocal=Math.max(eLocal,Math.abs(g[0]*V(0,x)+g[1]*sum(V,x,1)),Math.abs(g[0]*V(0,x)+g[1]*sum(V,x,-1)));
    for(const x of e.ranges.flat())eV=Math.max(eV,Math.abs(g[0]*V(0,x)+g[1]*sum(V,x,1)),Math.abs(g[0]*V(0,x)+g[1]*sum(V,x,-1)));
@@ -383,6 +404,8 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
    }
   }
   ePos/=W;eNeg/=W;eLocal/=W;e.v=eV/W;e.sD=sD/W;e.sDL=sDL/W;
+  // Signed bending first, so a strip that only sags gets top steel only where twisting exceeds it.
+  if(e.mxy){ePos=Math.max(0,rawPos/W+e.mxy);eNeg=Math.max(0,rawNeg/W+e.mxy)}
   const E=env[e.axis];
   if(eNeg>E.neg){E.neg=eNeg;E.negAt={x:a.x,y:a.y};E.negAt[e.axis]+=100*negAt}
   if(ePos>E.pos){E.pos=ePos;E.posAt={x:a.x,y:a.y};E.posAt[e.axis]+=100*posAt}
@@ -422,7 +445,7 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
   process(row);
  }
  const sum=[0,0],about=[[0,0],[0,0]];let uplift=false,lowNode=null;
- for(const s of supports){s.dead=0;s.live=0;s.z=new Float64Array(nz)}
+ for(const s of supports){s.dead=0;s.live=0;s.z=new Float64Array(LZ)}
  const list=[...nodes.values()];
  for(const p of list){
   let all=0,low=0;
@@ -435,7 +458,7 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
   const nw=p.walls.length;
   for(const s of p.walls){
    s.dead+=p.RD/nw;s.live+=all/nw;
-   for(let z=0;z<nz;z++)s.z[z]+=p.reaction[1+z]/nw;
+   for(let z=0;z<LZ;z++)s.z[z]+=p.reaction[1+z]/nw;
   }
  }
  for(const s of supports){
@@ -451,7 +474,7 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
  if(residual>1e-6)throw Error('فشل فحص اتزان العزوم');
  // Wall-top strips outside the snapped mesh bear directly on the walls, shared by length.
  if(deck.lost>0&&supports.length){
-  const len=supports.reduce((a,s)=>a+s.hi-s.lo,0),wz=deck.wallZone??0;
+  const len=supports.reduce((a,s)=>a+s.hi-s.lo,0),wz=lz(deck.wallZone??0);
   for(const s of supports){
    const share=(s.hi-s.lo)/len,d=deck.lost*D*share,l=deck.lost*L*share;
    s.dead+=d;s.live+=l;s.liveMax+=l;s.z[wz]+=l;

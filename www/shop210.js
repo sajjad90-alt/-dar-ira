@@ -1,4 +1,4 @@
-/* Dar Iraq 2.1.0 shop drawings.
+/* Dar Iraq 2.2.0 shop drawings.
    Every line is drawn from the verified design returned by Structure188. Nothing is drawn
    for a member that has no verified section, and the file is not issued while a check fails.
    Plan coordinates cm, member sizes mm. Pure string builders first, DOM wiring last. */
@@ -19,7 +19,7 @@ const CSS='.shop210{--bg:#000;--ink:#fff;--mute:#a9b4b2;--room:#151b1a;--wall:#7
 '.shop210 .bar210{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.shop210 .bar210 button{flex:1 1 30%;margin:0}.shop210 .bar210 button.on{outline:3px solid var(--ct)}'+
 '@media print{body *{visibility:hidden!important}.shop210.print,.shop210.print *{visibility:visible!important}.shop210.print{position:absolute;top:0;right:0;left:0;--bg:#fff;--ink:#000;--mute:#444;--room:#f1f1f1;--wall:#666;--cx:#c2410c;--cy:#1d4ed8;--ct:#8a6d00;--hot:#c81e1e;--foot:#0b7a4b;--hung:#6d28d9;--line:#999;border-radius:0}.shop210 .noprint{display:none!important}}';
 const v=k=>'var(--'+k+')';
-const kindOf=w=>w.strap?.ok?['طرفي مع شدّاد',w.strap.B]:w.combined?.ok?['مشترك تحت جدارين',w.combined.B]:w.foot?.bar&&!w.foot.blocked?['وسطي',w.foot.B]:null;
+const kindOf=w=>w.strap?.ok?[w.strap.lever?'طرفي':'طرفي مع شدّاد',w.strap.B]:w.combined?.ok?['مشترك تحت جدارين',w.combined.B]:w.foot?.bar&&!w.foot.blocked?['وسطي',w.foot.B]:null;
 // ---------------------------------------------------------------- tagged model
 function model(plan,a){
  const m=S.summary(a),c=a.c,floors=[plan,...plan.levels||[]],{width:W,length:H}=plan.config;
@@ -45,8 +45,8 @@ function model(plan,a){
   return {tag:'ج'+(k+1),axis:w.axis,at:w.at,lo:w.lo,hi:w.hi,b:w.rows.at(-1).b,rooms:[...new Set(w.rows.flatMap(r=>r.rooms))],type,strip,rows,strap:w.strap?.ok?w.strap:null,load:w.max};
  });
  const straps=[];
- for(const w of walls)if(w.strap)for(const l of w.strap.lines||[])if(!straps.some(s=>s.axis===l.axis&&s.at===l.at&&s.lo===l.lo&&s.hi===l.hi))straps.push({...l,beam:w.strap.beam});
- const strap=m.unifiedFoot?.strap||null;
+ for(const w of walls)if(w.strap)for(const l of w.strap.lines||[])if(!straps.some(s=>s.axis===l.axis&&s.at===l.at&&s.lo===l.lo&&s.hi===l.hi))straps.push({...l,beam:w.strap.beam||null,lever:w.strap.lever||null});
+ const strap=m.unifiedFoot?.strap||null,lever=m.unifiedFoot?.lever||null;
  const hung=a.frames.map((t,k)=>({k,i:t.i,axis:t.axis,at:t.g??t.at,lo:t.lo,hi:t.hi,arm:!!t.arm,added:!!t.added,clear:t.clear,b:t.b,ok:!!t.beam,type:t.beam?typeOf(HUNG):null}));
  const g=a.common.slab,ld=g?S.develop(c,g.bar):null;
  const decks=a.decks.map((d,i)=>({i,d,tops:g?.zoned?g.tops.filter(r=>r.i===i):null,
@@ -60,7 +60,7 @@ function model(plan,a){
  if(noFoot)missing.push(noFoot+' محور بلا أساس متحقق');
  if(noBeam)missing.push(noBeam+' رباط بلا مقطع متحقق');
  if(a.status.fail)missing.push(a.status.fail+' فحصاً غير متحقق');
- return {plan,a,c,m,floors,W,H,walls,footTypes,beamTypes,hung,straps,strap,decks,grid:g,ld,fence,ready:!missing.length,missing,
+ return {plan,a,c,m,floors,W,H,walls,footTypes,beamTypes,hung,straps,strap,lever,decks,grid:g,ld,fence,ready:!missing.length,missing,
   date:new Date().toISOString().slice(0,10)};
 }
 // ---------------------------------------------------------------- drawing kit
@@ -115,7 +115,7 @@ function keyPlan(M,i,pick){
 function footPlan(M,pick){
  const k=kit(M);base(M,k,0,false);
  for(const w of M.walls)if(w.strip&&w.type)k.rect(w.strip,v('foot'),v('foot'),k.fs*.08,'fill-opacity=".22"'+(pick?' data-pick="foot:'+w.tag+'"':''));
- for(const s of M.straps)seg(k,s,v('hung'),Math.max(12,s.beam.b/10),'stroke-opacity=".85"'+(pick?' data-pick="strap"':''));
+ for(const s of M.straps)seg(k,s,v('hung'),s.beam?Math.max(12,s.beam.b/10):k.fs*.28,'stroke-opacity=".85"'+(s.beam?'':' stroke-dasharray="'+k.fs*.8+' '+k.fs*.4+'"')+(pick?' data-pick="'+(s.beam?'strap':'lever')+'"':''));
  if(M.fence)for(const side of M.fence.sides)for(const [lo,hi] of side.open)if(hi-lo>=50){
   const B=M.fence.B/10,at=side.far?(side.axis==='x'?M.W:M.H)-B:0;
   k.rect(side.axis==='x'?{x:at,y:lo,w:B,h:hi-lo}:{x:lo,y:at,w:hi-lo,h:B},v('ct'),v('ct'),k.fs*.08,'fill-opacity=".25"'+(pick?' data-pick="fence"':''));
@@ -129,7 +129,7 @@ function footPlan(M,pick){
   seen.push({t:w.type.tag,axis:w.axis,at:w.at,c:w.axis==='x'?cy:cx});
   k.tag(cx,cy,w.type.tag,v('foot'),pick?'data-pick="foot:'+w.tag+'"':'');
  }
- if(M.straps.length){const s=M.straps[0],[x,y]=mid(s);k.tag(x,y,'شد',v('hung'))}
+ for(const beam of [true,false]){const s=M.straps.find(q=>!!q.beam===beam);if(s){const [x,y]=mid(s);k.tag(x,y,beam?'شد':'ع',v('hung'),pick?'data-pick="'+(beam?'strap':'lever')+'"':'')}}
  chains(M,k);
  return k.svg('مخطط الأسس');
 }
@@ -319,7 +319,8 @@ function notes(M){
  return table(['البند','القيمة'],rows);
 }
 const title=(M,n,total,name)=>'<div class="title"><span><b>دار العراق</b> • مخططات تنفيذية إنشائية</span><span>'+esc(name)+'</span><span>الأرض '+ltr(m2(M.W)+' × '+m2(M.H))+' م • '+M.floors.length+' طابق</span><span>لوحة '+n+' من '+total+'</span><span>'+M.date+'</span></div>';
-const FOOTKEY=[[v('foot'),'شريط الأساس'],[v('wall'),'الجدار'],[v('hung'),'شدّاد'],[v('ct'),'أساس السياج']];
+const FOOTKEY=[[v('foot'),'شريط الأساس'],[v('wall'),'الجدار'],[v('hung'),'ربط الأساس الطرفي'],[v('ct'),'أساس السياج']];
+const leverText=M=>M.lever?'<p><b>ربط الأساس الطرفي • ع</b> على الخطوط المتقطعة يُضاف في أعلى أساس الجدار المتعامد حديد '+ltr('Ø'+M.lever.bar+' @ '+M.lever.pitch+' mm')+' على كامل عرضه، يمتد من حد الأرض حتى الأساس الداخلي الموازي ويُثبَّت فيهما'+(M.lever.h>M.c.fh?' • سمك هذا الأساس '+M.lever.h/10+' سم':'')+'</p>':'';
 const BEAMKEY=[[v('cy'),SIT],[v('cx'),OVER],[v('hung'),HUNG]];
 const BARKEY=[[v('cx'),'قضبان عرضية'],[v('cy'),'قضبان طولية'],[v('hot'),'إضافي موضعي'],[v('hung'),'رباط معلّق']];
 // The whole set as one printable block.
@@ -329,7 +330,7 @@ function document210(M){
  const add=(name,body)=>sheets.push({name,body});
  M.floors.forEach((f,i)=>add('مخطط المحاور والرموز • الطابق '+FL[i],keyPlan(M,i)));
  add('جدول الجدران ورموزها',wallTable(M));
- add('مخطط الأسس',footPlan(M)+key(FOOTKEY)+footTable(M)+(M.strap?'<p><b>الشدّاد</b> يربط الأساس الطرفي بالأساس الداخلي على خط كل جدار متعامد • '+ltr(M.strap.b/10+' × '+M.strap.h/10+' cm')+' • علوي '+ltr(M.strap.count+'Ø'+M.strap.bar)+' • سفلي '+ltr('2Ø'+M.strap.bar)+' • أتاري '+ltr('Ø10 @ '+M.strap.pitch+' mm')+'</p>':'')+
+ add('مخطط الأسس',footPlan(M)+key(FOOTKEY)+footTable(M)+leverText(M)+(M.strap?'<p><b>الشدّاد</b> يربط الأساس الطرفي بالأساس الداخلي على خط كل جدار متعامد • '+ltr(M.strap.b/10+' × '+M.strap.h/10+' cm')+' • علوي '+ltr(M.strap.count+'Ø'+M.strap.bar)+' • سفلي '+ltr('2Ø'+M.strap.bar)+' • أتاري '+ltr('Ø10 @ '+M.strap.pitch+' mm')+'</p>':'')+
   (M.fence?'<p><b>أساس السياج</b> '+(M.fence.type?M.fence.type.tag+' • ':'')+'تحت سياج بارتفاع '+M.fence.H.toFixed(1)+' م وسمك '+M.fence.b/10+' سم • الجدار عند طرف الأساس من جهة الحد</p>':''));
  M.footTypes.forEach(t=>add('تفصيل الأساس '+t.tag+' • '+t.kind,foot3d(t,t.kind==='وسطي'?null:0)+footKey(t)+table(['العرض','الارتفاع','سفلي','علوي','الأتاري','طول الأتري','الغطاء'],[[t.B/10+' سم',t.h/10+' سم',ltr(t.bottom+'Ø'+t.bar),ltr(t.top+'Ø'+t.bar),ltr('Ø'+t.bar+' @ '+t.tiePitch+' mm'),t.tie+' مم',t.cover+' مم']])));
  if(M.strap)add('تفصيل الشدّاد',strap3d(M.strap,M.c.fcov)+strapKey(M.strap));
@@ -355,7 +356,7 @@ function detail(M,pick){
   if(kind!=='beam'){
    const t=w.type;
    out+='<h4>الأساس '+(t?t.tag+' • '+esc(t.kind):'')+'</h4>'+place+(t?foot3d(t,w.strip.left)+footKey(t)+info([['عرض الأساس',t.B/10+' سم'],['ارتفاع الأساس',t.h/10+' سم'],['بروز الأساس عن وجه الجدار',L((w.strip.left/10).toFixed(0)+' / '+((t.B-w.strip.left-w.b)/10).toFixed(0))+' سم'],['الحديد الطولي السفلي',L(t.bottom+'Ø'+t.bar)],['الحديد الطولي العلوي',L(t.top+'Ø'+t.bar)],['الأتاري المغلقة',L('Ø'+t.bar+' @ '+t.tiePitch+' mm')],['طول قضيب الأتري',t.tie+' مم'],['الغطاء الخرساني',t.cover+' مم'],['وصلة تراكب الطولي',S.develop(M.c,t.bar).splice+' مم'],['الخرسانة',L(M.c.fc+' MPa')]])+
-    (w.strap?'<p>هذا أساس طرفي يُربط بشدّاد '+L(w.strap.beam.b/10+' × '+w.strap.beam.h/10+' cm')+' على خط كل جدار متعامد.</p>':''):'<p class="warn177">لم يتحقق أساس لهذا الجدار. راجع نتائج التصميم.</p>');
+    (w.strap?.lever?'<p>هذا أساس طرفي يمسكه أساس كل جدار متعامد معه بحديد علوي '+L('Ø'+w.strap.lever.bar+' @ '+w.strap.lever.pitch+' mm')+'.</p>':w.strap?'<p>هذا أساس طرفي يُربط بشدّاد '+L(w.strap.beam.b/10+' × '+w.strap.beam.h/10+' cm')+' على خط كل جدار متعامد.</p>':''):'<p class="warn177">لم يتحقق أساس لهذا الجدار. راجع نتائج التصميم.</p>');
   }
   if(kind!=='foot'){
    const rows=kind==='beam'?w.rows.filter(r=>r.i===+p2):w.rows;
@@ -372,6 +373,10 @@ function detail(M,pick){
   const y=t.type;
   return '<h4>'+(t.arm?'رباط حافة الشرفة':t.added?'جسر مضاف':'رباط الدرج المعلّق')+(y?' • '+y.tag:'')+' • سقف الطابق '+FL[t.i]+'</h4><p>طوله '+t.clear.toFixed(2)+' م • '+(t.axis==='x'?'على بعد '+m2(t.at)+' م من اليسار':'على بعد '+m2(t.at)+' م من الشارع')+' • بلا جدار تحته</p>'+
    (y?beam3d(y,M.a.roofH)+beamKey(y)+info([['عرض الرباط',y.b/10+' سم'],['الارتفاع الكلي مع السقف',y.total/10+' سم'],['الحديد السفلي',L(y.bottom+'Ø'+y.bar)],['الحديد العلوي',L(y.top+'Ø'+y.bar)],['الحديد الجانبي',y.side?L(y.side+'Ø'+y.bar):'—'],['الأتاري المغلقة',L('Ø10 @ '+y.stirrup+' mm')],['طول قضيب الأتري',y.tie+' مم'],['الغطاء الخرساني',y.cover+' مم']]):'<p class="warn177">لم يتحقق مقطع لهذا الرباط. راجع نتائج التصميم.</p>');
+ }
+ if(kind==='lever'&&M.lever){
+  const q=M.lever;
+  return '<h4>ربط الأساس الطرفي بأساس الجدار المتعامد</h4><p>أساس الجدار المتعامد يمسك الأساس الطرفي من الدوران. يُضاف له حديد علوي ويبقى تسليحه الأصلي كما في جدوله.</p>'+info([['الحديد العلوي الإضافي',L('Ø'+q.bar+' @ '+q.pitch+' mm')+' على كامل عرض الأساس'],['امتداده','من حد الأرض حتى الأساس الداخلي الموازي'],['سمك أساس الجدار المتعامد',q.h/10+' سم'],['التثبيت في الأساسين',S.develop(M.c,q.bar,true).ld+' مم'],['الغطاء الخرساني',M.c.fcov+' مم']]);
  }
  if(kind==='strap'&&M.strap){
   const s=M.strap;

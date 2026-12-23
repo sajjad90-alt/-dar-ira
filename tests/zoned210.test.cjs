@@ -2,7 +2,7 @@
 // 2.1.0: zoned slab reinforcement. Bottom mesh for the field sagging moments, top bars over
 // the supports only, local bars at peaks, and the bar diameter chosen up front.
 const assert=require('node:assert/strict'),S=require('../www/structure188'),E=require('../www/engine');
-assert.equal(S.VERSION,'2.1.0');assert.equal(S.defaults.zoned,0);assert.equal(S.defaults.prefer,0);
+assert.equal(S.defaults.zoned,0);assert.equal(S.defaults.prefer,0);
 const A=b=>Math.PI*b*b/4;
 // Independent capacity of a singly reinforced metre strip. ACI 318M-14 22.2.2.4.1.
 const phiMn=(bar,pitch,d,fc,fy=420)=>{const As=A(bar)*1000/pitch,a=As*fy/(.85*fc*1000);return .9*As*fy*(d-a/2)/1e6};
