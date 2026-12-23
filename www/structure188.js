@@ -1,4 +1,4 @@
-/* Dar Iraq 2.0.0 structural engine. Gravity design of wall-bearing houses.
+/* Dar Iraq 2.1.0 structural engine. Gravity design of wall-bearing houses.
    Plan coordinates cm, loads kN, member calculations mm and MPa.
    Reference edition ACI 318M-14 with ASCE 7-10 load factors and TMS 402-13 ASD for
    unreinforced brick walls. Wind and seismic actions are excluded by owner decision.
@@ -8,15 +8,18 @@
 const node=typeof module!=='undefined'&&module.exports,G=node?require('./orthogonal'):root.HouseOrthogonal;
 const Grid=node?require('./deck194'):root.Deck194;
 const defaults={sustained:25,damage:480,balLive:3,edgeLoad:1,soil:0,unit:1,fc:25,fy:420,rc:25,brick:20,finish:.6,live:2,roof:2,people:0,mass:80,extra:0,slab:200,bar:0,bh:0,cover:25,bc:40,fcov:75,surcharge:10,parapet:1,fh:300,slabAuto:0,span:0,envelope:0,
- strip:0,fmTest:0,tb:0,torsion:0,soilKind:0,eco:0,fenceH:2,fenceT:250,roofStair:1,waist:150,stairLive:2,composite:0,attach:0,soilNet:0,df:1,gs:18,ks:0,brickClass:2,mortar:1,tank:0,tankX:0,tankY:0,tankA:1,mode:0};
+ strip:0,fmTest:0,tb:0,torsion:0,soilKind:0,eco:0,fenceH:2,fenceT:250,roofStair:1,waist:150,stairLive:2,composite:0,attach:0,soilNet:0,df:1,gs:18,ks:0,brickClass:2,mortar:1,tank:0,tankX:0,tankY:0,tankA:1,mode:0,zoned:0,prefer:0};
 const materials=[['بلاط سيراميك',22,12],['مونة تثبيت',21,30],['رمل تسوية',18,50],['لياسة السقف',20,15],['عزل مائي',12,4],['عزل حراري',.35,50],['خرسانة ميول',22,60],['مرمر',27,20],['بورسلان',23,12],['طبقة إضافية',20,0]];
 const layers=()=>materials.map(([name,density,mm],i)=>({name,density,floor:i<4?mm:0,roof:[3,4,5,6].includes(i)?mm:0}));
 const area=d=>Math.PI*d*d/4,up=(v,s)=>Math.ceil(v/s)*s,down=(v,s)=>Math.floor(v/s)*s;
 const strength=(D,L)=>Math.max(1.4*D,1.2*D+1.6*L);
+// Bar diameters to try. With prefer the chosen diameter comes first and the other one is used
+// only by a member that cannot be verified with it.
+const barsOf=(c,slab=false,order=[12,16])=>c.bar&&!(slab&&c.slabAuto)?(c.prefer?[c.bar,c.bar===12?16:12]:[c.bar]):order;
 function check(c,layers){
  for(const k of Object.keys(defaults))if(!Number.isFinite(c[k])||c[k]<0)throw Error('أكمل الحقول بقيم موجبة أو صفر.');
  if(![0,1].includes(c.slabAuto)||![300,400].includes(c.fh)||![1,9.80665,98.0665].includes(c.unit)||![0,12,16].includes(c.bar)||![0,180,200].includes(c.slab)||![0,300,400].includes(c.bh))throw Error('راجع اختيارات القطاع.');
- if(![0,1].includes(c.strip)||![0,1].includes(c.roofStair)||![0,1].includes(c.composite)||![0,3,6,12].includes(c.attach)||![0,1].includes(c.soilNet)||![1,2,3].includes(c.brickClass)||![1,2].includes(c.mortar)||![0,1].includes(c.mode)||![0,300,350,400].includes(c.tb)||![0,1].includes(c.torsion)||![0,1].includes(c.eco)||c.fenceH>4||(c.fenceH>0&&(c.fenceT<100||c.fenceT>400))||![0,1,2,3].includes(c.soilKind))throw Error('راجع اختيارات النموذج الجديدة.');
+ if(![0,1].includes(c.strip)||![0,1].includes(c.roofStair)||![0,1].includes(c.composite)||![0,3,6,12].includes(c.attach)||![0,1].includes(c.soilNet)||![1,2,3].includes(c.brickClass)||![1,2].includes(c.mortar)||![0,1].includes(c.mode)||![0,300,350,400].includes(c.tb)||![0,1].includes(c.torsion)||![0,1].includes(c.eco)||![0,1].includes(c.zoned)||![0,1].includes(c.prefer)||c.fenceH>4||(c.fenceH>0&&(c.fenceT<100||c.fenceT>400))||![0,1,2,3].includes(c.soilKind))throw Error('راجع اختيارات النموذج الجديدة.');
  if(c.waist<100||c.waist>300||c.stairLive<=0||c.gs<10||c.gs>24||c.df>5||(c.tank>0&&c.tankA<=0))throw Error('راجع سماكة الدرج وحمله ووزن التربة وعمق التأسيس وأبعاد الخزان.');
  if(c.sustained>100||![0,240,480].includes(c.damage))throw Error('راجع نسبة الحمل الحي المستمر وفئة التشطيبات.');
  if(c.balLive<=0)throw Error('راجع حمل الشرفة الحي.');
@@ -75,7 +78,7 @@ function slab(c,ls,r,roof){
    trial.deflectionReview=true;
    steps.push({h,error:'يلزم حساب الترخيم التفصيلي'});
   }
-  for(const bar of c.bar&&!c.slabAuto?[c.bar]:[12,16]){
+  for(const bar of barsOf(c,true)){
    const check=slabSteel(c,h,L,q.U,bar);
    steps.push({h,...check});
    const secondary=down(Math.min(300,area(bar)/(.0018*h)),10);
@@ -100,7 +103,7 @@ function beamMovement(c,b,h,d,span,steel,D,L,actions){
  return {value,limit,ratio:limit?value/limit:0};
 }
 function beam(c,b,h,clear,D,L,actions=null){
- for(const bar of c.bar?[c.bar]:[12,16]){
+ for(const bar of barsOf(c)){
   const d=h-c.bc-10-bar/2,span=actions?clear:clear?clear+Math.min(.25,d/1000):0;
   let U=strength(D,L),s=flex(c,b,h,d,actions?Math.max(actions.pos,actions.neg):U*span**2/8,actions?actions.V:U*span/2,bar,true);
   if(!s)continue;
@@ -135,7 +138,7 @@ function footing(c,b,D,L,U=strength(D,L)){
   if(B>4000)continue;
   const q=(D+L)*1000/B+c.surcharge+c.rc*h/1000;
   const arm=(B-b/2)/2000,u=U*1000/B;
-  for(const bar of c.bar?[c.bar]:[12,16]){
+  for(const bar of barsOf(c)){
    const d=h-c.fcov-bar/2;
    const s=flex(c,1000,h,d,u*((B-b/2)/2000)**2/2,u*Math.max(0,arm-d/1000),bar);
    if(!s||B/1000<1e-6||q>qa+over+1e-9)continue;
@@ -164,7 +167,7 @@ function contact(P,B,offset,uniform){
 function uniform(c,items,kind){
  const beamMode=kind==='beam';
  const trials=[];
- for(const bar of c.bar?[c.bar]:[12,16]){
+ for(const bar of barsOf(c)){
   const set=[];
   for(const obj of items){
    let s;
@@ -342,14 +345,14 @@ function cracked(c,h,bar,pitch){
 // Deflection of one zone of the continuous deck. Elastic gross deflections and service
 // moments come from the grillage for D, D plus the worst live pattern, and all live.
 // Each is scaled by Ig/Ie for its own moment level. 24.2.3.5, 24.2.3.7, 24.2.4.1.
-function deflect197(c,h,bar,pitch,z,k=1){
+function deflect197(c,h,bar,pitch,z,k=1,single=false){
  const s=cracked(c,h,bar,pitch),{Ig,Icr,Mcr}=s;
  const Ie=M=>M<=0?Ig:Math.min(Ig,Icr+(Ig-Icr)*Math.min(1,(k*Mcr/M)**3));
  const fD=Ig/Ie(z.MD),fT=Ig/Ie(z.MDL),frac=c.sustained/100;
  const dead=z.dD*fD,all=(z.dD+z.dL)*fT,live=Math.max(0,all-dead),sust=(z.dD+frac*z.dAll)*fT;
  const xi=2,xi0={0:0,3:1,6:1.2,12:1.4}[c.attach]||0;
  // Compression mesh on the opposite face at the same section. 24.2.4.1.1.
- const lambda=(xi-xi0)/(1+50*s.rho),delayed=lambda*sust,post=delayed+live;
+ const lambda=(xi-xi0)/(1+50*(single?0:s.rho)),delayed=lambda*sust,post=delayed+live;
  const liveLimit=z.span/(z.roof?180:360),postLimit=c.damage?z.span/c.damage:null;
  const ratio=Math.max(live/liveLimit,postLimit?post/postLimit:0);
  return {name:z.name,i:z.i,span:z.span,cant:!!z.cant,roof:!!z.roof,Mcr,Icr,Ie:Ie(z.MDL),MD:z.MD,MDL:z.MDL,cracked:z.MDL>k*Mcr,
@@ -363,12 +366,13 @@ function develop(c,bar,top=false,close=false){
  return {bar,ld:up(ld,10),splice:up(Math.max(300,1.3*ld),10),ldh:up(ldh,10),top,close};
 }
 function roofGrid(c,decks,panels,h,force=false){
+ if(c.zoned&&!force)return roofZoned(c,decks,panels,h);
  const full=Math.max(...decks.map(d=>Math.max(d.pos||0,d.neg||0))),V=Math.max(...decks.map(d=>d.shear||0));
  const sag=Math.max(...decks.map(d=>Math.max(d.env?.x.pos||0,d.env?.y.pos||0,...(c.strip?[d.pos||0]:[]))));
  const M=c.eco&&!force?sag:full;
  const zones=decks.flatMap(d=>d.zoneList||[]);
  let best=null;
- for(const bar of c.bar&&!c.slabAuto?[c.bar]:[12,16]){
+ for(const bar of barsOf(c,true)){
   const d=h-c.cover-1.5*bar;
   if(h-2*c.cover-4*bar<Math.max(25,bar))continue;
   for(let pitch=300;pitch>=75;pitch-=5){
@@ -380,6 +384,7 @@ function roofGrid(c,decks,panels,h,force=false){
     best={pitch,second:pitch,bar,used:decks.length,M,V,service,ratio,cost,phiM:check.phiM,phiV:check.phiV,steel:check.steel,req:check.req,spacingLimit:check.spacingLimit,d};
    if(ratio<=1)break;
   }
+  if(c.prefer&&c.bar&&best&&best.ratio<=1)break;
  }
  if(best&&c.eco&&!force){
   // Every hogging peak above the base mesh gets extra top bars laid between the mesh bars.
@@ -423,6 +428,120 @@ function roofGrid(c,decks,panels,h,force=false){
    best.trialLength=Math.max(500,down(g.span*best.ratio**(-1/3),50));
   }
  }
+ return best;
+}
+// 2.1.0 zoned slab reinforcement.
+// Bottom: one mesh in both directions sized for the field sagging moments. 7.6.1.1, 24.4.3.
+// Top: bars over the supports only, wherever the pattern envelope shows hogging, never
+// shorter than 0.3 of the clear span beside a continuous support and 0.2 beside an edge.
+// Tie bars under them at the shrinkage spacing of 24.4.3.3 where no crossing bars exist.
+// Peaks above either capacity get extra bars laid between the bars of that layer.
+// Deflection takes no credit for compression steel because the span centre has none.
+const TOPTOL=.5,LOCALSHARE=.04; // kN·m/m, share of the roof area
+function roofZoned(c,decks,panels,h){
+ const V=Math.max(...decks.map(d=>d.shear||0)),total=decks.reduce((s,d)=>s+d.area,0);
+ const trib=m=>(m.lo+m.hi)*m.l/100;
+ const zones=decks.flatMap(d=>(d.zoneList||[]).map(z=>z.slab?{...z,dD:z.slab.D,dL:z.slab.DL,dAll:z.slab.all,x:z.slab.x,y:z.slab.y,MD:z.slab.MD,MDL:z.slab.MDL}:z));
+ const box=m=>m.axis==='x'?{x0:m.x,x1:m.x+m.l,y0:m.y-m.lo*100,y1:m.y+m.hi*100}:{x0:m.x-m.lo*100,x1:m.x+m.hi*100,y0:m.y,y1:m.y+m.l};
+ let best=null;
+ for(const bar of barsOf(c,true)){
+  const d=h-c.cover-1.5*bar,ld=develop(c,bar).ld;
+  if(h-2*c.cover-4*bar<Math.max(25,bar))continue;
+  const beta=Math.max(.65,.85-.05*Math.max(0,c.fc-28)/7);
+  // Extra bars between the bars of one layer at the same pitch.
+  const local=(key,face,pitch,phiM)=>{
+   const out=[];
+   const cap=b2=>{const As=(area(bar)+area(b2))*1000/pitch,a=As*c.fy/(.85*c.fc*1000);return .003*(beta*d/a-1)<.005?0:.9*As*c.fy*(d-a/2)/1e6};
+   for(const dk of decks){
+    const pts=dk.field.filter(m=>m[key]>phiM+1e-9).map(m=>({axis:m.axis,M:m[key],...box(m)}));
+    if(face==='top')for(const b of dk.balconies||[])if(b.M>phiM)pts.push({axis:'y',M:b.M,x0:b.x,x1:b.x+b.w,y0:b.y,y1:b.root+Math.max(0,150*b.l-Math.max(ld,1000)/10)});
+    for(const axis of ['x','y']){
+     const groups=[];
+     for(const q of pts.filter(q=>q.axis===axis)){
+      const g=groups.find(g=>q.x0<=g.x1+150&&q.x1>=g.x0-150&&q.y0<=g.y1+150&&q.y1>=g.y0-150);
+      if(g){g.x0=Math.min(g.x0,q.x0);g.x1=Math.max(g.x1,q.x1);g.y0=Math.min(g.y0,q.y0);g.y1=Math.max(g.y1,q.y1);g.M=Math.max(g.M,q.M)}else groups.push({...q});
+     }
+     for(const g of groups){
+      const b2=[12,16].find(b=>cap(b)>=g.M);
+      if(!b2)return null;
+      const ext=Math.max(ld,1000)/10,side=30;
+      out.push({i:dk.i,face,axis,M:g.M,bar:b2,pitch,phiM:cap(b2),ld,
+       x:axis==='x'?g.x0-ext:g.x0-side,y:axis==='y'?g.y0-ext:g.y0-side,w:(g.x1-g.x0)+2*(axis==='x'?ext:side),h:(g.y1-g.y0)+2*(axis==='y'?ext:side)});
+     }
+    }
+   }
+   return out;
+  };
+  // Widest pitch whose peaks stay local and whose zones deflect within the limit.
+  const layer=(key,face,list,tension)=>{
+   let last=null;
+   for(let pitch=300;pitch>=75;pitch-=10){
+    const check=flex(c,1000,h,d,0,V,bar,false,{count:0,pitch});
+    if(!check)continue;
+    const over=decks.reduce((s,dk)=>s+dk.field.filter(m=>m[key]>check.phiM).reduce((t,m)=>t+trib(m),0),0);
+    const extra=over<=LOCALSHARE*total?local(key,face,pitch,check.phiM):null;
+    const service=list.map(z=>deflect197(c,h,bar,pitch,z,1,true)).sort((a,b)=>b.ratio-a.ratio),ratio=service[0]?.ratio||0;
+    last={pitch,check,extra,service,ratio,ok:!!extra&&ratio<=1};
+    if(last.ok)break;
+   }
+   return last;
+  };
+  const bottom=layer('pos','bottom',zones.filter(z=>!z.cant)),top=layer('neg','top',zones.filter(z=>z.cant));
+  if(!bottom||!top||!bottom.extra||!top.extra)continue;
+  const cost=area(bar)*(2/bottom.pitch+1/top.pitch),service=[...bottom.service,...top.service].sort((a,b)=>b.ratio-a.ratio),ratio=service[0]?.ratio||0;
+  if(best&&!(ratio<=1?(best.ratio>1||cost<best.cost):ratio<best.ratio))continue;
+  const k=bottom.check,t=top.check;
+  best={zoned:true,base:true,pitch:bottom.pitch,second:bottom.pitch,bar,used:decks.length,M:k.phiM,V,service,ratio,cost,phiM:k.phiM,phiV:k.phiV,steel:k.steel,req:k.req,spacingLimit:k.spacingLimit,d,
+   top:{bar,pitch:top.pitch,phiM:t.phiM,steel:t.steel,req:t.req,spacingLimit:t.spacingLimit,tie:down(Math.min(5*h,450),50)},
+   local:[...bottom.extra,...top.extra],deflect:(z,f=1)=>deflect197(c,h,bar,z.cant?top.pitch:bottom.pitch,z,f,true)};
+  if(c.prefer&&c.bar&&ratio<=1)break;
+ }
+ if(!best)return null;
+ const {bar,pitch}=best,d=best.d,cut=(m,cap)=>Math.min(m,cap*(1-1e-9));
+ // Where the top bars lie. Rule lengths widened to cover every hogging member of the envelope.
+ best.tops=[];
+ for(const dk of decks){
+  const T=dk.wallT||25,list=[];
+  const put=(axis,x,y,w,hh,o={})=>{if(w>0&&hh>0)list.push({i:dk.i,axis,x,y,w,h:hh,...o})};
+  dk.zones.forEach((z,k)=>{
+   if(z.kind==='bal'){
+    const b=z.bal,back=up(Math.max(develop(c,bar).ld/10,150*b.l),5);
+    put('y',b.x,b.y,b.w,b.root-b.y+back,{name:'شرفة',cant:true});put('x',b.x,b.y,b.w,b.root-b.y,{name:'شرفة',cant:true});return;
+   }
+   if(z.kind!=='room')return;
+   const r=z.panel.r,irregular=z.panel.irregular;
+   for(const axis of ['x','y']){
+    const lo=axis==='x'?r.x:r.y,len=axis==='x'?r.w:r.h,mid=lo+len/2;
+    let L=0,R=0;
+    for(const m of dk.field)if(m.axis===axis&&m.neg>TOPTOL&&m.zs.includes(k)){
+     if(m[axis]+m.l/2<mid)L=Math.max(L,Math.min(len/2,m[axis]+m.l-lo));else R=Math.max(R,Math.min(len/2,lo+len-m[axis]));
+    }
+    const eL=up(L?Math.max(.3*len,L+d/10):.2*len,5),eR=up(R?Math.max(.3*len,R+d/10):.2*len,5);
+    const full=irregular||len<=200||eL+eR>=.8*len;
+    const strip=(from,size,o)=>axis==='x'?put('x',from,r.y,size,r.h,{name:r.name,...o}):put('y',r.x,from,r.w,size,{name:r.name,...o});
+    if(full)strip(lo-T,len+2*T,{full:true});
+    else{strip(lo-T,eL+T,{reach:eL,hog:L>0});strip(lo+len-eR,eR+T,{reach:eR,hog:R>0})}
+   }
+  });
+  // Nothing of the envelope may stay outside the strips.
+  for(const m of dk.field)if(m.neg>TOPTOL){
+   const b=box(m),x=(b.x0+b.x1)/2,y=(b.y0+b.y1)/2;
+   if(list.some(q=>q.axis===m.axis&&x>=q.x-1&&x<=q.x+q.w+1&&y>=q.y-1&&y<=q.y+q.h+1))continue;
+   const e=up(Math.max(develop(c,bar).ld/10,30),5);
+   put(m.axis,b.x0-(m.axis==='x'?e:0),b.y0-(m.axis==='y'?e:0),b.x1-b.x0+(m.axis==='x'?2*e:0),b.y1-b.y0+(m.axis==='y'?2*e:0),{name:'فوق مسند',added:true});
+  }
+  best.tops.push(...list);
+ }
+ for(const p of panels){
+  const a=flex(c,1000,h,d,cut(p.pos,best.phiM),p.shear,bar,false,{count:0,pitch}),b=flex(c,1000,h,d,cut(p.neg,best.top.phiM),p.shear,bar,false,{count:0,pitch:best.top.pitch});
+  p.main=a&&b?a:null;p.secondary=pitch;
+ }
+ for(const dk of decks){
+  const a=flex(c,1000,h,d,cut(dk.pos,best.phiM),dk.shear,bar,false,{count:0,pitch}),b=flex(c,1000,h,d,cut(dk.neg,best.top.phiM),dk.shear,bar,false,{count:0,pitch:best.top.pitch});
+  dk.main=a&&b?a:null;
+ }
+ best.restrained=Math.max(0,...zones.map(z=>best.deflect(z,2/3).ratio));
+ if(best.ratio>1){const g=best.service[0];best.trialLength=Math.max(500,down(g.span*best.ratio**(-1/3),50))}
  return best;
 }
 const openKinds=['access','front','garage','yard','balcony','terrace'];
@@ -570,7 +689,7 @@ function roofModel(c,ls,floors,coverage,bh,H){
  }
  for(const d of decks){
   const pp=panels.filter(p=>p.i===d.i);
-  d.zoneList=[];
+  d.zoneList=[];d.wallT=Math.max(floors[d.i].config.outer,floors[d.i].config.inner);
   if(d.error)continue;
   d.zones.forEach((z,k)=>{
    const E=d.zoneEnv[k],F=d.zoneDef[k];
@@ -579,7 +698,7 @@ function roofModel(c,ls,floors,coverage,bh,H){
     p.pos=Math.max(p.pos,E.x.pos,E.y.pos);p.neg=Math.max(p.neg,E.x.neg,E.y.neg);p.shear=Math.max(p.shear,d.shear);
     p.env=E;
     d.zoneList.push({name:p.r.name,i:d.i,roof:d.i===n-1,span:1000*p.span+10*t,dD:F.D,dL:F.DL,dAll:F.all,x:F.x,y:F.y,
-     MD:Math.max(E.x.sD,E.y.sD),MDL:Math.max(E.x.sDL,E.y.sDL),r:p.r});
+     MD:Math.max(E.x.sD,E.y.sD),MDL:Math.max(E.x.sDL,E.y.sDL),r:p.r,slab:d.slabDef?.[k]});
    }else if(z.kind==='bal'){
     const b=z.bal;
     d.zoneList.push({name:'شرفة',i:d.i,roof:false,cant:true,span:(b.root-b.y)*10,dD:F.D,dL:F.DL,dAll:F.all,x:F.x,y:F.y,
@@ -598,7 +717,7 @@ function roofModel(c,ls,floors,coverage,bh,H){
  for(const p of panels){
   p.deflectionReview=h<p.minimum;
   if(!grid){
-   const bars=c.bar&&!c.slabAuto?[c.bar]:[12,16];
+   const bars=barsOf(c,true);
    const fitting=bars.filter(b=>h-2*c.cover-4*b>=Math.max(25,b));
    const capacity=Math.max(...fitting.map(b=>.75*.17*Math.sqrt(c.fc)*(h-c.cover-1.5*b)));
    p.reason=decks[p.i].error||((decks[p.i].shear>capacity&&fitting.length)?'غلاف القص للسقف يتجاوز المقاومة':null);
@@ -668,7 +787,7 @@ function wallCheck(c,M,t,h,P,e,net=1){
 function edgeSection(c,b,B,h,U,inner){
  const u=U*1000/B; // critical section halfway between wall axis and inner face
  const lever=Math.max(0,(inner+b/4)/1000);
- for(const bar of c.bar?[c.bar]:[12,16]){
+ for(const bar of barsOf(c)){
   const d=h-c.fcov-bar/2,s=flex(c,1000,h,d,u*lever**2/2,u*Math.max(0,lever-d/1000),bar);
   if(s)return s;
  }
@@ -836,7 +955,7 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
    if(need<=B)break;
    B=need;
   }
-  const out={B,e,Rb,Lc,s,P,q:Rb*1000/B+c.surcharge+c.rc*c.fh/1000,qa:qa+over};
+  const out={B,e,Rb,Lc,s,P,q:Rb*1000/B+c.surcharge+c.rc*c.fh/1000,qa:qa+over,lines:ats.map(at=>({axis:w.axis==='x'?'y':'x',at,lo:Math.min(w.at,near.at),hi:Math.max(w.at,near.at)}))};
   out.inside=B<=limit&&e<Lc/2;
   const f=w.U/Math.max(P,1e-9);
   out.M=P*f*(s/1000)*e/1000;out.V=(Rb-P)*f*s/1000; // factored, per strap
@@ -846,7 +965,7 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
   // Narrowest and shallowest strap first. Width may grow beyond the wall below ground.
   for(const sw of [b,350,400,500].filter(v=>v>=b)){
    for(const h of [600,700,800,900,1000]){
-    for(const bar of c.bar?[c.bar]:[16,12]){
+    for(const bar of barsOf(c,false,[16,12])){
      const d=h-c.fcov-10-bar/2,sb=flex(c,sw,h,d,out.M,out.V,bar,true);
      if(!sb)continue;
      const need=Math.max(0,out.V/.75-sb.phiV/.75);
@@ -886,7 +1005,7 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
   let Mtop=0;for(let k=0;k<=40;k++){const x=x1+(x2-x1)*k/40;Mtop=Math.max(Mtop,P1*f*(x-x1)-u*x*x/2)}
   out.Mbot=Math.max(Mleft,Mright);out.Mtop=Mtop;
   out.V=u*Math.max(x1-ba/4000,Wd-x2-bz/4000,(x2-x1)/2)-0;
-  for(const bar of c.bar?[c.bar]:[12,16]){
+  for(const bar of barsOf(c)){
    const d=c.fh-c.fcov-bar/2;
    const bottom=flex(c,1000,c.fh,d,out.Mbot,Math.max(0,out.V-u*d/1000),bar),top=flex(c,1000,c.fh,d,out.Mtop,0,bar);
    if(bottom&&top){out.bottom=bottom;out.top=top;break}
@@ -903,9 +1022,10 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
   for(const [axis,far,len,name] of [['x',false,PL,'يسار'],['x',true,PL,'يمين'],['y',false,PW,'الشارع'],['y',true,PW,'الخلف']]){
    const limit=axis==='x'?PW:PL;
    const on=walls.filter(w=>w.axis===axis&&!w.gap&&w.rows.at(-1).i===0&&(far?limit-w.at:w.at)<=w.rows.at(-1).b/20+1).map(w=>[w.lo,w.hi]).sort((a,b)=>a[0]-b[0]);
-   let covered=0,end=0;
-   for(const [lo,hi] of on){const a=Math.max(lo,end);if(hi>a){covered+=hi-a;end=hi}}
-   sides.push({name,length:Math.max(0,len-covered)/100});
+   let covered=0,end=0;const open=[];
+   for(const [lo,hi] of on){const a=Math.max(lo,end);if(a>end+1e-6)open.push([end,a]);if(hi>a){covered+=hi-a;end=hi}else if(hi>end)end=hi}
+   if(len>end+1e-6)open.push([end,len]);
+   sides.push({name,axis,far,open,length:Math.max(0,len-covered)/100});
   }
   const length=sides.reduce((t,v)=>t+v.length,0),b=c.fenceT,t=b/1000;
   if(length>0){
@@ -962,18 +1082,23 @@ function calculate(plan,settings={},ls=layers(),coverage={}){
   for(const d of decks){
    const el={type:'deck',i:d.i};
    for(const [axis,label] of [['x','عرضي'],['y','طولي']]){
-    add('S-FLEX+','سقف','انحناء موجب '+label+' • سقف '+floorName(d.i),{type:'point',i:d.i,...(d.env[axis].posAt||{})},d.env[axis].pos,grid.phiM,'kN·m/m','flex');
-    const extra=(grid.local||[]).filter(r=>r.i===d.i&&r.axis===axis).sort((p,q)=>q.M-p.M)[0];
-    add('S-FLEX-','سقف','انحناء سالب '+label+' • سقف '+floorName(d.i)+(extra?' • مع الإضافي الموضعي':''),{type:'point',i:d.i,...(d.env[axis].negAt||{})},d.env[axis].neg,extra?extra.phiM:grid.phiM,'kN·m/m','flex');
+    const low=grid.zoned?(grid.local||[]).filter(r=>r.i===d.i&&r.axis===axis&&r.face==='bottom').sort((p,q)=>q.M-p.M)[0]:null;
+    add('S-FLEX+','سقف','انحناء موجب '+label+' • سقف '+floorName(d.i)+(low?' • مع الإضافي الموضعي':''),{type:'point',i:d.i,...(d.env[axis].posAt||{})},d.env[axis].pos,low?low.phiM:grid.phiM,'kN·m/m','flex');
+    const extra=(grid.local||[]).filter(r=>r.i===d.i&&r.axis===axis&&r.face!=='bottom').sort((p,q)=>q.M-p.M)[0];
+    add('S-FLEX-','سقف','انحناء سالب '+label+' • سقف '+floorName(d.i)+(extra?' • مع الإضافي الموضعي':''),{type:'point',i:d.i,...(d.env[axis].negAt||{})},d.env[axis].neg,extra?extra.phiM:(grid.top||grid).phiM,'kN·m/m','flex');
    }
-   for(const b of d.balconies)add('S-CANT','سقف','جذر الشرفة • سقف '+floorName(d.i),{type:'rect',i:d.i,...b},b.M,Math.max(grid.phiM,...(grid.local||[]).filter(r=>r.i===d.i&&r.axis==='y'&&r.M>=b.M-1e-9).map(r=>r.phiM)),'kN·m/m','flex');
+   for(const b of d.balconies)add('S-CANT','سقف','جذر الشرفة • سقف '+floorName(d.i),{type:'rect',i:d.i,...b},b.M,Math.max((grid.top||grid).phiM,...(grid.local||[]).filter(r=>r.i===d.i&&r.axis==='y'&&r.face!=='bottom'&&r.M>=b.M-1e-9).map(r=>r.phiM)),'kN·m/m','flex');
    add('S-SHEAR','سقف','قص باتجاه واحد • سقف '+floorName(d.i),el,d.shear,grid.phiV,'kN/m','shear1');
   }
   add('S-MIN','سقف','أدنى تسليح',{type:'all'},.0018*1000*roofH,grid.steel,'mm²/m','minSlab');
   add('S-SPACE','سقف','تباعد القضبان',{type:'all'},grid.pitch,Math.min(grid.spacingLimit,3*roofH,450),'mm','space');
+  if(grid.top){
+   add('S-MIN','سقف','أدنى تسليح للحديد العلوي فوق المساند',{type:'all'},.0018*1000*roofH,grid.top.steel,'mm²/m','minSlab');
+   add('S-SPACE','سقف','تباعد الحديد العلوي',{type:'all'},grid.top.pitch,Math.min(grid.top.spacingLimit,3*roofH,450),'mm','space');
+  }
   for(const s of grid.service){
    const item=add('S-DEFL','سقف','ترخيم '+s.name+' • '+floorName(s.i),{type:s.cant?'rect':'room',x:s.z.r.x,y:s.z.r.y,w:s.z.r.w,h:s.z.r.h,i:s.i,px:s.x,py:s.y},s.ratio,1,'نسبة','defl',{detail:s});
-   if(item.status==='ok'&&deflect197(c,roofH,grid.bar,grid.pitch,s.z,2/3).ratio>1)item.warn='يتحقق بعزم التشقق الاسمي ولا يتحقق إذا نقص عزم التشقق إلى الثلثين بفعل الانكماش المقيّد. بحر حساس.';
+   if(item.status==='ok'&&(grid.deflect?grid.deflect(s.z,2/3):deflect197(c,roofH,grid.bar,grid.pitch,s.z,2/3)).ratio>1)item.warn='يتحقق بعزم التشقق الاسمي ولا يتحقق إذا نقص عزم التشقق إلى الثلثين بفعل الانكماش المقيّد. بحر حساس.';
    if(item.status==='fail')item.fix='الحديد لا يعالج هذا الترخيم وحده. يلزم جسر ساقط أو مسند يقصّر البحر، أو التزام بتأخير تركيب القواطع والتشطيبات الحساسة.';
   }
   if(c.tank>0){
@@ -1143,7 +1268,7 @@ function summary(a){
    strap:straps.length?straps.reduce((x,y)=>y.b*y.h*y.count*y.bar>x.b*x.h*x.count*x.bar?y:x):null,open:[...groups.values()].filter(g=>!g.bar).reduce((t,g)=>t+g.count,0)};
  }
  const local=(s?.local||[]).map(r=>({...r}));
- return {beams,local,fence:a.fence,unifiedBeam,unifiedFoot,fc:a.c.fc,fy:a.c.fy,cover:a.c.cover,slab:s&&{h:a.roofH,bar:s.bar,pitch:s.pitch,splice:s.develop?.splice,anchor:s.develop?.ld},ring,
+ return {beams,local,fence:a.fence,unifiedBeam,unifiedFoot,fc:a.c.fc,fy:a.c.fy,cover:a.c.cover,slab:s&&{h:a.roofH,bar:s.bar,pitch:s.pitch,splice:s.develop?.splice,anchor:s.develop?.ld,hook:s.develop?.ldh,zoned:!!s.zoned,top:s.top||null,tops:(s.tops||[]).map(r=>({...r})),openings:s.openings||[]},ring,
   stair:stair.map(t=>t.beam?beamOf(t):{failed:true,length:t.clear}),arms:arms.map(t=>t.beam?beamOf(t):{failed:true,length:t.clear}),added:added.map(t=>t.beam?beamOf(t):{failed:true,length:t.clear}),
   ringFailed:a.walls.flatMap(w=>w.rows).filter(r=>!r.beam&&(r.clear||r.openings.length)).length,
   // Longitudinal distribution steel. Never wider than the unified schedule or 0.0018 of the section.
@@ -1155,7 +1280,17 @@ function quantities(c,decks,walls,frames,common,bh,h){
  const kg=mm2=>mm2*7850/1e6; // kg per metre of bar area
  const area2=decks.reduce((s,d)=>s+d.area,0);
  let concrete=area2*h/1000,steel=0;
- if(common.slab)steel+=4*kg(area(common.slab.bar)*1000/common.slab.pitch)*area2;
+ const g=common.slab;
+ if(g?.zoned){
+  // Bottom mesh both ways, top bars with their tie bars over the strips, and the local bars.
+  steel+=2*kg(area(g.bar)*1000/g.pitch)*area2;
+  for(const r of g.tops){
+   // Tie bars only where no crossing top bars hold the strip.
+   const crossed=Math.min(r.w*r.h,g.tops.reduce((t,q)=>t+(q.i===r.i&&q.axis!==r.axis?overlap(r,q):0),0));
+   steel+=kg(area(g.bar)*1000/g.top.pitch)*r.w*r.h/1e4+kg(area(g.bar)*1000/g.top.tie)*(r.w*r.h-crossed)/1e4;
+  }
+  for(const r of g.local)steel+=kg(area(r.bar)*1000/r.pitch)*r.w*r.h/1e4;
+ }else if(g)steel+=4*kg(area(g.bar)*1000/g.pitch)*area2;
  for(const w of walls){
   const len=(w.hi-w.lo)/100;
   for(const r of w.rows){
@@ -1197,8 +1332,8 @@ function solve(plan,settings={},ls=layers(),coverage={}){
  const steps=[];let current=base,cfg={...settings};
  const candidates=a=>{
   const list=[],f=fails(a),has=g=>f.some(x=>x.group===g),c=a.c;
-  if(c.bar)list.push({bar:0});
-  if(has('سقف')&&c.bar&&!c.slabAuto)list.push({slabAuto:1});
+  if(c.bar&&!c.prefer)list.push({bar:0});
+  if(has('سقف')&&c.bar&&!c.slabAuto&&!c.prefer)list.push({slabAuto:1});
   if(has('رباط')&&!c.composite)list.push({composite:1});
   if(has('رباط')&&a.bh<400)list.push({bh:400});
   if(f.some(x=>x.el.type==='trimmer'))for(const tb of [300,350,400])if(tb>(c.tb||plan.config.inner*10))list.push({tb});
@@ -1249,6 +1384,6 @@ function solve(plan,settings={},ls=layers(),coverage={}){
 function compare(plan,settings={},ls=layers(),coverage={}){
  return [25,35].map(fc=>{try{return calculate(plan,{...settings,fc},ls,coverage)}catch(e){return {error:e.message,c:{fc}}}});
 }
-const api={summary,PRESUMED,crackLimit,service196,deflect197,cracked,develop,masonry,wallCheck,stairParts,strip,openKinds,slabSteel,slab,locate,contact,calculate,solve,compare,convergence,defaults,layers,flex,beam,footing,loads,strength,REF,VERSION:'2.0.0'};
+const api={summary,PRESUMED,crackLimit,service196,deflect197,cracked,develop,masonry,wallCheck,stairParts,strip,openKinds,slabSteel,slab,locate,contact,calculate,solve,compare,convergence,defaults,layers,flex,beam,footing,loads,strength,REF,VERSION:'2.1.0'};
 if(node)module.exports=api;else root.Structure188=api;
 })(globalThis);

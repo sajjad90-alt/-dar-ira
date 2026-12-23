@@ -248,7 +248,7 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
    // Incremental gross rectangular EI relative to a metre of slab.
    for(const e of parts){
     e.trim=t;e.extra=b*(((slab+h)/slab)**3-1);
-    e.q[0]+=b*h*rc;
+    e.q[0]+=b*h*rc;e.a.tr=e.b.tr=true;
    }
    parts[0].endA=true;parts.at(-1).endB=true;t.Ra=0;t.Rb=0;
    trimmers.push(t);s.framed=true;
@@ -266,7 +266,7 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
   if(!parts.length)continue;
   const root=parts.at(-1).b;
   const t={axis:'x',at:arm.at,g:arm.g,lo:parts[0].a.y,hi:root.y,parts,pos:0,neg:0,V:0,MD:0,ML:0,arm:true,Ra:0,Rb:0,ends:[{x:root.x,y:root.y,wall:root.sup}]};
-  for(const e of parts){e.trim=t;e.extra=b*(((slab+h)/slab)**3-1);e.q[0]+=b*h*rc}
+  for(const e of parts){e.trim=t;e.extra=b*(((slab+h)/slab)**3-1);e.q[0]+=b*h*rc;e.a.tr=e.b.tr=true}
   parts.at(-1).endB=true;
   trimmers.push(t);
  }
@@ -307,7 +307,7 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
  if(!edges.length)throw Error('لا يوجد مسطح متصل');
  const U=n?solve(n,bw,els,rhs):rhs;
  let peakNode=null,pos=0,neg=0,shear=0,top=null,bottom=null,localShear=0;
- const env={x:{pos:0,neg:0},y:{pos:0,neg:0}},hot=[]; // hot: every hogging peak above 8 kN·m/m with its place
+ const env={x:{pos:0,neg:0},y:{pos:0,neg:0}},hot=[],field=[]; // hot: every hogging peak above 8 kN·m/m with its place
  const zr=Array.from({length:nz},()=>({x:{pos:0,neg:0,sD:0,sDL:0,nD:0,nDL:0},y:{pos:0,neg:0,sD:0,sDL:0,nD:0,nDL:0},shear:0}));
  const tension={x:[[],[]],y:[[],[]]};
  const sections=new Map();
@@ -382,7 +382,7 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
     tension[e.axis][Mx<0?0:1].push(e.axis==='x'?'M'+origin.toFixed(2)+' '+a.y.toFixed(2)+'h'+(l*100/3).toFixed(2):'M'+a.x.toFixed(2)+' '+origin.toFixed(2)+'v'+(l*100/3).toFixed(2));
    }
   }
-  ePos/=W;eNeg/=W;eLocal/=W;e.v=eV/W;
+  ePos/=W;eNeg/=W;eLocal/=W;e.v=eV/W;e.sD=sD/W;e.sDL=sDL/W;
   const E=env[e.axis];
   if(eNeg>E.neg){E.neg=eNeg;E.negAt={x:a.x,y:a.y};E.negAt[e.axis]+=100*negAt}
   if(ePos>E.pos){E.pos=ePos;E.posAt={x:a.x,y:a.y};E.posAt[e.axis]+=100*posAt}
@@ -390,6 +390,8 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
   if(ePos>pos){pos=ePos;bottom={x:a.x,y:a.y,axis:e.axis};bottom[e.axis]+=100*posAt}
   if(eLocal>localShear){localShear=eLocal;peakNode={x:a.x,y:a.y,axis:e.axis}}
   if(eNeg>8){const h={x:a.x,y:a.y,axis:e.axis,neg:eNeg};h[e.axis]+=100*negAt;hot.push(h)}
+  // Every bending member with its envelope per metre width, for zoning the reinforcement.
+  field.push({x:a.x,y:a.y,axis:e.axis,l:100*l,lo:e.before||0,hi:e.after||0,pos:ePos,neg:eNeg,trim:!!e.trim,zs:[...e.zs]});
   for(const z of e.zs){
    const Z=zr[z][e.axis];
    Z.pos=Math.max(Z.pos,ePos);Z.neg=Math.max(Z.neg,eNeg);
@@ -469,13 +471,26 @@ function core(deck,D,L,balLive,edgeLoad,depth,frame,opt,released){
   }
  }
  if(frame)for(const Z of zoneDef){Z.D*=1000/EI;Z.DL*=1000/EI;Z.all*=1000/EI}
+ // 2.1.0 slab zones. Nodes on a trimmer or balcony arm belong to that beam and its own
+ // deflection check.
+ const slabDef=Array.from({length:nz},()=>({D:0,DL:0,all:0,MD:0,MDL:0}));
+ if(n&&frame){
+  for(const p of list)if(p.v>=0&&!p.tr){
+   let dD=U[0][p.v],hi=0,all=0;
+   for(let k=1;k<NC;k++){const v=U[k][p.v];all+=v;if(v>0)hi+=v}
+   for(const z of p.zs){const Z=slabDef[z];if(dD+hi>Z.D+Z.DL){Z.D=dD;Z.DL=hi;Z.all=all;Z.x=p.x;Z.y=p.y}}
+  }
+  // Field moments only. A strip framing into a stair beam carries that beam's end moment on local bars.
+  for(const e of els)if(!e.trim&&!e.a.tr&&!e.b.tr)for(const z of e.zs){slabDef[z].MD=Math.max(slabDef[z].MD,e.sD);slabDef[z].MDL=Math.max(slabDef[z].MDL,e.sDL)}
+  for(const Z of slabDef){Z.D*=1000/EI;Z.DL*=1000/EI;Z.all*=1000/EI}
+ }
  for(const t of trimmers){
   if(t.arm)t.Ra=t.Rb;
   delete t.parts;
  }
  let hmax=0;for(const e of els)hmax=Math.max(hmax,e.l);
  return {peakNode,lowNode,trimmers,grossMM,tension,pos,neg,shear,localShear,top,bottom,total:tot,sum,uplift,
-  env,hot,zoneEnv:zr,zoneDef,residual,nodes:list,dof:n,hmax,stairZone:lines.length?stairZone:-1,lostLines:lines.filter(l=>l.lost).length};
+  env,hot,field,zoneEnv:zr,zoneDef,slabDef,residual,nodes:list,dof:n,hmax,stairZone:lines.length?stairZone:-1,lostLines:lines.filter(l=>l.lost).length};
 }
 const api={geometry,analyse,SNAP};if(typeof module==='object')module.exports=api;else root.Deck194=api;
 })(globalThis);
