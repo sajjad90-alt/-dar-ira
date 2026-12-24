@@ -13,8 +13,11 @@ async function importPhoto(f){
  if(f.size>30*1024*1024)throw Error('حجم الصورة أكبر من 30 MB.');
  let failures=[],bytes;
  const attempt=async(fn)=>{try{return await fn();}catch(e){failures.push(e);return null;}};
+ const why=()=>{const e=failures.find(x=>x&&x.name&&x.name!=='Error')||failures[0];return ' ['+(e?(e.name||'Error')+(e.message?': '+String(e.message).slice(0,70):''):'no error')+' • '+(f.type||'no type')+' • '+Math.round(f.size/1024)+' KB]'};
  // Read bytes once where possible and identify the real format, independent of extension/MIME.
  bytes=await attempt(async()=>new Uint8Array(typeof f.arrayBuffer==='function'?await f.arrayBuffer():await readFile(f,'readAsArrayBuffer')));
+ if(!bytes){await new Promise(r=>setTimeout(r,500));bytes=await attempt(async()=>new Uint8Array(await readFile(f,'readAsArrayBuffer')));}
+ if(!bytes)bytes=await attempt(async()=>{const u=URL.createObjectURL(f);try{return new Uint8Array(await (await fetch(u)).arrayBuffer())}finally{URL.revokeObjectURL(u)}});
  let mime=bytes&&bytes.length>=12?(bytes[0]===255&&bytes[1]===216&&bytes[2]===255?'image/jpeg':bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71?'image/png':String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8,12))==='WEBP'?'image/webp':null):null;
  let normalized=bytes&&mime?new Blob([bytes],{type:mime}):f;
  // FileReader data URLs work even in WebViews where blob URLs cannot be decoded.
@@ -22,7 +25,7 @@ async function importPhoto(f){
  if(!im&&typeof createImageBitmap==='function')im=await attempt(()=>createImageBitmap(normalized));
  if(!im)im=await attempt(async()=>{let u=URL.createObjectURL(normalized);try{return await load(u);}finally{URL.revokeObjectURL(u);}});
  if(!im&&normalized!==f)im=await attempt(async()=>load(await readFile(f,'readAsDataURL')));
- if(!im){if(!bytes)throw Error('تعذر الوصول إلى بيانات الملف. نزّل الصورة إلى مجلد Downloads ثم اخترها من الملفات.');if(!mime)throw Error('تعذر فك ترميز الملف؛ محتواه لا يطابق JPG أو PNG أو WebP معروفاً. افتحه في المعرض واحفظ نسخة جديدة.');throw Error('تمت قراءة ملف '+mime.split('/')[1].toUpperCase()+' لكن تعذر فك الصورة. احفظ نسخة جديدة من المعرض.');}
+ if(!im){if(!bytes)throw Error('تعذر الوصول إلى بيانات الملف. نزّل الصورة إلى مجلد Downloads ثم اخترها من الملفات.'+why());if(!mime)throw Error('تعذر فك ترميز الملف؛ محتواه لا يطابق JPG أو PNG أو WebP معروفاً. افتحه في المعرض واحفظ نسخة جديدة.');throw Error('تمت قراءة ملف '+mime.split('/')[1].toUpperCase()+' لكن تعذر فك الصورة. احفظ نسخة جديدة من المعرض.');}
  try{let w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;if(!w||!h)throw Error('أبعاد الصورة غير صالحة.');let k=Math.min(1,2000/Math.max(w,h)),c=canvas(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c;}finally{if(typeof im.close==='function')im.close();}
 }
 function fit(ctx,im,x,y,w,h){let k=Math.min(w/im.width,h/im.height);ctx.drawImage(im,x+(w-im.width*k)/2,y+(h-im.height*k)/2,im.width*k,im.height*k);}
@@ -178,7 +181,7 @@ function tools(){
  const save=(text,name,get)=>{const b=add('button',text,row);b.type='button';b.onclick=async()=>{b.disabled=true;try{const c=await get(),blob=await new Promise((ok,no)=>c.toBlob(v=>v?ok(v):no(Error('تعذر حفظ الصورة')),'image/png'));await exportFile(blob,name)}catch(e){status(e.message||String(e))}finally{b.disabled=false}}};
  save('حفظ البلان 3D من التطبيق (يُرفع مع برومبت البلان 3D)','dar-iraq-plan-3d.png',async()=>trim((await plans(JSON.parse(source))).three));
  save('حفظ البلان (يُرفع مع برومبتات الديكور)','dar-iraq-plan.png',async()=>trim((await plans(JSON.parse(source))).plan));
- for(const [k,name,attach] of [['three','برومبت البلان 3D','البلان 3D من التطبيق'],['rec','برومبت ديكور الاستقبال','البلان'],['hall','برومبت ديكور الصالة أو الهول','البلان'],['bed','برومبت ديكور غرفة النوم','البلان'],['kit','برومبت ديكور المطبخ','البلان']]){
+ for(const [k,name,attach] of [['three','برومبت البلان 3D','البلان 3D من التطبيق'],['all','برومبت الديكور الموحّد • ٤ صور في رد واحد','البلان'],['rec','برومبت ديكور الاستقبال','البلان'],['hall','برومبت ديكور الصالة أو الهول','البلان'],['bed','برومبت ديكور غرفة النوم','البلان'],['kit','برومبت ديكور المطبخ','البلان']]){
   if(!P[k])continue;
   const d=add('details');add('summary',name+' • يُرفع معه: '+attach,d);
   const ta=add('textarea','',d);ta.readOnly=true;ta.dir='ltr';ta.rows=9;ta.value=P[k];ta.dataset.prompt=k;ta.style.cssText='width:100%;box-sizing:border-box;font-size:13px';

@@ -1,7 +1,7 @@
 'use strict';
 // 2.3.0: Claude plans tab, structural quantities for the cost sheet, facade dimension sheet.
 const assert=require('node:assert/strict'),C=require('../www/claude230'),S=require('../www/structure188'),Q=require('../www/cost230'),D=require('../www/dims230'),E=require('../www/engine');
-assert.equal(S.VERSION,'2.4.0');
+assert.equal(S.VERSION,'2.4.1');
 const NEW={soil:110,soilNet:1,brick:18,eco:1,zoned:1,bar:12,prefer:1,pattern:0,site:1,subbase:300,footClasses:3,lever:1};
 const layers=()=>{const l=S.layers();l[6].roof=0;return l};
 const open=k=>/^(court|garage|access|front)$/.test(k);

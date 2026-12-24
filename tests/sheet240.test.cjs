@@ -1,7 +1,7 @@
 'use strict';
 // 2.4.0: prompts of the presentation sheet are built from the plan itself.
 const assert=require('node:assert/strict'),S=require('../www/sheet240'),C=require('../www/claude230'),E=require('../www/engine'),fs=require('node:fs');
-assert.equal(require('../www/structure188').VERSION,'2.4.0');
+assert.equal(require('../www/structure188').VERSION,'2.4.1');
 const plans=[C.generate({width:1000,length:2000,floors:2,garage:true,outer:25,inner:25}).plan,E.generate({width:1000,length:2000,garage:true,beds:2,floors:2}).plans[0],E.generate({width:750,length:2000,garage:false,beds:2,floors:1}).plans[0]];
 for(const p of plans){
  const P=S.prompts(p);
@@ -17,6 +17,14 @@ for(const p of plans){
   assert.equal(S.openings(p,r).length,n);assert.equal((P[k].match(/^- (door|window) /gm)||[]).length,n);
   assert(P[k].includes('No people, no text'));
  }
+}
+// 2.4.1: one prompt for the four interiors carries every room's size and openings.
+for(const p of plans){
+ const A=S.prompts(p).all,rs=S.SLOTS.map(([k])=>p.rooms.find(q=>q.kind===k)).filter(Boolean);
+ assert(A.includes('Generate '+rs.length+' SEPARATE'));assert(A.includes('Do not merge them into a collage'));
+ assert.equal((A.match(/^IMAGE \d+ - /gm)||[]).length,rs.length);
+ for(const r of rs)assert(A.includes('exactly '+(r.w/100).toFixed(2)+' m wide x '+(r.h/100).toFixed(2)+' m deep'));
+ assert.equal((A.match(/^- (door|window) /gm)||[]).length,rs.reduce((n,r)=>n+S.openings(p,r).length,0));
 }
 // Sides are read as seen on the plan: a known room with one opening on each wall.
 {
