@@ -3,7 +3,7 @@
 // boundary strip held by the cross-wall footing, a few footing widths, site spacings,
 // one live case, and optional twisting stiffness of the slab.
 const assert=require('node:assert/strict'),S=require('../www/structure188'),E=require('../www/engine'),G=require('../www/deck194'),Shop=require('../www/shop210');
-assert.equal(S.VERSION,'2.4.3');
+assert.equal(S.VERSION,'2.4.4');
 for(const k of ['twist','site','subbase','footClasses','lever'])assert.equal(S.defaults[k],0,k+' is opt-in so earlier projects keep their results');
 assert.equal(S.defaults.pattern,1);
 const close=(a,b,t)=>assert(Math.abs(a-b)<=t,a+' vs '+b);

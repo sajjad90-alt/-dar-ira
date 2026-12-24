@@ -153,28 +153,31 @@ function trim(im){
 }
 // Centre crop into a cell, or the whole picture inside a box.
 function cover(ctx,im,x,y,w,h){const k=Math.max(w/im.width,h/im.height),sw=w/k,sh=h/k;ctx.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,x,y,w,h)}
-function hole(ctx,t,x,y,w,h){ctx.fillStyle='#e7efef';ctx.fillRect(x,y,w,h);ctx.fillStyle='#203943';ctx.font='25px Arial';ctx.textAlign='center';ctx.fillText(t,x+w/2,y+h/2);ctx.textAlign='right'}
+function hole(ctx,t,x,y,w,h){ctx.fillStyle='#e7efef';ctx.fillRect(x,y,w,h);ctx.fillStyle='#203943';ctx.font='34px Arial';ctx.textAlign='center';ctx.fillText(t,x+w/2,y+h/2);ctx.textAlign='right'}
 // One sheet. Right column: the app plan, and under it the 3D plan in a box of the same size.
 // Left column: the facade, and under it four interiors in a block of the facade's size.
 const TITLE242='مخططات منزل (واجهة وخارطة 3D وديكور داخلي وخارطة)';
 // The app's overhead 3D plan cut to the plot, to sit under the bare plan at the same size.
 function plot3d(three,p){const k=three.width/(p.config.width+190),c=canvas(Math.round(p.config.width*k),Math.round(p.config.length*k));c.getContext('2d').drawImage(three,-95*k,-110*k);return c}
-// One sheet with a title and pictures only. Right column: the plan without dimensions, and the
-// 3D plan under it at the same size. Left column: the facade, and the four interiors down to the
-// foot of the sheet. The plan column is 12% wider than an even split would give it.
+// One sheet with a title and pictures only, always 2160 x 2700 (4:5): the tallest picture a
+// Facebook post shows whole. Right column: the plan without dimensions and the 3D plan under
+// it, each as large as the height allows. Left column: the facade, and the four interiors down
+// to the foot of the sheet.
+const SHEET244=[2160,2700];
 async function board(p,im){
- const {three,bare}=await plans(p),F=im.facade?trim(im.facade):null,gap=5,Y=105,X0=22;
- const ratio=[F?F.height/F.width:.75,p.config.length/p.config.width],weight=ratio.map(r=>1/(2*r));
- const H=Math.min(2330,1720/(weight[0]+weight[1])),even=weight.map(q=>Math.round(q*H));
- const W=[even[0]-Math.round(even[1]*.12),Math.round(even[1]*1.12)],ph=Math.round(W[1]*ratio[1]),col=2*ph+gap,fh=Math.min(Math.round(W[0]*ratio[0]),Math.round(col*.6));
- const width=W[0]+W[1]+gap+44,height=Y+col+22,c=canvas(width,height),x=c.getContext('2d'),X1=X0+W[0]+gap;
+ const {three,bare}=await plans(p),F=im.facade?trim(im.facade):null,[width,height]=SHEET244,gap=6,Y=128,X0=27;
+ const cw=width-2*X0,col=height-Y-X0,ph=Math.floor((col-gap)/2);
+ // The plan fills its box when the plot is deep; a wide plot is fitted inside a box kept within limits.
+ const W1=Math.round(Math.max(.26*cw,Math.min(.5*cw,ph*p.config.width/p.config.length))),W0=cw-gap-W1,X1=X0+W0+gap;
+ const fh=Math.round(Math.min(W0*(F?F.height/F.width:.75),col*.55));
+ const c=canvas(width,height),x=c.getContext('2d');
  x.fillStyle='#fff';x.fillRect(0,0,width,height);x.imageSmoothingQuality='high';
- x.fillStyle='#203943';x.font='bold 40px Arial';x.direction='rtl';x.textAlign='center';x.fillText(TITLE242,width/2,64,width-44);x.textAlign='right';
- if(F)fit(x,F,X0,Y,W[0],fh);else hole(x,'صورة الواجهة',X0,Y,W[0],fh);
- const Y2=Y+fh+gap,cw=Math.floor((W[0]-gap)/2),ch=Math.floor((Y+col-Y2-gap)/2);
- CELLS.forEach(([k,,name],i)=>{const cx=X0+(i%2?0:cw+gap),cy=Y2+(i>1?ch+gap:0);if(im[k])cover(x,im[k],cx,cy,cw,ch);else hole(x,'ديكور '+name,cx,cy,cw,ch)});
- x.drawImage(bare,X1,Y,W[1],ph);
- fit(x,im.three?trim(im.three):plot3d(three,p),X1,Y+ph+gap,W[1],ph);
+ x.fillStyle='#203943';x.font='bold 54px Arial';x.direction='rtl';x.textAlign='center';x.fillText(TITLE242,width/2,82,cw);x.textAlign='right';
+ if(F)fit(x,F,X0,Y,W0,fh);else hole(x,'صورة الواجهة',X0,Y,W0,fh);
+ const Y2=Y+fh+gap,cw2=Math.floor((W0-gap)/2),ch=Math.floor((Y+col-Y2-gap)/2);
+ CELLS.forEach(([k,,name],i)=>{const cx=X0+(i%2?0:cw2+gap),cy=Y2+(i>1?ch+gap:0);if(im[k])cover(x,im[k],cx,cy,cw2,ch);else hole(x,'ديكور '+name,cx,cy,cw2,ch)});
+ fit(x,bare,X1,Y,W1,ph);
+ fit(x,im.three?trim(im.three):plot3d(three,p),X1,Y+ph+gap,W1,ph);
  return c
 }
 // Prompts and the pictures to attach to them in Gemini.

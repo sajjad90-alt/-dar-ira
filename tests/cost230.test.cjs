@@ -1,7 +1,7 @@
 'use strict';
 // Structural quantities for the cost sheet and the facade dimension sheet.
 const assert=require('node:assert/strict'),S=require('../www/structure188'),Q=require('../www/cost230'),D=require('../www/dims230'),E=require('../www/engine'),fs=require('node:fs');
-assert.equal(S.VERSION,'2.4.3');
+assert.equal(S.VERSION,'2.4.4');
 const NEW={soil:110,soilNet:1,brick:18,eco:1,zoned:1,bar:12,prefer:1,pattern:0,site:1,subbase:300,footClasses:3,lever:1};
 const layers=()=>{const l=S.layers();l[6].roof=0;return l};
 for(const [w,l,f] of [[1000,2000,2],[1000,2000,1]]){
