@@ -167,17 +167,20 @@ const SHEET244=[2160,2700];
 async function board(p,im){
  const {three,bare}=await plans(p),F=im.facade?trim(im.facade):null,[width,height]=SHEET244,gap=6,Y=128,X0=27;
  const cw=width-2*X0,col=height-Y-X0,ph=Math.floor((col-gap)/2);
- // The plan fills its box when the plot is deep; a wide plot is fitted inside a box kept within limits.
- const W1=Math.round(Math.max(.26*cw,Math.min(.5*cw,ph*p.config.width/p.config.length))),W0=cw-gap-W1,X1=X0+W0+gap;
- const fh=Math.round(Math.min(W0*(F?F.height/F.width:.75),col*.55));
+ // The plan column is exactly as wide as the plot's shape needs, so a narrow plot leaves no
+ // empty band beside it and the facade column takes all the rest. Only a wide plot is fitted.
+ const W1=Math.round(Math.max(.14*cw,Math.min(.5*cw,ph*p.config.width/p.config.length))),W0=cw-gap-W1,X1=X0+W0+gap;
+ // The facade always spans its column. A tall facade is trimmed evenly at top and bottom.
+ const fh=Math.round(Math.min(W0*(F?F.height/F.width:.75),col*.62));
  const c=canvas(width,height),x=c.getContext('2d');
  x.fillStyle='#fff';x.fillRect(0,0,width,height);x.imageSmoothingQuality='high';
  x.fillStyle='#203943';x.font='bold 54px Arial';x.direction='rtl';x.textAlign='center';x.fillText(TITLE242,width/2,82,cw);x.textAlign='right';
- if(F)fit(x,F,X0,Y,W0,fh);else hole(x,'صورة الواجهة',X0,Y,W0,fh);
+ if(F)cover(x,F,X0,Y,W0,fh);else hole(x,'صورة الواجهة',X0,Y,W0,fh);
  const Y2=Y+fh+gap,cw2=Math.floor((W0-gap)/2),ch=Math.floor((Y+col-Y2-gap)/2);
  CELLS.forEach(([k,,name],i)=>{const cx=X0+(i%2?0:cw2+gap),cy=Y2+(i>1?ch+gap:0);if(im[k])cover(x,im[k],cx,cy,cw2,ch);else hole(x,'ديكور '+name,cx,cy,cw2,ch)});
- fit(x,bare,X1,Y,W1,ph);
- fit(x,im.three?trim(im.three):plot3d(three,p),X1,Y+ph+gap,W1,ph);
+ // A picture within 12% of its box's shape fills the box; any other is shown whole inside it.
+ const place=(pic,py)=>{const q=(pic.height/pic.width)/(ph/W1);if(q>.88&&q<1.14)x.drawImage(pic,X1,py,W1,ph);else fit(x,pic,X1,py,W1,ph)};
+ place(bare,Y);place(im.three?trim(im.three):plot3d(three,p),Y+ph+gap);
  return c
 }
 // Prompts and the pictures to attach to them in Gemini.
