@@ -8,14 +8,16 @@ const visible=()=>el('project156Panel').dataset.workspaceVisible==='yes';
 function load(src){return new Promise((ok,no)=>{let im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(Error('تعذر قراءة الصورة. احفظها بصيغة JPG أو PNG أو WebP.'));im.src=src;});}
 // Android document providers do not always return a usable blob URL or MIME type.
 function readFile(f,method){return new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error||Error('FileReader'));r.onabort=()=>no(Error('FileReader aborted'));r[method](f);});}
-async function importPhoto(f){
+async function importPhoto(f,early){
  if(!f.size)throw Error('الملف فارغ أو غير متاح محلياً. نزّل الصورة إلى الهاتف ثم اخترها.');
  if(f.size>30*1024*1024)throw Error('حجم الصورة أكبر من 30 MB.');
  let failures=[],bytes;
  const attempt=async(fn)=>{try{return await fn();}catch(e){failures.push(e);return null;}};
  const why=()=>{const e=failures.find(x=>x&&x.name&&x.name!=='Error')||failures[0];return ' ['+(e?(e.name||'Error')+(e.message?': '+String(e.message).slice(0,70):''):'no error')+' • '+(f.type||'no type')+' • '+Math.round(f.size/1024)+' KB]'};
  // Read bytes once where possible and identify the real format, independent of extension/MIME.
- bytes=await attempt(async()=>new Uint8Array(typeof f.arrayBuffer==='function'?await f.arrayBuffer():await readFile(f,'readAsArrayBuffer')));
+ // The read started inside the change event itself, before any other work.
+ if(early){const r=await early;if(r instanceof Uint8Array)bytes=r;else failures.push(r)}
+ if(!bytes)bytes=await attempt(async()=>new Uint8Array(typeof f.arrayBuffer==='function'?await f.arrayBuffer():await readFile(f,'readAsArrayBuffer')));
  if(!bytes){await new Promise(r=>setTimeout(r,500));bytes=await attempt(async()=>new Uint8Array(await readFile(f,'readAsArrayBuffer')));}
  if(!bytes)bytes=await attempt(async()=>{const u=URL.createObjectURL(f);try{return new Uint8Array(await (await fetch(u)).arrayBuffer())}finally{URL.revokeObjectURL(u)}});
  let mime=bytes&&bytes.length>=12?(bytes[0]===255&&bytes[1]===216&&bytes[2]===255?'image/jpeg':bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71?'image/png':String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8,12))==='WEBP'?'image/webp':null):null;
@@ -25,7 +27,7 @@ async function importPhoto(f){
  if(!im&&typeof createImageBitmap==='function')im=await attempt(()=>createImageBitmap(normalized));
  if(!im)im=await attempt(async()=>{let u=URL.createObjectURL(normalized);try{return await load(u);}finally{URL.revokeObjectURL(u);}});
  if(!im&&normalized!==f)im=await attempt(async()=>load(await readFile(f,'readAsDataURL')));
- if(!im){if(!bytes)throw Error('تعذر الوصول إلى بيانات الملف. نزّل الصورة إلى مجلد Downloads ثم اخترها من الملفات.'+why());if(!mime)throw Error('تعذر فك ترميز الملف؛ محتواه لا يطابق JPG أو PNG أو WebP معروفاً. افتحه في المعرض واحفظ نسخة جديدة.');throw Error('تمت قراءة ملف '+mime.split('/')[1].toUpperCase()+' لكن تعذر فك الصورة. احفظ نسخة جديدة من المعرض.');}
+ if(!im){if(!bytes)throw Error('تعذر الوصول إلى بيانات الملف. إن ظهر معرض المتصفح فاضغط «تصفح» واختر الصورة من ملفات الهاتف.'+why());if(!mime)throw Error('تعذر فك ترميز الملف؛ محتواه لا يطابق JPG أو PNG أو WebP معروفاً. افتحه في المعرض واحفظ نسخة جديدة.');throw Error('تمت قراءة ملف '+mime.split('/')[1].toUpperCase()+' لكن تعذر فك الصورة. احفظ نسخة جديدة من المعرض.');}
  try{let w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;if(!w||!h)throw Error('أبعاد الصورة غير صالحة.');let k=Math.min(1,2000/Math.max(w,h)),c=canvas(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c;}finally{if(typeof im.close==='function')im.close();}
 }
 function fit(ctx,im,x,y,w,h){let k=Math.min(w/im.width,h/im.height);ctx.drawImage(im,x+(w-im.width*k)/2,y+(h-im.height*k)/2,im.width*k,im.height*k);}
@@ -135,7 +137,7 @@ function jump(k){sync();if(entries[k]&&selected!==k){if(entry()&&entry().geometr
 el('attachedDocs156').onclick=()=>jump('attached');el('balconyDocs156').onclick=()=>jump('balcony');
 window.addEventListener('dar-plan-changed',()=>{sync();buttons();if(visible())repaint();});
 document.addEventListener('click',e=>{if(e.target.closest('[data-tab="project156"]')){sync();repaint();}});
-for(let [id,k,name] of KEYS.map(k=>[SLOT[k][0],k,SLOT[k][1]]))el(id).onchange=async()=>{sync();let f=el(id).files[0],n=++sequence,s=source;if(k==='facade')reset170();delete images[k];delete pending[k];el(name).textContent='';if(!f){change();return;}pending[k]=n;change();status('جارٍ قراءة الصورة…');try{let c=await importPhoto(f);if(source!==s||pending[k]!==n)return;images[k]=c;if(k==='facade')receive170(c);el(name).textContent='تم استيراد: '+f.name;}catch(e){if(source===s&&pending[k]===n){el(name).textContent=e.message||String(e);el(id).value='';}}finally{if(source===s&&pending[k]===n){delete pending[k];change();}}};
+for(let [id,k,name] of KEYS.map(k=>[SLOT[k][0],k,SLOT[k][1]]))el(id).onchange=async()=>{let f=el(id).files[0];const early=f&&typeof f.arrayBuffer==='function'?f.arrayBuffer().then(b=>new Uint8Array(b),e=>e):null;sync();let n=++sequence,s=source;if(k==='facade')reset170();delete images[k];delete pending[k];el(name).textContent='';if(!f){change();return;}pending[k]=n;change();status('جارٍ قراءة الصورة…');try{let c=await importPhoto(f,early);if(source!==s||pending[k]!==n)return;images[k]=c;if(k==='facade')receive170(c);el(name).textContent='تم استيراد: '+f.name;}catch(e){if(source===s&&pending[k]===n){el(name).textContent=e.message||String(e);el(id).value='';}}finally{if(source===s&&pending[k]===n){delete pending[k];change();}}};
 async function svgCanvas(s){let im=await load(svgUrl(s));let c=canvas(2160,1320),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);fit(x,im,0,0,c.width,c.height);return c;}
 async function planImage(p){let s=svg(p,true),v=s.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);return load(svgUrl(s.replace('<svg ',`<svg width="${v[2]}" height="${v[3]}" `)));}
 // Match the 2D and 3D plot scales and margins in world centimetres. The 3D camera is straight overhead.

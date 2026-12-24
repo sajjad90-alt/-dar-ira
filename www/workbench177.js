@@ -190,19 +190,26 @@ async function walk(m){
  dispose=()=>{observer.disconnect();clean();box.dispose();mats.forEach(t=>t.dispose());ren.dispose()}
 }
 function output(m){
- panel.innerHTML='<h2>ملفات المشروع</h2><p>ملفات تبادل أولية. DXF ثنائي الأبعاد بالسنتيمتر، الطوابق جنباً إلى جنب. IFC4 بالمليمتر من مجسّم الجدران والفتحات والبلاطات. القطع الزخرفية مجسّمات إضافية. افتح الواجهة الحديثة واعتمدها لتضمينها.</p><div class="grid177">'+btn('dxf177','AutoCAD · DXF')+btn('ifc177','BIM · IFC4')+btn('glb177','الواجهة · GLB')+btn('sheet177','الكميات · Excel')+'</div><h3>طباعة البلانات بالمقياس</h3><div class="grid177"><select id="paper177"><option>A3</option><option>A2</option><option>A1</option></select><select id="scale177" dir="ltr"><option>100</option><option>50</option><option>75</option><option>150</option><option>200</option></select></div><p>اطبع بالحجم الفعلي 100% دون ملاءمة الورق. خط الاختبار ٥ سم.</p>'+btn('pdf177','تصدير كل الطوابق PDF')+'<p id="message177"></p>';
+ panel.innerHTML='<h2>ملفات المشروع</h2><p>ملفات تبادل أولية. DXF ثنائي الأبعاد بالسنتيمتر، الطوابق جنباً إلى جنب. IFC4 بالمليمتر من مجسّم الجدران والفتحات والبلاطات. القطع الزخرفية مجسّمات إضافية. افتح الواجهة الحديثة واعتمدها لتضمينها.</p><div class="grid177">'+btn('dxf177','AutoCAD · DXF')+btn('ifc177','BIM · IFC4')+btn('glb177','الواجهة · GLB')+btn('sheet177','الكميات · Excel')+'</div><h3>طباعة البلانات بالمقياس</h3><div class="grid177"><label>حجم الورقة<select id="paper177"><option>A3</option><option>A2</option><option>A1</option></select></label><label>مقياس الرسم 1 إلى<select id="scale177" dir="ltr"><option>100</option><option>50</option><option>75</option><option>150</option><option>200</option></select></label></div><p>اطبع بالحجم الفعلي 100% دون ملاءمة الورق. خط الاختبار ٥ سم.</p>'+btn('pdf177','تصدير كل الطوابق PDF')+'<p id="message177" role="status"></p><p id="open242"></p>';
  for(const ext of ['dxf','ifc'])act(ext+'177',()=>out(new Blob([formats[ext](m)],{type:'application/octet-stream'}),'model.'+ext));
  act('sheet177',()=>go177('cost177'));$('glb177').disabled=!m.facade;
  act('glb177',()=>out(new Blob([HouseFacadeGLBV4.exportGLB(modern173.snapshot().plan,m.facade)],{type:'model/gltf-binary'}),'facade.glb'));
  act('pdf177',async()=>{
  const paper=[[297,420],[420,594],[594,841]][$('paper177').selectedIndex],scale=+$('scale177').value,[w,h]=paper,dx=(m.width+190)*10/scale,dy=(m.length+200)*10/scale;
  if(dx>w-20||dy>h-50){$('message177').textContent='المخطط أكبر من الورقة. اختر ورقة أكبر أو مقياساً أصغر.';return}
- $('message177').textContent='جارٍ تجهيز الرسم…';
+ $('message177').textContent='جارٍ تجهيز الرسم…';$('open242').replaceChildren();$('pdf177').disabled=true;
+ try{
  const jobs=[current(),...(current().levels||[])].map((p,i)=>async()=>{
  const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg(p,true).replace('<svg ','<svg width="'+(m.width+190)*2+'" height="'+(m.length+200)*2+'" '));await im.decode();
  const c=document.createElement('canvas');c.width=w*5;c.height=h*5;const ctx=c.getContext('2d');ctx.scale(5,5);ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.drawImage(im,(w-dx)/2,(h-dy)/2,dx,dy);ctx.fillStyle='#163e46';ctx.font='6px Arial';ctx.textAlign='right';ctx.fillText('دار العراق  •  الطابق '+i+'  •  1/'+scale,w-14,14);ctx.fillRect(14,h-15,50,.5);ctx.font='4px Arial';ctx.fillText('50 mm',64,h-17);return c
  });
- await out(await print177pdf(jobs,paper),'plans.pdf');$('message177').textContent='تم تجهيز الملف.'
+ const blob=await print177pdf(jobs,paper);
+ // Some in-app browsers ignore a scripted download, so the file also gets a link to tap.
+ const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='plans.pdf';link.target='_blank';link.textContent='فتح ملف PDF • '+Math.round(blob.size/1024)+' KB';link.className='hot';$('open242').replaceChildren(link);
+ $('message177').textContent='تم تجهيز الملف: '+jobs.length+' صفحة. إن لم يبدأ التنزيل فاضغط الرابط.';
+ await out(blob,'plans.pdf')
+ }catch(e){$('message177').textContent='تعذر تصدير PDF • '+(e&&(e.name||'')+' '+(e.message||e))}
+ finally{$('pdf177').disabled=false}
  })
 }
 window.commands177=(p,s,selected,point)=>{
@@ -233,7 +240,6 @@ window.work177=async id=>{
  if(panel.hidden)return;
  try{
   if(id==='library177')return await library();
-  if(id==='claude177')return ClaudePlans230.mount(panel,config(),p=>{commitSmart(structuredClone(p));go177('plan')});
   if(!current()){panel.hidden=true;return}
   if(id==='structure177')return window.showStructure188(panel,current(),state);
   const m=K.model(current(),modern173.snapshot()?.g);
