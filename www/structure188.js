@@ -1,4 +1,4 @@
-/* Dar Iraq 2.3.0 structural engine. Gravity design of wall-bearing houses.
+/* Dar Iraq 2.4.0 structural engine. Gravity design of wall-bearing houses.
    Plan coordinates cm, loads kN, member calculations mm and MPa.
    Reference edition ACI 318M-14 with ASCE 7-10 load factors and TMS 402-13 ASD for
    unreinforced brick walls. Wind and seismic actions are excluded by owner decision.
@@ -1440,6 +1440,6 @@ function solve(plan,settings={},ls=layers(),coverage={}){
 function compare(plan,settings={},ls=layers(),coverage={}){
  return [25,35].map(fc=>{try{return calculate(plan,{...settings,fc},ls,coverage)}catch(e){return {error:e.message,c:{fc}}}});
 }
-const api={summary,bearing,PRESUMED,crackLimit,service196,deflect197,cracked,develop,masonry,wallCheck,stairParts,strip,openKinds,slabSteel,slab,locate,contact,calculate,solve,compare,convergence,defaults,layers,flex,beam,footing,loads,strength,REF,VERSION:'2.3.0'};
+const api={summary,bearing,PRESUMED,crackLimit,service196,deflect197,cracked,develop,masonry,wallCheck,stairParts,strip,openKinds,slabSteel,slab,locate,contact,calculate,solve,compare,convergence,defaults,layers,flex,beam,footing,loads,strength,REF,VERSION:'2.4.0'};
 if(node)module.exports=api;else root.Structure188=api;
 })(globalThis);

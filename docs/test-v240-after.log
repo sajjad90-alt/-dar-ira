@@ -1,0 +1,354 @@
+
+> iraqi-house-designer@2.4.0 test
+> node tests/sheet240.test.cjs && node tests/claude230.test.cjs && node tests/house220.test.cjs && node tests/shop210.test.cjs && node tests/zoned210.test.cjs && node tests/simple198.test.cjs && node tests/bench197.test.cjs && node tests/matrix197.test.cjs && node tests/aci196.test.cjs && node tests/frame195.test.cjs && node tests/deck194.test.cjs && node tests/fixed193.test.cjs && node tests/continuous192.test.cjs && node tests/slab191.test.cjs && node tests/uniform190.test.cjs && node tests/structure188.test.cjs && node tests/selection187.test.cjs && node tests/entrances186.test.cjs && node tests/layouts185.test.cjs && node tests/space183.test.cjs && node tests/frontage182.test.cjs && node tests/fit181.test.cjs && node tests/classic180.test.cjs && node tests/crossing179.test.cjs && node tests/fronts178.test.cjs && node tests/workbench177.test.cjs && node tests/planes176.test.cjs && node tests/elements175.test.cjs && node tests/dimensions174.test.cjs && node tests/studio173.test.cjs && node tests/references172.test.cjs && node tests/axis171.test.cjs && node tests/finishes170.test.cjs && node tests/render170.test.cjs && node tests/layers169.test.cjs && node tests/edit168.test.cjs && node tests/assistant167.test.cjs && node tests/project-v166.test.cjs && node tests/worker-v9.test.mjs && node tests/facade-v9.test.cjs && node tests/facade-v8.test.cjs && node tests/facade-v47.test.cjs && node tests/facade-modern159.test.cjs && node tests/project-v156.test.cjs && node tests/facade-v154.test.cjs && node tests/facade-v153.test.cjs && node tests/facade-v148.test.cjs && node tests/engine.test.cjs && node tests/design.test.cjs && node tests/free.test.cjs && node tests/smart.test.cjs && node tests/floors-v09.test.cjs && node tests/vertical-v10.test.cjs
+
+sheet240 OK
+claude230 OK
+220 house rules: bearing, granular layer, lever, width classes, site spacing, single live case, twisting option OK
+10×20 م 2 ط • أعرض أساس 125 → 75 سم • عروض 45/55/75 • خرسانة 106.1 → 97.7 م³ • حديد 6632 → 6563 كغم
+  مع صلابة الالتواء • حديد 6985 كغم
+11×11 م 2 ط • أعرض أساس 105 → 65 سم • عروض 45/55/65 • خرسانة 66.6 → 61.2 م³ • حديد 4099 → 4226 كغم
+12.5×20 م 1 ط • أعرض أساس 65 → 45 سم • عروض 45 • خرسانة 64.5 → 62.9 م³ • حديد 3567 → 3774 كغم
+210 shop drawings: 35 wall tags, 15 footing types, 3 beam types, 31 sheets OK
+210 zoned slab: field mesh, top bars over supports, local peaks, chosen diameter OK
+10×20 م 2 ط • قبل Ø12@100 ×2 • بعد سفلي Ø12@280 علوي Ø12@270 • حديد 14509 → 7122 كغم
+12.5×20 م 1 ط • قبل Ø12@285 ×2 • بعد سفلي Ø12@280 علوي Ø12@280 • حديد 3868 → 3794 كغم
+11×11 م 2 ط • قبل Ø12@240 ×2 • بعد سفلي Ø12@280 علوي Ø12@280 • حديد 4806 → 4442 كغم
+198/200: soil class, torsion excluded, balcony beam, economy classes, local slab bars, fence OK • fence 15.1 m × 70 cm • steel 7295 → 4806 kg
+بسيط 4 م • العزم 1.4D • المحسوب 28.0000 • المرجعي 28.0000 • الخطأ 0.000٪ • المسموح 0.1٪
+بسيط 4 م • الترخيم المرن مم • المحسوب 2.1243 • المرجعي 2.1277 • الخطأ 0.156٪ • المسموح 0.2٪
+بسيط 4 م • رد الفعل • المحسوب 20.0000 • المرجعي 20.0000 • الخطأ 0.000٪ • المسموح 0.05٪
+بحران • العزم السالب 1.4D • المحسوب 27.9453 • المرجعي 28.0000 • الخطأ 0.195٪ • المسموح 0.2٪
+بحران • رد الوسط • المحسوب 49.9805 • المرجعي 50.0000 • الخطأ 0.039٪ • المسموح 0.1٪
+بحران • رد الطرف • المحسوب 15.0098 • المرجعي 15.0000 • الخطأ 0.065٪ • المسموح 0.1٪
+بحران • الترخيم المرن مم • المحسوب 0.8827 • المرجعي 0.8833 • الخطأ 0.069٪ • المسموح 1٪
+تحميل متناوب • أقصى عزم موجب 1.6L • المحسوب 24.5137 • المرجعي 24.4992 • الخطأ 0.059٪ • المسموح 1٪
+تحميل متناوب • العزم السالب بالبحرين • المحسوب 31.9375 • المرجعي 32.0000 • الخطأ 0.195٪ • المسموح 0.2٪
+تحميل متناوب • أقصى رد طرفي • المحسوب 17.5049 • المرجعي 17.5000 • الخطأ 0.028٪ • المسموح 0.2٪
+تحميل متناوب • أدنى رد طرفي • المحسوب -2.4951 • المرجعي -2.5000 • الخطأ 0.195٪ • المسموح 1٪
+بحر 4.95 م • بسيط • عزم خدمي 28.8 kN·m/m • مرن 4.69 مم • بعد التركيب 18.71 من 10.31 مم • 181٪
+بحر 4.95 م • مستمر ببحرين • عزم خدمي 17.4 kN·m/m • مرن 2.23 مم • بعد التركيب 3.33 من 10.31 مم • 32٪
+بحر 4.95 م • مستمر بثلاثة • عزم خدمي 19.4 kN·m/m • مرن 2.71 مم • بعد التركيب 4.11 من 10.31 مم • 40٪
+بحر 4.95 بسيط • العزم الخدمي • المحسوب 28.7904 • المرجعي 28.7904 • الخطأ 0.000٪ • المسموح 0.2٪
+بحر 4.95 بسيط • الترخيم المرن • المحسوب 4.6857 • المرجعي 4.6904 • الخطأ 0.100٪ • المسموح 0.3٪
+كابولي 1.5 م • بعد التركيب 0.89 من 3.13 مم
+كابولي • عزم التشقق • المحسوب 20.6667 • المرجعي 20.6667 • الخطأ 0.000٪ • المسموح 1.0000000000000001e-7٪
+مقطع متشقق • عمق المحور المحايد مم • المحسوب 38.9271 • المرجعي 38.9270 • الخطأ 0.000٪ • المسموح 0.1٪
+مقطع متشقق • Icr • المحسوب 109121258.0203 • المرجعي 109120000.0000 • الخطأ 0.001٪ • المسموح 0.2٪
+غير متشقق • معامل المدى الطويل • المحسوب 1.6127 • المرجعي 1.6127 • الخطأ 0.000٪ • المسموح 0.00009999999999999999٪
+غير متشقق • بعد التركيب مم • المحسوب 4.6287 • المرجعي 4.6286 • الخطأ 0.002٪ • المسموح 0.1٪
+متشقق • Ie • المحسوب 186018643.5248 • المرجعي 186017977.0719 • الخطأ 0.000٪ • المسموح 0.2٪
+انحناء • φMn • المحسوب 42.6222 • المرجعي 42.6222 • الخطأ 0.000٪ • المسموح 0.1٪
+قص • φVc • المحسوب 100.0875 • المرجعي 100.0875 • الخطأ 0.000٪ • المسموح 1.0000000000000001e-7٪
+فصل D وL • العزم المصعّد للحالة 110+25.2 • المحسوب 17.5525 • المرجعي 17.5525 • الخطأ 0.000٪ • المسموح 1.0000000000000001e-7٪
+فصل D وL • العزم المصعّد للحالة 135.2+0 • المحسوب 19.2801 • المرجعي 19.2801 • الخطأ 0.000٪ • المسموح 1.0000000000000001e-7٪
+حمل خدمي 135.2 kN/m • العرض 105 سم عند 150 kPa إجمالي، 165 عند 100، 240 عند 75، و90 عند 150 صافٍ. العزم المصعّد يتغير من 17.55 إلى 19.28 kN·m/m بتغيير نسبة الدائم إلى الحي.
+التواء • Tcr لمقطع 250×400 • المحسوب 12.6923 • المرجعي 12.6923 • الخطأ 0.000٪ • المسموح 1.0000000000000001e-7٪
+التواء • φTth • المحسوب 2.3942 • المرجعي 2.3942 • الخطأ 0.000٪ • المسموح 1.0000000000000001e-7٪
+جدار • الإجهاد المسموح Fa • المحسوب 1.5706 • المرجعي 1.5706 • الخطأ 0.000٪ • المسموح 1.0000000000000001e-7٪
+جدار • نسبة الضغط • المحسوب 0.5093 • المرجعي 0.5094 • الخطأ 0.002٪ • المسموح 0.1٪
+درج • اتزان التوزيع الدائم • المحسوب 41.6706 • المرجعي 41.6706 • الخطأ 0.000٪ • المسموح 1e-10٪
+درج • اتزان التوزيع الحي • المحسوب 12.0700 • المرجعي 12.0700 • الخطأ 0.000٪ • المسموح 1e-10٪
+197 bench: 34 reference comparisons passed
+7.5×20 م • 1 ط • شبكة Ø12@155 • ترخيم 81٪ • أشد حمل 63 kN/m • أعرض أساس 50 سم • أشد جدار 28٪ • تحقق حسابياً ضمن النطاق {}
+7.5×20 م • 2 ط • شبكة Ø16@120 • ترخيم 45٪ • أشد حمل 133 kN/m • أعرض أساس 105 سم • أشد جدار 53٪ • يتطلب تغييراً {"B-SECT":2}
+  حل آلي 7.5×20 م • 2 ط • غير متحقق 2 ← 0 • صب الرباط مع البلاطة كمقطع مركب بأتاري ممتدة داخل البلاطة + تعريض الرباط المعلّق إلى 40 سم ثم رفع ارتفاع الرباط تحت البلاطة إلى ٤٠ سم
+7.5×20 م • 3 ط • شبكة Ø12@80 • ترخيم 43٪ • أشد حمل 203 kN/m • أعرض أساس 155 سم • أشد جدار 76٪ • يتطلب تغييراً {"B-SECT":3}
+10×10 م • 1 ط • شبكة Ø12@285 • ترخيم 16٪ • أشد حمل 45 kN/m • أعرض أساس 45 سم • أشد جدار 31٪ • تحقق حسابياً ضمن النطاق {}
+10×10 م • 2 ط • شبكة Ø12@200 • ترخيم 45٪ • أشد حمل 90 kN/m • أعرض أساس 70 سم • أشد جدار 95٪ • يتطلب تغييراً {"B-SECT":4}
+  حل آلي 10×10 م • 2 ط • غير متحقق 4 ← 0 • صب الرباط مع البلاطة كمقطع مركب بأتاري ممتدة داخل البلاطة
+10×10 م • 3 ط • شبكة Ø12@205 • ترخيم 49٪ • أشد حمل 138 kN/m • أعرض أساس 105 سم • أشد جدار 123٪ • يتطلب تغييراً {"W-AXIAL":1}
+10×20 م • 1 ط • شبكة Ø12@225 • ترخيم 24٪ • أشد حمل 54 kN/m • أعرض أساس 45 سم • أشد جدار 26٪ • تحقق حسابياً ضمن النطاق {}
+10×20 م • 2 ط • شبكة Ø12@100 • ترخيم 96٪ • أشد حمل 111 kN/m • أعرض أساس 85 سم • أشد جدار 33٪ • يتطلب تغييراً {"B-SECT":2}
+  حل آلي 10×20 م • 2 ط • غير متحقق 2 ← 0 • صب الرباط مع البلاطة كمقطع مركب بأتاري ممتدة داخل البلاطة
+10×20 م • 3 ط • شبكة Ø12@95 • ترخيم 85٪ • أشد حمل 168 kN/m • أعرض أساس 130 سم • أشد جدار 49٪ • يتطلب تغييراً {"B-SECT":3}
+11×11 م • 1 ط • شبكة Ø12@285 • ترخيم 22٪ • أشد حمل 46 kN/m • أعرض أساس 45 سم • أشد جدار 24٪ • تحقق حسابياً ضمن النطاق {}
+11×11 م • 2 ط • شبكة Ø12@165 • ترخيم 41٪ • أشد حمل 95 kN/m • أعرض أساس 75 سم • أشد جدار 69٪ • يتطلب تغييراً {"B-SECT":4}
+  حل آلي 11×11 م • 2 ط • غير متحقق 4 ← 0 • صب الرباط مع البلاطة كمقطع مركب بأتاري ممتدة داخل البلاطة
+11×11 م • 3 ط • شبكة Ø12@165 • ترخيم 45٪ • أشد حمل 145 kN/m • أعرض أساس 110 سم • أشد جدار 91٪ • يتطلب تغييراً {"B-SECT":4}
+11×20 م • 1 ط • شبكة Ø12@190 • ترخيم 32٪ • أشد حمل 52 kN/m • أعرض أساس 45 سم • أشد جدار 28٪ • تحقق حسابياً ضمن النطاق {}
+11×20 م • 2 ط • شبكة Ø12@185 • ترخيم 32٪ • أشد حمل 109 kN/m • أعرض أساس 85 سم • أشد جدار 63٪ • يتطلب تغييراً {"B-SECT":3}
+  حل آلي 11×20 م • 2 ط • غير متحقق 3 ← 0 • صب الرباط مع البلاطة كمقطع مركب بأتاري ممتدة داخل البلاطة
+11×20 م • 3 ط • شبكة Ø12@185 • ترخيم 34٪ • أشد حمل 165 kN/m • أعرض أساس 125 سم • أشد جدار 83٪ • تحقق حسابياً ضمن النطاق {}
+12.5×20 م • 1 ط • شبكة Ø12@195 • ترخيم 38٪ • أشد حمل 56 kN/m • أعرض أساس 45 سم • أشد جدار 31٪ • يتطلب تغييراً {"B-SECT":1}
+12.5×20 م • 2 ط • شبكة Ø12@175 • ترخيم 40٪ • أشد حمل 117 kN/m • أعرض أساس 90 سم • أشد جدار 63٪ • يتطلب تغييراً {"B-SECT":5}
+  حل آلي 12.5×20 م • 2 ط • غير متحقق 5 ← 0 • صب الرباط مع البلاطة كمقطع مركب بأتاري ممتدة داخل البلاطة
+12.5×20 م • 3 ط • شبكة Ø12@175 • ترخيم 40٪ • أشد حمل 178 kN/m • أعرض أساس 135 سم • أشد جدار 87٪ • يتطلب تغييراً {"B-SECT":2}
+  حالة بلا حل • تحمل 15 kPa • يبقى 32 فحصاً غير متحقق دون تغيير التربة أو الأحمال
+  تقارب الشبكة • درجات الحرية 797 ← 2810 • ترخيم مرن 0.86 ← 0.87 مم • عزم موجب 10.9 ← 11.0 • سالب 18.2 ← 18.3 kN·m/m
+197 matrix: 18 plans × 2 concrete grades, solver, stair layouts, weak soil, no-solution, migration, tank and mesh checks passed
+196: masonry sections, gross soil pressure, elastic reference, 20 cm lock, service limit and alternatives OK
+195: trimmer connectivity, forces, weight, equilibrium, independent envelope OK
+194: continuous deck equilibrium, moment signs, stair supports and balcony transfer OK
+193 fixed depth, spacing, diameter fallback, shear and service flags OK
+192 OK
+191 OK
+72 uniform schedules checked
+188: boundary placement, pressure equilibrium, gravity loads, steel checks and 1–3 storeys OK
+Verified selectable 11x11 alternatives and automatic stair fallback
+160 levels checked for entry choices, area, doors, kitchen stairs and 3D slab openings
+375 floor layouts checked for program, access, diversity, openings and stair clearances
+Checked 899 floor plans for access, bathroom privacy, entrance limits, floor area and stairs
+1310 frontage plans checked, including entry, hall, gate, floors, garage and orientation
+2160 adaptive modern elevations plus 30 classic, crossing and basic designs verified
+54 classic facades and multi-selection OK
+54 facades OK
+Balcony extension, wall travel and crossing contour OK
+27 facades OK
+177 geometry, ranking, quantities and exports passed
+3 floors, 3 windows, L/T contours and 1 cm depth separation passed
+60 variants; 2533 assemblies checked
+V174 slab and component checks 8232
+V173 front edits, locked fence, geometry and finishes 240
+360 V11 designs passed across all modes, with unchanged source plans
+18 V11 designs checked
+60 finish substitution checks passed
+Photo overlays, per-piece position, sheet and geometry checks passed
+360 layered facade designs passed
+V168 wall, split, door, window, delete, rename, stair and drawing tests { tested: 28, moved: 471, blocked: 39 }
+V167 passed command, approval, floor, opening and dimension tests 83
+{ verifiedLibrary: 1864, variants: 175, panels: 303, pieces: 31783 }
+V9 gateway mock checks passed. No external requests.
+{ plans: 27, count: 8100, curves: 1620, fail: 0 }
+{"plans":30,"builds":4000,"styles":8,"skips":[],"similarityMeasured":false}
+{"cases":40,"variants":200,"locked":40,"parts":29857,"sheets":1366,"similarityMeasured":false,"browserTested":false}
+{"cases":360,"parts":48598,"unavailable":0,"referenceWarnings":280,"similarityMeasured":false}
+width 600 cases 260
+width 750 cases 520
+width 750 cases 780
+{"count":780,"parts":135427,"centerCamera":[375,-1826.5499655076733,160],"distance":1826.5499655076733}
+500 2 130 cases
+600 2 130 cases
+750 3 130 cases
+1000 3 130 cases
+1200 3 130 cases
+750 1 130 cases
+{"cases":780,"styles":26,"wallElements":17940,"roofPanels":13818,"issues":[]}
+500 2 template-HYBRID 5/5
+500 2 template-S 5/5
+500 2 template-BOX 5/5
+500 2 template-STEP 5/5
+500 2 mix 5/5
+500 2 approved 5/5
+500 2 soft 5/5
+500 2 ring 5/5
+500 2 box 5/5
+500 2 ribbon 5/5
+500 2 vertical 5/5
+500 2 neo 5/5
+500 2 brick 5/5
+500 2 fold 5/5
+500 2 refneo152 5/5
+500 2 refstone152 5/5
+500 2 refmono152 5/5
+500 2 refinterlock 5/5
+500 2 refwhite 5/5
+500 2 refwood 5/5
+500 2 refterrace 5/5
+500 2 refnight 5/5
+500 2 refclassic 5/5
+500 2 refblue 5/5
+500 2 reftwin 5/5
+500 2 refcurve 5/5
+600 2 template-HYBRID 5/5
+600 2 template-S 5/5
+600 2 template-BOX 5/5
+600 2 template-STEP 5/5
+600 2 mix 5/5
+600 2 approved 5/5
+600 2 soft 5/5
+600 2 ring 5/5
+600 2 box 5/5
+600 2 ribbon 5/5
+600 2 vertical 5/5
+600 2 neo 5/5
+600 2 brick 5/5
+600 2 fold 5/5
+600 2 refneo152 5/5
+600 2 refstone152 5/5
+600 2 refmono152 5/5
+600 2 refinterlock 5/5
+600 2 refwhite 5/5
+600 2 refwood 5/5
+600 2 refterrace 5/5
+600 2 refnight 5/5
+600 2 refclassic 5/5
+600 2 refblue 5/5
+600 2 reftwin 5/5
+600 2 refcurve 5/5
+750 3 template-HYBRID 5/5
+750 3 template-S 5/5
+750 3 template-BOX 5/5
+750 3 template-STEP 5/5
+750 3 mix 5/5
+750 3 approved 5/5
+750 3 soft 5/5
+750 3 ring 5/5
+750 3 box 5/5
+750 3 ribbon 5/5
+750 3 vertical 5/5
+750 3 neo 5/5
+750 3 brick 5/5
+750 3 fold 5/5
+750 3 refneo152 5/5
+750 3 refstone152 5/5
+750 3 refmono152 5/5
+750 3 refinterlock 5/5
+750 3 refwhite 5/5
+750 3 refwood 5/5
+750 3 refterrace 5/5
+750 3 refnight 5/5
+750 3 refclassic 5/5
+750 3 refblue 5/5
+750 3 reftwin 5/5
+750 3 refcurve 5/5
+1000 3 template-HYBRID 5/5
+1000 3 template-S 5/5
+1000 3 template-BOX 5/5
+1000 3 template-STEP 5/5
+1000 3 mix 5/5
+1000 3 approved 5/5
+1000 3 soft 5/5
+1000 3 ring 5/5
+1000 3 box 5/5
+1000 3 ribbon 5/5
+1000 3 vertical 5/5
+1000 3 neo 5/5
+1000 3 brick 5/5
+1000 3 fold 5/5
+1000 3 refneo152 5/5
+1000 3 refstone152 5/5
+1000 3 refmono152 5/5
+1000 3 refinterlock 5/5
+1000 3 refwhite 5/5
+1000 3 refwood 5/5
+1000 3 refterrace 5/5
+1000 3 refnight 5/5
+1000 3 refclassic 5/5
+1000 3 refblue 5/5
+1000 3 reftwin 5/5
+1000 3 refcurve 5/5
+1200 3 template-HYBRID 5/5
+1200 3 template-S 5/5
+1200 3 template-BOX 5/5
+1200 3 template-STEP 5/5
+1200 3 mix 5/5
+1200 3 approved 5/5
+1200 3 soft 5/5
+1200 3 ring 5/5
+1200 3 box 5/5
+1200 3 ribbon 5/5
+1200 3 vertical 5/5
+1200 3 neo 5/5
+1200 3 brick 5/5
+1200 3 fold 5/5
+1200 3 refneo152 5/5
+1200 3 refstone152 5/5
+1200 3 refmono152 5/5
+1200 3 refinterlock 5/5
+1200 3 refwhite 5/5
+1200 3 refwood 5/5
+1200 3 refterrace 5/5
+1200 3 refnight 5/5
+1200 3 refclassic 5/5
+1200 3 refblue 5/5
+1200 3 reftwin 5/5
+1200 3 refcurve 5/5
+750 1 template-HYBRID 5/5
+750 1 template-S 5/5
+750 1 template-BOX 5/5
+750 1 template-STEP 5/5
+750 1 mix 5/5
+750 1 approved 5/5
+750 1 soft 5/5
+750 1 ring 5/5
+750 1 box 5/5
+750 1 ribbon 5/5
+750 1 vertical 5/5
+750 1 neo 5/5
+750 1 brick 5/5
+750 1 fold 5/5
+750 1 refneo152 5/5
+750 1 refstone152 5/5
+750 1 refmono152 5/5
+750 1 refinterlock 5/5
+750 1 refwhite 5/5
+750 1 refwood 5/5
+750 1 refterrace 5/5
+750 1 refnight 5/5
+750 1 refclassic 5/5
+750 1 refblue 5/5
+750 1 reftwin 5/5
+750 1 refcurve 5/5
+{
+  "styles": 26,
+  "total": 780,
+  "fit": 780,
+  "bal": 1975,
+  "lofts": 6901,
+  "sculpted": 5698,
+  "shapedCases": 646,
+  "issues": []
+}
+PASS 500 template-HYBRID 5 of 5 fit
+PASS 500 template-S 5 of 5 fit
+PASS 500 template-BOX 5 of 5 fit
+PASS 500 template-STEP 5 of 5 fit
+PASS 600 template-HYBRID 5 of 5 fit
+PASS 600 template-S 5 of 5 fit
+PASS 600 template-BOX 5 of 5 fit
+PASS 600 template-STEP 5 of 5 fit
+PASS 750 template-HYBRID 5 of 5 fit
+PASS 750 template-S 5 of 5 fit
+PASS 750 template-BOX 5 of 5 fit
+PASS 750 template-STEP 5 of 5 fit
+PASS 1000 template-HYBRID 5 of 5 fit
+PASS 1000 template-S 5 of 5 fit
+PASS 1000 template-BOX 5 of 5 fit
+PASS 1000 template-STEP 5 of 5 fit
+PASS 1200 template-HYBRID 5 of 5 fit
+PASS 1200 template-S 5 of 5 fit
+PASS 1200 template-BOX 5 of 5 fit
+PASS 1200 template-STEP 5 of 5 fit
+PASS v148: 100 candidates; 100 fit; 8 five-map renders. No input plan mutation.
+5×20 | beds=1 garage=false | 5 alternatives
+6×25 | beds=1 garage=false | 5 alternatives
+7.5×20 | beds=1 garage=true | 5 alternatives
+10×20 | beds=2 garage=true | 5 alternatives
+12×25 | beds=3 garage=true | 5 alternatives
+5×20 | beds=2 garage=false | 0 alternatives
+6×25 | beds=2 garage=false | 5 alternatives
+7.5×20 | beds=2 garage=true | 5 alternatives
+5×20 | beds=1 garage=true | 0 alternatives
+6×25 | beds=1 garage=true | 0 alternatives
+7.5×20 | beds=1 garage=false | 5 alternatives
+Negative tests: pass
+Design geometry passed 500 2000 5
+Design geometry passed 600 2500 5
+Design geometry passed 750 2000 5
+Design geometry passed 1000 2000 5
+Design geometry passed 1200 2500 5
+Free geometry, advisory violations, hard geometry, openings and 3D tests passed
+Direct minimum 500 2000 400
+Direct minimum 600 2500 400
+Direct minimum 750 2000 400
+Direct minimum 1000 2000 400
+Direct minimum 1200 2500 400
+Direct reflow, alternative previews, immutability, impossible constraint passed
+5×20 — 2 levels: 5, stair 80/25/18 cm
+6×25 — 2 levels: 5, stair 90/25/18 cm
+7.5×20 — 2 levels: 5, stair 90/25/18 cm
+10×20 — 2 levels: 5, stair 100/30/18 cm
+12×25 — 2 levels: 5, stair 100/30/18 cm
+5×20 — 3 levels: 5, stair 80/25/18 cm
+6×25 — 3 levels: 5, stair 90/25/18 cm
+7.5×20 — 3 levels: 5, stair 90/25/18 cm
+10×20 — 3 levels: 5, stair 100/30/18 cm
+12×25 — 3 levels: 5, stair 100/30/18 cm
+5×20: slab=20, bath clear=284, recess=20 cm
+6×25: slab=20, bath clear=284, recess=20 cm
+7.5×20: slab=20, bath clear=284, recess=20 cm
+10×20: slab=20, bath clear=284, recess=20 cm
+12×25: slab=20, bath clear=284, recess=20 cm
+Revised sanitary checks passed
+EXIT 0
