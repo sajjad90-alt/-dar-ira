@@ -1,7 +1,7 @@
 'use strict';
 // 2.4.0: prompts of the presentation sheet are built from the plan itself.
 const assert=require('node:assert/strict'),S=require('../www/sheet240'),E=require('../www/engine'),fs=require('node:fs');
-assert.equal(require('../www/structure188').VERSION,'2.4.2');
+assert.equal(require('../www/structure188').VERSION,'2.4.3');
 const plans=[E.generate({width:1250,length:2500,garage:true,beds:2,floors:2}).plans[0],E.generate({width:1000,length:2000,garage:true,beds:2,floors:2}).plans[0],E.generate({width:750,length:2000,garage:false,beds:2,floors:1}).plans[0]];
 for(const p of plans){
  const P=S.prompts(p);
@@ -36,6 +36,14 @@ for(const p of plans){
   'window 1.50 m wide on the bottom (rear) wall, starting 1.00 m from the left corner',
   'door 0.80 m wide on the left wall, starting 2.00 m from the top corner',
   'window 1.00 m wide on the right wall, starting 0.00 m from the top corner']);
+}
+// 2.4.3: the sheet plan keeps room names and loses every dimension, caption and note.
+{
+ const p={config:{width:1000,length:2000}},src='<svg xmlns="x" viewBox="-95 -110 1190 2200"><rect/><text y="-6.4" font-weight="600">استقبال</text><text y="28.8" direction="ltr" font-size="26.56">4.00 × 6.00</text><text x="5" y="26" font-size="32">كراج 2.75×5.25</text><path d="M37 885H413" marker-start="url(#ar)" marker-end="url(#ar)"/><path d="M1 1h5" stroke="#9a652c"/><text data-size181="window" direction="ltr" x="9">85 × 150</text><text x="500" y="-84">الشارع • الأرضي</text><text x="500" y="-49" direction="ltr">10.00 m</text><text x="500" y="2039" font-size="24">دار العراق | مخطط أولي غير تنفيذي</text><text x="500" y="2065">الجدران الخارجية 25 سم • الداخلية 25 سم</text><text y="5">درج — صعود</text></svg>';
+ const out=S.bare(src,p);
+ assert(out.includes('viewBox="0 0 1000 2000"'));assert(!/\d/.test(out.replace(/<[^>]*>/g,'')),'no digit left in any text');
+ for(const t of ['direction="ltr"','marker-','دار العراق','الجدران','الشارع'])assert(!out.includes(t),t);
+ for(const t of ['>استقبال<','>كراج<','>درج — صعود<','stroke="#9a652c"'])assert(out.includes(t),t);
 }
 // The sheet has a slot for every picture and loads the prompt module before its user.
 const html=fs.readFileSync(__dirname+'/../www/index.html','utf8');

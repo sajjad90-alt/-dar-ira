@@ -1,7 +1,7 @@
 'use strict';
 // 1.9.8: minimum input, short schedule, ring beam along balcony sides, torsion excluded by owner.
 const assert=require('node:assert/strict'),S=require('../www/structure188'),E=require('../www/engine');
-assert.equal(S.VERSION,'2.4.2');assert.equal(S.defaults.brick,20);assert.equal(S.defaults.torsion,0);
+assert.equal(S.VERSION,'2.4.3');assert.equal(S.defaults.brick,20);assert.equal(S.defaults.torsion,0);
 assert.deepEqual(S.PRESUMED,{1:72,2:96,3:144}); // 1500, 2000 and 3000 psf
 const p=E.generate({width:1100,length:1100,garage:false,beds:1,floors:2}).plans[0];
 // No soil value at all: the soil class alone sizes the footings.

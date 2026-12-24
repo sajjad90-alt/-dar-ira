@@ -141,7 +141,7 @@ for(let [id,k,name] of KEYS.map(k=>[SLOT[k][0],k,SLOT[k][1]]))el(id).onchange=as
 async function svgCanvas(s){let im=await load(svgUrl(s));let c=canvas(2160,1320),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);fit(x,im,0,0,c.width,c.height);return c;}
 async function planImage(p){let s=svg(p,true),v=s.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);return load(svgUrl(s.replace('<svg ',`<svg width="${v[2]}" height="${v[3]}" `)));}
 // Match the 2D and 3D plot scales and margins in world centimetres. The 3D camera is straight overhead.
-async function plans(p){let key=sig(p);if(planCache?.key===key)return planCache.promise;let promise=(async()=>{let plan=await planImage(p),s=svg(p,true),v=s.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number),r=DarPlanRender.render(p,{size:1800,angle:90}),raw=canvas(r.w,r.h);raw.getContext('2d').putImageData(new ImageData(r.rgba,r.w,r.h),0,0);let k=Math.min(1,1800/Math.max(v[2],v[3])),three=canvas(Math.round(v[2]*k),Math.round(v[3]*k)),ctx=three.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,three.width,three.height);let a=r.camera.project([v[0],v[1],0]),scale=r.camera.s;ctx.drawImage(raw,-a[0]*k/scale,-a[1]*k/scale,r.w*k/scale,r.h*k/scale);return {plan,three};})();planCache={key,promise};try{return await promise;}catch(e){if(planCache?.promise===promise)planCache=null;throw e;}}
+async function plans(p){let key=sig(p);if(planCache?.key===key)return planCache.promise;let promise=(async()=>{let plan=await planImage(p),s=svg(p,true),clean=Sheet240.bare(s,p),bare=await load(svgUrl(clean.replace('<svg ',`<svg width="${p.config.width}" height="${p.config.length}" `))),v=s.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number),r=DarPlanRender.render(p,{size:1800,angle:90}),raw=canvas(r.w,r.h);raw.getContext('2d').putImageData(new ImageData(r.rgba,r.w,r.h),0,0);let k=Math.min(1,1800/Math.max(v[2],v[3])),three=canvas(Math.round(v[2]*k),Math.round(v[3]*k)),ctx=three.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,three.width,three.height);let a=r.camera.project([v[0],v[1],0]),scale=r.camera.s;ctx.drawImage(raw,-a[0]*k/scale,-a[1]*k/scale,r.w*k/scale,r.h*k/scale);return {plan,three,bare};})();planCache={key,promise};try{return await promise;}catch(e){if(planCache?.promise===promise)planCache=null;throw e;}}
 // Strip only blank margins. Preserve the complete drawing, ratio and all annotations.
 function trim(im){
  if(!im)return null;
@@ -156,21 +156,25 @@ function cover(ctx,im,x,y,w,h){const k=Math.max(w/im.width,h/im.height),sw=w/k,s
 function hole(ctx,t,x,y,w,h){ctx.fillStyle='#e7efef';ctx.fillRect(x,y,w,h);ctx.fillStyle='#203943';ctx.font='25px Arial';ctx.textAlign='center';ctx.fillText(t,x+w/2,y+h/2);ctx.textAlign='right'}
 // One sheet. Right column: the app plan, and under it the 3D plan in a box of the same size.
 // Left column: the facade, and under it four interiors in a block of the facade's size.
+const TITLE242='مخططات منزل (واجهة وخارطة 3D وديكور داخلي وخارطة)';
+// The app's overhead 3D plan cut to the plot, to sit under the bare plan at the same size.
+function plot3d(three,p){const k=three.width/(p.config.width+190),c=canvas(Math.round(p.config.width*k),Math.round(p.config.length*k));c.getContext('2d').drawImage(three,-95*k,-110*k);return c}
+// One sheet with a title and pictures only. Right column: the plan without dimensions, and the
+// 3D plan under it at the same size. Left column: the facade, and the four interiors down to the
+// foot of the sheet. The plan column is 12% wider than an even split would give it.
 async function board(p,im){
- const {plan,three}=await plans(p),P=trim(plan),F=im.facade?trim(im.facade):null,gap=5;
- const ratio=[F?F.height/F.width:.75,P.height/P.width],weight=ratio.map(r=>1/(2*r));
- const H=Math.min(2330,1720/(weight[0]+weight[1])),W=weight.map(q=>Math.round(q*H)),hh=ratio.map((r,i)=>Math.round(W[i]*r));
- const width=W[0]+W[1]+gap+44,height=Math.max(hh[0],hh[1])*2+gap+170,c=canvas(width,height),x=c.getContext('2d');
+ const {three,bare}=await plans(p),F=im.facade?trim(im.facade):null,gap=5,Y=105,X0=22;
+ const ratio=[F?F.height/F.width:.75,p.config.length/p.config.width],weight=ratio.map(r=>1/(2*r));
+ const H=Math.min(2330,1720/(weight[0]+weight[1])),even=weight.map(q=>Math.round(q*H));
+ const W=[even[0]-Math.round(even[1]*.12),Math.round(even[1]*1.12)],ph=Math.round(W[1]*ratio[1]),col=2*ph+gap,fh=Math.min(Math.round(W[0]*ratio[0]),Math.round(col*.6));
+ const width=W[0]+W[1]+gap+44,height=Y+col+22,c=canvas(width,height),x=c.getContext('2d'),X1=X0+W[0]+gap;
  x.fillStyle='#fff';x.fillRect(0,0,width,height);x.imageSmoothingQuality='high';
- label(x,'دار العراق  |  الملف المعماري',width-24,49,35);
- label(x,'الطابق الأرضي   •   '+p.config.width/100+' × '+p.config.length/100+' م',width-24,85,25);
- const X0=22,X1=22+W[0]+gap,Y=105;
- if(F)x.drawImage(F,X0,Y,W[0],hh[0]);else hole(x,'صورة الواجهة',X0,Y,W[0],hh[0]);
- const cw=Math.floor((W[0]-gap)/2),ch=Math.floor((hh[0]-gap)/2),Y2=Y+hh[0]+gap;
+ x.fillStyle='#203943';x.font='bold 40px Arial';x.direction='rtl';x.textAlign='center';x.fillText(TITLE242,width/2,64,width-44);x.textAlign='right';
+ if(F)fit(x,F,X0,Y,W[0],fh);else hole(x,'صورة الواجهة',X0,Y,W[0],fh);
+ const Y2=Y+fh+gap,cw=Math.floor((W[0]-gap)/2),ch=Math.floor((Y+col-Y2-gap)/2);
  CELLS.forEach(([k,,name],i)=>{const cx=X0+(i%2?0:cw+gap),cy=Y2+(i>1?ch+gap:0);if(im[k])cover(x,im[k],cx,cy,cw,ch);else hole(x,'ديكور '+name,cx,cy,cw,ch)});
- x.drawImage(P,X1,Y,W[1],hh[1]);
- fit(x,im.three?trim(im.three):trim(three),X1,Y+hh[1]+gap,W[1],hh[1]);
- label(x,'صور الإظهار مرجعية والعمل يحتاج تدقيقاً قبل التنفيذ.',width-24,height-19,21);
+ x.drawImage(bare,X1,Y,W[1],ph);
+ fit(x,im.three?trim(im.three):plot3d(three,p),X1,Y+ph+gap,W[1],ph);
  return c
 }
 // Prompts and the pictures to attach to them in Gemini.

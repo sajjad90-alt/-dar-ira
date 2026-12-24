@@ -49,7 +49,17 @@ function all(p){
  'The same rules apply to every image: clear ceiling height '+H+' m; keep the room proportions exactly as given and do not make any room look larger; keep each door and window on its wall and add no other openings; modern style, warm neutral palette of beige, off-white and wood, marble or porcelain floor, gypsum ceiling with hidden lighting, daylight from the windows; camera at eye level 1.5 m standing at the door, wide lens 24 mm, horizontal 4:3 image, straight verticals; no people, no text, no logo, no watermark.\n'+
  list.map(([k,r],i)=>'\nIMAGE '+(i+1)+' - '+EN[k].toUpperCase()+'\nRoom size: exactly '+m(r.w)+' m wide x '+m(r.h)+' m deep.\n'+(openings(p,r).length?'Openings as seen on the plan:\n'+openings(p,r).map(t=>'- '+t).join('\n')+'\n':'')+'Furniture: '+FURNISH[k]+'.').join('\n');
 }
+// The plan drawing for the sheet only: room names stay, every dimension, caption and note goes,
+// and the frame is cut to the plot itself.
+function bare(svg,p){
+ const W=p.config.width,L=p.config.length;
+ return svg.replace(/<text\b[^>]*direction="ltr"[^>]*>[^<]*<\/text>/g,'')
+  .replace(/<text\b[^>]*>[^<]*(?:دار العراق|الجدران الخارجية|الشارع)[^<]*<\/text>/g,'')
+  .replace(/<path\b[^>]*marker-(?:start|end)[^>]*\/>/g,'')
+  .replace(/(<text\b[^>]*>[^<]*?)\s*\d+(?:\.\d+)?\s*[×x]\s*\d+(?:\.\d+)?\s*(<\/text>)/g,'$1$2')
+  .replace(/viewBox="[^"]*"/,'viewBox="0 0 '+W+' '+L+'"');
+}
 function prompts(p){const out={three:three(p)};for(const [k] of SLOTS)out[k]=interior(p,k);out.all=all(p);return out}
-const api={prompts,three,interior,all,openings,SLOTS,room};
+const api={prompts,three,interior,all,bare,openings,SLOTS,room};
 if(node)module.exports=api;else root.Sheet240=api;
 })(globalThis);
