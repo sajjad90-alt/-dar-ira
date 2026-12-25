@@ -240,6 +240,7 @@ window.work177=async id=>{
  if(panel.hidden)return;
  try{
   if(id==='library177')return await library();
+  if(id==='cmaps177')return ClaudeMaps250.mount(panel,config(),p=>{commitSmart(p);go177('plan')},p=>svg(p,true));
   if(!current()){panel.hidden=true;return}
   if(id==='structure177')return window.showStructure188(panel,current(),state);
   const m=K.model(current(),modern173.snapshot()?.g);

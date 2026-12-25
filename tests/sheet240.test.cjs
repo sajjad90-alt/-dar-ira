@@ -1,7 +1,7 @@
 'use strict';
 // 2.4.0: prompts of the presentation sheet are built from the plan itself.
 const assert=require('node:assert/strict'),S=require('../www/sheet240'),E=require('../www/engine'),fs=require('node:fs');
-assert.equal(require('../www/structure188').VERSION,'2.4.5');
+assert.equal(require('../www/structure188').VERSION,'2.5.0');
 const plans=[E.generate({width:1250,length:2500,garage:true,beds:2,floors:2}).plans[0],E.generate({width:1000,length:2000,garage:true,beds:2,floors:2}).plans[0],E.generate({width:750,length:2000,garage:false,beds:2,floors:1}).plans[0]];
 for(const p of plans){
  const P=S.prompts(p);
