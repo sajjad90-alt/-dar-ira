@@ -1,0 +1,148 @@
+PASS version label
+PASS engine version
+PASS old project migrates to 200 mm and 25 MPa
+PASS short result card first
+PASS details collapsed by default
+PASS solutions applied automatically
+PASS verdict shown • يتطلب تغييراً
+PASS no horizontal overflow at 390 px • 390
+PASS two concrete options shown
+PASS solve button present when checks fail
+PASS preview lists steps
+PASS after apply the verdict improved • تحقق حسابياً ضمن النطاق
+PASS settings changed by apply
+PASS undo offered
+PASS stale results cleared on input change
+PASS recalculated with weak soil
+PASS undo restores previous settings
+PASS restored project keeps settings
+PASS report has matrix and references
+PASS element located on plan
+PASS new project computes with no input
+PASS three numbered steps with 3D sketches
+PASS zoom buttons work
+PASS soil number sits beside soil class and concrete
+PASS new project uses the economy schedule with fence
+PASS local slab bars marked on the plan
+PASS slab plan is zoomable
+PASS bar diameter sits in the first row with two choices
+PASS new project starts with Ø12 and zoned slab steel
+PASS chosen diameter is kept by the automatic solutions
+PASS short card states bottom mesh and top bars over walls
+PASS shop panel mounted with five layers
+PASS file offered only because every check passes
+PASS picking a footing shows its 3D detail
+PASS picking a ring beam shows its 3D detail
+PASS picking a room shows its slab steel
+PASS wall tags on the key plan
+PASS full shop drawing file built • 23
+PASS file carries no excluded or unverified notes
+PASS same wall tag in key plan and wall table
+PASS no horizontal overflow with the file open • 390
+PASS download helper reachable
+PASS Ø16 choice reaches the result
+PASS no file while a check fails
+PASS new project starts with the house rules
+PASS granular layer and its bearing can be edited
+PASS boundary strip tied by the cross-wall footing
+PASS site spacing on the slab
+PASS at most three strip widths per kind in the table
+PASS an entered soil value is taken as net
+PASS picking the tie shows its top steel
+PASS 2.1.0 project migrates
+PASS old Claude plans tab stays removed
+PASS standard plan is current
+PASS cost sheet asks for the structural run first
+PASS structure of the adopted plan has no failed check • {"ok":495,"fail":0,"missing":0,"excluded":3,"na":2,"verdict":"تحقق حسابياً ضمن النطاق"}
+PASS cost row • حفريات الأساسات
+PASS cost row • حصى خابط محدول
+PASS cost row • خرسانة الأساسات
+PASS cost row • خرسانة الرباطات والجسور
+PASS cost row • خرسانة السقوف
+PASS cost row • خرسانة الدرج
+PASS cost row • حديد التسليح
+PASS cost row • طابوق الجدران والستارة
+PASS cost row • لبخ خارجي
+PASS cost row • تسطيح السطح
+PASS cost row • لبخ داخلي
+PASS old model rows replaced
+PASS cost rows equal the engine
+PASS pricing a row gives a total • المسعّر 5,842,750 د.ع • 18 بنود بلا سعر 
+PASS no horizontal overflow on the cost sheet • 390
+PASS old column review tab removed
+PASS facade built from the current plan
+PASS dimension sheet drawn
+PASS upper windows: sill 60 cm, width at most 240 cm • ["ش1 208x210 s45","ب1 80x220 s0","ب2 80x220 s0","ش2 158x155 s90","ش3 201x203 s60","ب3 80x263 s0","ش4 240x203 s60"]
+PASS other tabs open on the adopted plan without errors
+PASS sheet shown before any upload
+PASS six prompts built from the plan
+PASS prompt carries the current plan sizes
+PASS combined interior prompt asks for four separate images
+PASS facade is the top of the left column • [1492, 1227, 2160, 2700]
+PASS four interiors under the facade: reception, living, bedroom, kitchen • [(170, 141, 111), (121, 150, 130), (150, 129, 160), (180, 170, 119)]
+PASS interiors run to the foot of the sheet • [2671, 2700]
+PASS uploaded 3D plan sits under the plan at the same size • (201, 190, 170)
+PASS plan stays at the top of the right column
+PASS sheet is exactly 2160 x 2700, the 4:5 Facebook post size • [2160, 2700]
+PASS plan column is as wide as the height allows • [635, 1269]
+PASS only the title above the pictures
+PASS no note under the pictures
+PASS sheet plan has names and no dimensions
+PASS sheet image and PDF can be saved • كل الصور جاهزة. يمكنك حفظ الملف الكامل.
+PASS no horizontal overflow on the sheet tab • 390
+PASS app 3D plan used when none is uploaded
+PASS paper and scale selects are labelled
+PASS all floors PDF is produced • 175979
+PASS PDF has one page per floor
+PASS PDF also offered as a link • تم تجهيز الملف: 2 صفحة. إن لم يبدأ التنزيل فاضغط الرابط.
+PASS too large a scale is reported
+PASS file inputs open the phone file browser
+PASS sheet 2160 x 2700 • 10.0x20.0 • [2160, 2700]
+PASS facade spans its whole column • 10.0x20.0 • [(92, 109, 139), (89, 110, 139)]
+PASS interiors start right under the facade and reach the foot • 10.0x20.0 • [1706]
+PASS plan fills its column edge to edge • 10.0x20.0 • [1499, 634]
+PASS 3D plan fills its box • 10.0x20.0
+PASS sheet 2160 x 2700 • 7.5x20.0 • [2160, 2700]
+PASS facade spans its whole column • 7.5x20.0 • [(92, 109, 139), (90, 109, 139)]
+PASS interiors start right under the facade and reach the foot • 7.5x20.0 • [1706]
+PASS plan fills its column edge to edge • 7.5x20.0 • [1657, 476]
+PASS 3D plan fills its box • 7.5x20.0
+PASS sheet 2160 x 2700 • 6.0x25.0 • [2160, 2700]
+PASS facade spans its whole column • 6.0x25.0 • [(92, 109, 139), (92, 108, 141)]
+PASS interiors start right under the facade and reach the foot • 6.0x25.0 • [1706]
+PASS plan fills its column edge to edge • 6.0x25.0 • [1828, 305]
+PASS 3D plan fills its box • 6.0x25.0
+PASS sheet 2160 x 2700 • 5.0x20.0 • [2160, 2700]
+PASS facade spans its whole column • 5.0x20.0 • [(92, 109, 139), (90, 109, 139)]
+PASS interiors start right under the facade and reach the foot • 5.0x20.0 • [1706]
+PASS plan fills its column edge to edge • 5.0x20.0 • [1816, 317]
+PASS 3D plan fills its box • 5.0x20.0
+PASS sheet 2160 x 2700 • 12.5x25.0 • [2160, 2700]
+PASS facade spans its whole column • 12.5x25.0 • [(92, 109, 139), (89, 110, 139)]
+PASS interiors start right under the facade and reach the foot • 12.5x25.0 • [1706]
+PASS plan fills its column edge to edge • 12.5x25.0 • [1499, 634]
+PASS 3D plan fills its box • 12.5x25.0
+PASS sheet 2160 x 2700 • 15.0x15.0 • [2160, 2700]
+PASS facade spans its whole column • 15.0x15.0 • [(92, 109, 139), (90, 109, 139)]
+PASS interiors start right under the facade and reach the foot • 15.0x15.0 • [1640]
+PASS plan fills its column edge to edge • 15.0x15.0 • [1080, 1053]
+PASS 3D plan fills its box • 15.0x15.0
+PASS Claude maps tab listed under plans
+PASS other plan tabs still listed
+PASS three models for a mid plot, drawn by the app drawing engine
+PASS reference programme shown with its class
+PASS two bedrooms set in the form
+PASS corner plot: models with a side passage • ['نموذج 1 • استقبال 4.00 × 6.35 • مطبخ 4.50 × 3.65', 'نموذج 2 • استقبال 4.00 × 6.35 • مطبخ 4.50 × 3.65', 'نموذج 3 • استقبال 4.00 × 6.35 • مطبخ 4.50 × 3.65']
+PASS corner drawings show the passage and the side gate
+PASS hot kitchen with a corner plot is reported, models stay
+PASS no horizontal overflow on the maps tab • 390
+PASS corner model adopted as the main plan
+PASS plan drawing shows the side passage
+PASS left side street: whole plan mirrored, passage still on the kitchen side
+PASS other tabs open on the adopted corner plan without errors
+PASS structure of the adopted corner plan has no failed check • {"ok":551,"fail":0,"missing":0,"excluded":3,"na":2,"verdict":"تحقق حسابياً ضمن النطاق"}
+PASS engine model with hot kitchen adopted
+PASS facade builds on the adopted model
+PASS a size the engine cannot plan is reported
+PASS no page errors
+BROWSER OK
